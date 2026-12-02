@@ -1033,6 +1033,21 @@ pub fn tools_for_tier(tier: PermissionTier) -> Vec<McpTool> {
             }),
         });
         tools.push(McpTool {
+            name: "dsp_pitch_shift".into(),
+            description:
+                "Offline pitch shift of a WAV by semitones (-24..=24) while preserving duration."
+                    .into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "input_path": { "type": "string" },
+                    "output_path": { "type": "string" },
+                    "semitones": { "type": "number", "minimum": -24, "maximum": 24 }
+                },
+                "required": ["input_path", "output_path", "semitones"]
+            }),
+        });
+        tools.push(McpTool {
             name: "audiobook_export_m4b".into(),
             description: "Export a rendered master audio file as a chaptered M4B audiobook with optional cover art and metadata. Paths must be inside the workspace.".into(),
             input_schema: json!({
@@ -1182,6 +1197,7 @@ pub fn metadata_for(name: &str) -> ToolMetadata {
         "dubbing_separate_stems" => ("Separate 4 Audio Stems", export_add),
         "dsp_spectral_repair" => ("Spectral Repair", export_add),
         "dsp_time_stretch" => ("Time Stretch Audio", export_add),
+        "dsp_pitch_shift" => ("Pitch Shift Audio", export_add),
         // --- Live transport (attached mode only) ---
         "transport_state" => ("Transport State", read),
         "transport_play" => ("Start Playback", add),

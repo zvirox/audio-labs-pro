@@ -5,7 +5,7 @@
 
 use alp_api::{
     ApiSession, DubbingFitRequestDto, DubbingRemuxRequestDto, DubbingStemsRequestDto,
-    SpectralRepairRequestDto, TimeStretchRequestDto,
+    PitchShiftRequestDto, SpectralRepairRequestDto, TimeStretchRequestDto,
 };
 use serde_json::Value;
 
@@ -199,5 +199,38 @@ pub(crate) fn dispatch_dsp_time_stretch(
             serde_json::to_value(report).unwrap(),
         ),
         Err(error) => ToolCallResult::failure(format!("dsp_time_stretch failed: {error}")),
+    }
+}
+
+pub(crate) fn dispatch_dsp_pitch_shift(
+    session: &mut ApiSession,
+    arguments: &Value,
+) -> ToolCallResult {
+    let input_path = match required_str(arguments, "input_path") {
+        Ok(path) => path.to_owned(),
+        Err(error) => return error,
+    };
+    let output_path = match required_str(arguments, "output_path") {
+        Ok(path) => path.to_owned(),
+        Err(error) => return error,
+    };
+    let semitones = match arguments.get("semitones").and_then(Value::as_f64) {
+        Some(value) => value as f32,
+        None => return ToolCallResult::failure("semitones is required"),
+    };
+    let request = PitchShiftRequestDto {
+        input_path,
+        output_path,
+        semitones,
+    };
+    match session.dsp_pitch_shift(&request) {
+        Ok(report) => ToolCallResult::success(
+            format!(
+                "pitch-shifted audio written to {} ({} semitones, {}s)",
+                report.path, report.semitones, report.duration_secs
+            ),
+            serde_json::to_value(report).unwrap(),
+        ),
+        Err(error) => ToolCallResult::failure(format!("dsp_pitch_shift failed: {error}")),
     }
 }

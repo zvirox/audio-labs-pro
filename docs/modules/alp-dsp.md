@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the digital signal processing effect boundaries and real-time audio processors shared by live playback, offline rendering, and the command-line interface. Provides biquad filtering, parametric EQ, dynamics (compressor, noise gate, limiter), specialized vocal cleanup (de-esser, de-hum, de-click), targeted spectral repair (notch and harmonic suppression), ITU-R BS.1770 LUFS loudness metering, and composable effect chains.
+Defines the digital signal processing effect boundaries and real-time audio processors shared by live playback, offline rendering, and the command-line interface. Provides biquad filtering, parametric EQ, dynamics (compressor, noise gate, limiter), specialized vocal cleanup (de-esser, de-hum, de-click), time-based delay/echo/reverb, targeted spectral repair (notch and harmonic suppression), ITU-R BS.1770 LUFS loudness metering, and composable effect chains.
 
 ## Public API
 
@@ -16,6 +16,7 @@ Defines the digital signal processing effect boundaries and real-time audio proc
 - `DeEsser`: sibilance detector and attenuator
 - `DeHum`: multi-harmonic mains hum notch filter (50/60 Hz)
 - `DeClick`: transient derivative spike detector and polynomial interpolator
+- `Delay`, `Echo`, `Reverb`: time-based insert effects with live delay/feedback/mix and room/damping parameters
 - `KWeighting`, `measure_lufs`, `calculate_normalization_gain`: BS.1770 loudness measurement and normalization
 - `spectral`: `SpectrogramEngine`, `SpectrogramConfig`, `SpectrogramData`, `WindowType`, `FrequencyScale` for high-resolution STFT spectrogram analysis
 - `repair`: `SpectralNotchFilter`, `HarmonicSuppressor`, `SpectralRepair` for targeted 2D spectral attenuation

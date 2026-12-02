@@ -53,7 +53,8 @@ pub use paging::{
 };
 pub use project_ops::{HistoryEntry, ProjectListItem};
 pub use repair_ops::{
-    SpectralRepairReport, SpectralRepairRequestDto, TimeStretchReport, TimeStretchRequestDto,
+    PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport, SpectralRepairRequestDto,
+    TimeStretchReport, TimeStretchRequestDto,
 };
 pub use sandbox::WorkspaceSandbox;
 pub use script_voice_ops::{ScriptGenerateReport, ScriptLine, ScriptRegenerateReport};

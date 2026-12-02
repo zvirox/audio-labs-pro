@@ -13,6 +13,7 @@ mod export;
 mod m4b;
 mod pcm;
 mod peaks;
+mod pitch;
 mod resample;
 mod synthetic;
 mod time_stretch;
@@ -30,6 +31,7 @@ pub use pcm::PcmBuffer;
 pub use peaks::{
     BASE_BUCKET, CACHE_MAGIC, CACHE_VERSION, LEVEL_COUNT, PeakBuilder, PeakLevel, PeakPyramid,
 };
+pub use pitch::pitch_shift;
 pub use resample::resample;
 pub use synthetic::write_test_tone;
 pub use time_stretch::time_stretch;

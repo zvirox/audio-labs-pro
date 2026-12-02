@@ -2,12 +2,13 @@
 
 ## Purpose
 
-Offline spectral repair (notch/harmonic) and WSOLA time-stretch wrappers using the same DSP implementations as the real-time engine.
+Offline spectral repair (notch/harmonic), WSOLA time-stretch, and duration-preserving pitch-shift wrappers using the same DSP/media implementations as the real-time engine.
 
 ## Public API
 
 - `SpectralRepairRequestDto`, `SpectralRepairReport`, `ApiSession::dsp_spectral_repair(&request)`.
 - `TimeStretchRequestDto`, `TimeStretchReport`, `ApiSession::dsp_time_stretch(&request)`.
+- `PitchShiftRequestDto`, `PitchShiftReport`, `ApiSession::dsp_pitch_shift(&request)` (`-24..=24` semitones).
 
 ## Data flow
 
@@ -15,6 +16,7 @@ Offline spectral repair (notch/harmonic) and WSOLA time-stretch wrappers using t
 2. Sandbox-check input and output paths.
 3. Decode to `PcmBuffer`, build the `alp_dsp::Effect`, prepare it for the stream format and process interleaved chunks.
 4. Export a 16-bit WAV and report frames/rate or resulting duration.
+5. Pitch shift resamples by `2^(semitones/12)` and restores duration with WSOLA before the same export step.
 
 ## Allowed dependencies
 
@@ -30,7 +32,7 @@ Unknown modes, invalid Q/frequency/ratio, sandbox escapes and media errors retur
 
 ## Testing
 
-Tests cover notch and harmonic repairs on generated tones, a real time stretch, and rejection of an unknown repair mode.
+Tests cover notch and harmonic repairs on generated tones, a real time stretch, a pitch shift that writes a WAV with preserved duration, and rejection of an unknown repair mode.
 
 ## Known limits
 

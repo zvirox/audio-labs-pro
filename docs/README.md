@@ -33,7 +33,7 @@ Welcome to the engineering, architectural, and user documentation for **Audio La
 
 ## MCP & Starship Integration
 
-- [**Agent Guide**](mcp/AGENT_GUIDE.md) · [**Tool Catalog (87 Tools)**](mcp/TOOLS.md) · [**Security Tiers**](mcp/SECURITY.md) · [**Client Setup**](mcp/CLIENT_SETUP.md)
+- [**Agent Guide**](mcp/AGENT_GUIDE.md) · [**Tool Catalog (88 Tools)**](mcp/TOOLS.md) · [**Security Tiers**](mcp/SECURITY.md) · [**Client Setup**](mcp/CLIENT_SETUP.md)
 
 ---
 

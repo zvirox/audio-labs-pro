@@ -1455,6 +1455,9 @@ pub fn dispatch(session: &mut ApiSession, tool_name: &str, arguments: &Value) ->
         "dsp_time_stretch" => {
             crate::coverage_ext_dispatch::dispatch_dsp_time_stretch(session, arguments)
         }
+        "dsp_pitch_shift" => {
+            crate::coverage_ext_dispatch::dispatch_dsp_pitch_shift(session, arguments)
+        }
         "transport_state"
         | "transport_play"
         | "transport_pause"

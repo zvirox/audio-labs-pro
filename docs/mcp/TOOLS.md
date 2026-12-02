@@ -1,6 +1,6 @@
 # Audio Labs Pro — MCP Tool Reference
 
-All 87 tools exposed by `alp-mcp` (58 at `v0.0.1-alpha.5`; later phases add
+All 88 tools exposed by `alp-mcp` (58 at `v0.0.1-alpha.5`; later phases add
 profile/batch, audiobook, macro batch and Phase 19 studio tools). Tools are filtered by the session's
 permission tier (`Observe` < `Edit` < `Export`), and every call is audited.
 
@@ -302,8 +302,9 @@ cancellation between segments, so `job_cancel` stops them promptly.
 | `dubbing_remux` (ext) | Export | `video_path`, `output_path`, `audio_path?`, `subtitle_path?` | `{ output_path, duration_secs?, video_stream_copied, audio_codec }` |
 | `dsp_spectral_repair` (ext) | Export | `input_path`, `output_path`, `mode`, `center_hz?`, `fundamental_hz?`, `harmonics?`, `bandwidth_q?`, `reduction_db?` | `{ path, mode, frames, sample_rate }` |
 | `dsp_time_stretch` (ext) | Export | `input_path`, `output_path`, `ratio` | `{ path, ratio, duration_secs }` |
+| `dsp_pitch_shift` (ext) | Export | `input_path`, `output_path`, `semitones` | `{ path, semitones, duration_secs }` |
 
-- All five are offline file-to-file operations; paths are confined to the
+- All six are offline file-to-file operations; paths are confined to the
   workspace sandbox. They never modify the active project timeline.
 - `dubbing_separate_stems` talks to the running `alp-infer` daemon via
   `alp_voice::InferClient` and auto-loads `demucs-4stem` when installed; if

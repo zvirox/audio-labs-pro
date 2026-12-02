@@ -20,7 +20,7 @@ alp-api                   High-level workspace/track/clip/voice/effect/job/audit
 alp-session               Framework-agnostic UI session bridge: workspace state, panels, transport ticker, undo/AI wiring
         │
   ├── alp-cli             Headless CLI automation (`alp`)
-  ├── alp-mcp             JSON-RPC stdio/UNIX socket server (87 tools across Observe/Edit/Export) + Starship bridge
+  ├── alp-mcp             JSON-RPC stdio/UNIX socket server (88 tools across Observe/Edit/Export) + Starship bridge
   └── alp-desktop         Tauri v2 shell (`audio-labs-pro`), frameless opaque Linear window, IPC commands & events
         └── frontend/     React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + cmdk Linear UI
 ```

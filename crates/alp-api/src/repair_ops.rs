@@ -4,7 +4,7 @@
 //! used by the real-time engine, but run entirely on an automation worker.
 
 use alp_dsp::{Effect, HarmonicSuppressor, SpectralNotchFilter};
-use alp_media::{ExportSettings, WavBitDepth, decode, export, time_stretch};
+use alp_media::{ExportSettings, WavBitDepth, decode, export, pitch_shift, time_stretch};
 use serde::{Deserialize, Serialize};
 
 use crate::{ApiError, PermissionTier, session::ApiSession};
@@ -62,6 +62,28 @@ pub struct TimeStretchReport {
     /// Applied ratio.
     pub ratio: f32,
     /// Resulting duration in seconds.
+    pub duration_secs: f64,
+}
+
+/// Request for an offline pitch shift.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PitchShiftRequestDto {
+    /// Source audio file inside the workspace.
+    pub input_path: String,
+    /// Destination WAV path inside the workspace.
+    pub output_path: String,
+    /// Shift in semitones (-24 to 24).
+    pub semitones: f32,
+}
+
+/// Result of an offline pitch shift.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PitchShiftReport {
+    /// Destination WAV path.
+    pub path: String,
+    /// Applied shift in semitones.
+    pub semitones: f32,
+    /// Resulting duration in seconds (matches the input).
     pub duration_secs: f64,
 }
 
@@ -162,6 +184,30 @@ impl ApiSession {
             duration_secs,
         })
     }
+
+    /// Shift the pitch of an audio file by semitones, preserving duration.
+    pub fn dsp_pitch_shift(
+        &mut self,
+        request: &PitchShiftRequestDto,
+    ) -> Result<PitchShiftReport, ApiError> {
+        self.check_permission(PermissionTier::Export)?;
+        if !request.semitones.is_finite() || !(-24.0..=24.0).contains(&request.semitones) {
+            return Err(ApiError::Validation(
+                "semitones must be finite and between -24 and 24".into(),
+            ));
+        }
+        let input = self.sandbox.validate_path(&request.input_path)?;
+        let output = self.sandbox.validate_path(&request.output_path)?;
+        let pcm = decode(&input)?;
+        let shifted = pitch_shift(&pcm, request.semitones)?;
+        let duration_secs = shifted.duration_secs();
+        export(&output, &shifted, &ExportSettings::wav(WavBitDepth::Int16))?;
+        Ok(PitchShiftReport {
+            path: output.display().to_string(),
+            semitones: request.semitones,
+            duration_secs,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -250,6 +296,25 @@ mod tests {
             .expect("time stretch");
         assert!(output.is_file());
         assert!((report.ratio - 1.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn pitch_shift_writes_a_wav() {
+        let dir = tempdir().expect("tempdir");
+        let input = dir.path().join("tone.wav");
+        let output = dir.path().join("shifted.wav");
+        write_test_tone(&input, 0.3, 48_000, 1, 440.0, 0.3).expect("write tone");
+        let mut session = session_in(dir.path());
+        let report = session
+            .dsp_pitch_shift(&PitchShiftRequestDto {
+                input_path: input.display().to_string(),
+                output_path: output.display().to_string(),
+                semitones: 12.0,
+            })
+            .expect("pitch shift");
+        assert!(output.is_file());
+        assert!((report.semitones - 12.0).abs() < 1e-6);
+        assert!((report.duration_secs - 0.3).abs() < 0.05);
     }
 
     #[test]

@@ -727,12 +727,13 @@ class EvaluationSuite:
             "dubbing_separate_stems",
             "dsp_spectral_repair",
             "dsp_time_stretch",
+            "dsp_pitch_shift",
         }
         try:
             tools = {tool["name"] for tool in client.rpc("tools/list").get("tools", [])}
             self.record(
                 "Suite 10",
-                "four extended studio tools are advertised",
+                "six extended studio tools are advertised",
                 expected.issubset(tools),
                 f"missing={sorted(expected - tools)}",
             )
@@ -786,6 +787,30 @@ class EvaluationSuite:
                 "dsp_time_stretch writes a stretched WAV",
                 result.get("isError") is not True and stretched.is_file(),
                 f"exists={stretched.is_file()}",
+            )
+
+            pitched = Path(work_dir) / "coverage_pitch.wav"
+            result = client.rpc(
+                "tools/call",
+                {
+                    "name": "dsp_pitch_shift",
+                    "arguments": {
+                        "input_path": str(tone),
+                        "output_path": str(pitched),
+                        "semitones": 3.0,
+                    },
+                },
+            )
+            frames_ok = False
+            if pitched.is_file():
+                with wave.open(str(pitched), "rb") as wav:
+                    # Resample + WSOLA must restore the 0.1s duration.
+                    frames_ok = abs(wav.getnframes() - 4800) <= 200
+            self.record(
+                "Suite 10",
+                "dsp_pitch_shift writes a pitch-shifted WAV of equal duration",
+                result.get("isError") is not True and pitched.is_file() and frames_ok,
+                f"exists={pitched.is_file()} frames_ok={frames_ok}",
             )
 
             fitted = Path(work_dir) / "coverage_fit.wav"

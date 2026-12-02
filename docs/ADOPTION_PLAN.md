@@ -11,12 +11,12 @@
 ### Core Architecture & Audio Pipeline
 - [x] **12-Crate Clean Boundary Graph:** Verified acyclic architecture (`alp-core` -> `alp-media`/`alp-dsp`/`alp-plugin` -> `alp-engine`/`alp-voice` -> `alp-api`/`alp-session` -> `alp-mcp`/`alp-cli`/`alp-desktop`).
 - [x] **Non-Destructive Project & Block Store (`alp-core`):** `*.alp/` project directory schema (`project.json`), checksummed `65,536`-frame audio sample blocks (no SQLite engine), clips, fades, gain/pan envelopes, markers, and undo/redo commands.
-- [x] **Media Decoding, Peaks & Export (`alp-media`):** Multi-format decoding, multi-resolution peak pyramid cache, high-quality resampling, TPDF dither, and loudness-normalized WAV/FLAC/OGG/MP3 export.
+- [x] **Media Decoding, Peaks & Export (`alp-media`):** Multi-format decoding, multi-resolution peak pyramid cache, high-quality resampling, TPDF dither, and loudness-normalized WAV/FLAC export (OGG/MP3 are decode-only; encoding is not implemented).
 - [x] **Real-Time Audio Engine (`alp-engine`):** Device enumeration, low-latency cpal/PipeWire/ALSA playback & capture, mixer summing, and offline renderer.
 - [x] **Voice Cleanup & Spectral Core (`alp-dsp`):** Parametric EQ, biquads, dynamics compressor/gate/de-esser, true-peak limiter, ITU-R BS.1770 LUFS metering, `RnnoiseDenoiser` + `SpectralDenoiser` (`denoise.rs`), and STFT spectrogram + 2D spectral selection (`spectral.rs`).
 - [x] **Local Neural Inference & Voice Lab (`alp-infer`, `alp-voice`):** Offline subprocess daemon executing Kokoro/Kitten/StyleTTS2, Qwen3 voice cloning with mandatory written consent attestation, Moonshine STT, VAD, and SHA-256 verified model downloads.
 - [x] **CLAP, LV2 & VST3 Plugin Support (`alp-plugin`):** Plugin discovery, C/COM hosting, automation, and X11 editor embedding on Linux.
-- [x] **MCP Host & Starship Bridge (`alp-mcp`):** 87 authenticated MCP tools (`80` in `tool_defs.rs` + `7` live `transport_*` in `transport_tools.rs`, across `Observe` / `Edit` / `Export`), UNIX socket host, live UI approval prompts, and Starship Control socket bridge (`$XDG_RUNTIME_DIR/starship/bridges/alp.sock`).
+- [x] **MCP Host & Starship Bridge (`alp-mcp`):** 88 authenticated MCP tools (`81` in `tool_defs.rs` + `7` live `transport_*` in `transport_tools.rs`, across `Observe` / `Edit` / `Export`), UNIX socket host, live UI approval prompts, and Starship Control socket bridge (`$XDG_RUNTIME_DIR/starship/bridges/alp.sock`).
 
 ### Desktop Cutover, Linear UI & Release Packaging (Completed M0–M8)
 - [x] **M0–M2:** Latency/performance benchmarks verified, `alp-session` extracted as framework-agnostic UI session core, Tauri v2 shell (`alp-desktop`) and Vite + React 19 scaffold (`frontend/`) created.
@@ -68,11 +68,12 @@
 ### Post-Roadmap — Extended MCP Coverage, Live Transport, Demucs Catalog & Ubuntu 22.04 Compat
 - [x] Extended Export tools in `tool_defs.rs` (`dubbing_fit_rate`, `dubbing_remux`, `dsp_spectral_repair`, `dsp_time_stretch`, plus `dubbing_separate_stems` backed by `alp_voice::InferClient` and MIT `demucs-4stem` download manifest) reached 80 tools with Suite 10 checks.
 - [x] Seven live transport tools in `transport_tools.rs` (`transport_state`, play/pause/stop/seek, volume, loop) brought the total MCP surface to **87 tools**, handled on the desktop UI thread through the existing MCP control envelope (headless mode fails honestly).
+- [x] `dsp_pitch_shift` (Export) and the `delay`/`echo`/`reverb` insert effects extend the surface to **88 tools**; pitch shift resamples plus WSOLA to preserve duration.
 - [x] Pinned `ort = "=2.0.0-rc.10"` (ORT 1.22, no `GLIBC_2.38+` symbols) and restored `.github/workflows/release.yml` to `ubuntu-22.04` with Ubuntu 22.04 container smoke testing enabled.
 
 ---
 
 ## 3. Truly Pending Work & Honest Limits
 
-- [ ] **Version Bump & 1.0 Release Cut:** Promotion from pre-release `v0.1.0-beta.6` to `v1.0.0-rc.1` / `v1.0.0` (workspace/Tauri/frontend versions and non-prerelease release cut, intentionally deferred by user).
+- [x] **Release Baseline Decision:** `v0.1.0-beta.6` is retained across workspace/Tauri/frontend; no `v1.0.0-rc.1` / `v1.0.0` cut is planned (decided 2026-12-02).
 - **Operational Runtime Limits:** `dubbing_separate_stems` and `demucs-4stem` download weights on demand via `ModelManager` (not bundled inside the installer) and require a running `alp-infer` daemon; X11 `IPlugView` embedding targets X11/XWayland rather than native Wayland surfaces.

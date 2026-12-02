@@ -5,6 +5,11 @@ versions follow the release milestones in the build plan.
 
 ## [Unreleased]
 
+### Added
+
+- **Time-Based Insert Effects (`alp-dsp`, `alp-engine`, `alp-api`):** New `Delay`, `Echo`, and `Reverb` processors with live delay/feedback/mix and room/damping controls, wired into the per-track insert rack (`delay`, `echo`, `reverb` kinds) and exposed through the MCP effect catalog with parameter schemas.
+- **Offline Pitch Shift (`alp-media`, `alp-api`, `alp-mcp`):** New `pitch_shift` media operation (resample by `2^(semitones/12)` plus WSOLA duration restoration), `dsp_pitch_shift` Export tool, and `PitchShiftRequestDto`/`PitchShiftReport`; MCP surface is now 88 tools.
+
 ## [0.1.0-beta.6] - 2026-11-27
 
 This release replaces shared workspace views across subtabs with dedicated,

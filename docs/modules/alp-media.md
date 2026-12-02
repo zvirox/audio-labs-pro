@@ -13,6 +13,7 @@ The UI and engine never parse media containers themselves.
 - `PcmBuffer` with `new`, `silence`, `samples`, `samples_mut`, `frames`,
   `duration_secs`, `peak`, `rms`
 - `resample`
+- `pitch_shift`
 - `PeakBuilder`, `PeakPyramid`, `PeakLevel`, `PeakCache`, `CacheStatus`
 - `write_wav`, `WavBitDepth` (`Int16`, `Int24`, `Float32`)
 - `ExportFormat`, `ExportPreset`, `AudioMetadata`, `ExportSettings`, `ExportReport`, `export`

@@ -11,8 +11,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use alp_core::EffectRef;
 use alp_dsp::{
-    Compressor, DeClick, DeEsser, DeHum, Effect, EqBand, FilterType, Gain, HarmonicSuppressor,
-    Limiter, NoiseGate, ParametricEq, SpectralNotchFilter,
+    Compressor, DeClick, DeEsser, DeHum, Delay, Echo, Effect, EqBand, FilterType, Gain,
+    HarmonicSuppressor, Limiter, NoiseGate, ParametricEq, Reverb, SpectralNotchFilter,
 };
 
 /// Maximum insert slots per track.
@@ -106,6 +106,9 @@ enum InsertEffect {
     Gate(NoiseGate),
     Notch(SpectralNotchFilter),
     Harmonic(HarmonicSuppressor),
+    Delay(Delay),
+    Echo(Echo),
+    Reverb(Reverb),
 }
 
 impl InsertEffect {
@@ -121,6 +124,9 @@ impl InsertEffect {
             Self::Gate(effect) => effect.name(),
             Self::Notch(effect) => effect.name(),
             Self::Harmonic(effect) => effect.name(),
+            Self::Delay(effect) => effect.name(),
+            Self::Echo(effect) => effect.name(),
+            Self::Reverb(effect) => effect.name(),
         }
     }
 
@@ -136,6 +142,9 @@ impl InsertEffect {
             Self::Gate(effect) => effect,
             Self::Notch(effect) => effect,
             Self::Harmonic(effect) => effect,
+            Self::Delay(effect) => effect,
+            Self::Echo(effect) => effect,
+            Self::Reverb(effect) => effect,
         }
     }
 
@@ -151,6 +160,9 @@ impl InsertEffect {
             Self::Gate(effect) => Box::new(effect),
             Self::Notch(effect) => Box::new(effect),
             Self::Harmonic(effect) => Box::new(effect),
+            Self::Delay(effect) => Box::new(effect),
+            Self::Echo(effect) => Box::new(effect),
+            Self::Reverb(effect) => Box::new(effect),
         }
     }
 
@@ -179,6 +191,24 @@ impl InsertEffect {
                 1 => effect.set_harmonics(value.round().max(0.0) as usize),
                 2 => effect.set_bandwidth_q(value),
                 3 => effect.set_reduction_db(value),
+                _ => {}
+            },
+            Self::Delay(effect) => match index {
+                0 => effect.set_delay_ms(value),
+                1 => effect.set_feedback(value),
+                2 => effect.set_mix(value),
+                _ => {}
+            },
+            Self::Echo(effect) => match index {
+                0 => effect.set_delay_ms(value),
+                1 => effect.set_feedback(value),
+                2 => effect.set_mix(value),
+                _ => {}
+            },
+            Self::Reverb(effect) => match index {
+                0 => effect.set_room_size(value),
+                1 => effect.set_damping(value),
+                2 => effect.set_mix(value),
                 _ => {}
             },
             // Legacy effects expose immutable configured state; their values are
@@ -344,6 +374,39 @@ fn build_effect(effect: &EffectRef) -> (InsertEffect, Vec<(String, f32)>) {
                 ("reduction_db", 24.0),
             ]),
         ),
+        "delay" => (
+            InsertEffect::Delay(
+                Delay::new(
+                    read(params, "delay_ms", 250.0).clamp(0.0, 2_000.0),
+                    read(params, "feedback", 0.3).clamp(0.0, 0.95),
+                    read(params, "mix", 0.25).clamp(0.0, 1.0),
+                )
+                .unwrap_or_else(|_| Delay::new(250.0, 0.3, 0.25).expect("valid delay")),
+            ),
+            named(&[("delay_ms", 250.0), ("feedback", 0.3), ("mix", 0.25)]),
+        ),
+        "echo" => (
+            InsertEffect::Echo(
+                Echo::new(
+                    read(params, "delay_ms", 350.0).clamp(0.0, 600.0),
+                    read(params, "feedback", 0.35).clamp(0.0, 0.95),
+                    read(params, "mix", 0.3).clamp(0.0, 1.0),
+                )
+                .unwrap_or_else(|_| Echo::new(350.0, 0.35, 0.3).expect("valid echo")),
+            ),
+            named(&[("delay_ms", 350.0), ("feedback", 0.35), ("mix", 0.3)]),
+        ),
+        "reverb" => (
+            InsertEffect::Reverb(
+                Reverb::new(
+                    read(params, "room_size", 0.6).clamp(0.0, 1.0),
+                    read(params, "damping", 0.4).clamp(0.0, 1.0),
+                    read(params, "mix", 0.25).clamp(0.0, 1.0),
+                )
+                .unwrap_or_else(|_| Reverb::new(0.6, 0.4, 0.25).expect("valid reverb")),
+            ),
+            named(&[("room_size", 0.6), ("damping", 0.4), ("mix", 0.25)]),
+        ),
         _ => {
             tracing::warn!(kind = %effect.kind, "unknown insert effect; using unity gain");
             (
@@ -481,6 +544,21 @@ mod tests {
         let mut buffer = [1.0; 8];
         rack.process(&mut buffer);
         assert_eq!(buffer, [0.25; 8]);
+    }
+
+    #[test]
+    fn time_based_effects_are_built_from_catalog_kinds() {
+        let effects = [
+            effect("delay", true, &[("delay_ms", 10.0), ("mix", 1.0)]),
+            effect("echo", true, &[("delay_ms", 10.0), ("mix", 1.0)]),
+            effect("reverb", true, &[("room_size", 0.5), ("mix", 1.0)]),
+        ];
+        let rack = InsertRack::from_effects(&effects, 1_000, 1);
+        let info = rack.slot_info("track");
+        assert_eq!(info[0].kind, "delay");
+        assert_eq!(info[1].kind, "echo");
+        assert_eq!(info[2].kind, "reverb");
+        assert_eq!(info[0].param_names, vec!["delay_ms", "feedback", "mix"]);
     }
 
     #[test]

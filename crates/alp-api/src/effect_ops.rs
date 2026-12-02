@@ -153,6 +153,48 @@ impl ApiSession {
                         "required": ["threshold_db", "ratio"]
                     }),
                 },
+                EffectDescriptor {
+                    id: "delay".into(),
+                    name: "Delay".into(),
+                    category: "time".into(),
+                    params_schema: serde_json::json!({
+                        "type": "object",
+                        "properties": {
+                            "delay_ms": { "type": "number", "minimum": 0, "maximum": 2000 },
+                            "feedback": { "type": "number", "minimum": 0, "maximum": 0.95 },
+                            "mix": { "type": "number", "minimum": 0, "maximum": 1 }
+                        },
+                        "required": ["delay_ms", "mix"]
+                    }),
+                },
+                EffectDescriptor {
+                    id: "echo".into(),
+                    name: "Multi-Tap Echo".into(),
+                    category: "time".into(),
+                    params_schema: serde_json::json!({
+                        "type": "object",
+                        "properties": {
+                            "delay_ms": { "type": "number", "minimum": 0, "maximum": 600 },
+                            "feedback": { "type": "number", "minimum": 0, "maximum": 0.95 },
+                            "mix": { "type": "number", "minimum": 0, "maximum": 1 }
+                        },
+                        "required": ["delay_ms", "mix"]
+                    }),
+                },
+                EffectDescriptor {
+                    id: "reverb".into(),
+                    name: "Reverb".into(),
+                    category: "time".into(),
+                    params_schema: serde_json::json!({
+                        "type": "object",
+                        "properties": {
+                            "room_size": { "type": "number", "minimum": 0, "maximum": 1 },
+                            "damping": { "type": "number", "minimum": 0, "maximum": 1 },
+                            "mix": { "type": "number", "minimum": 0, "maximum": 1 }
+                        },
+                        "required": ["mix"]
+                    }),
+                },
             ],
             presets: vec![
                 PresetDescriptor {
@@ -373,6 +415,20 @@ mod tests {
         assert_eq!(track.effects[0].id, handle);
         assert_eq!(track.effects[0].kind, "compressor");
         assert_eq!(track.effects[0].params.get("threshold_db"), Some(&-18.0));
+    }
+
+    #[test]
+    fn the_catalog_offers_time_based_effects() {
+        let (session, _) = session();
+        let catalog = session.effect_catalog().expect("catalog");
+        let ids: Vec<&str> = catalog
+            .effects
+            .iter()
+            .map(|effect| effect.id.as_str())
+            .collect();
+        for id in ["delay", "echo", "reverb"] {
+            assert!(ids.contains(&id), "{id} missing from catalog");
+        }
     }
 
     #[test]

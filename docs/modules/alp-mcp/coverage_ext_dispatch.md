@@ -35,7 +35,7 @@ Missing arguments, invalid ratios/modes/formats, sandbox escapes, daemon/model u
 
 ## Testing
 
-Covered by the `alp-mcp` 87-tool surface tests and Suite 10 of `scripts/mcp_eval.py`.
+Covered by the `alp-mcp` 88-tool surface tests and Suite 10 of `scripts/mcp_eval.py`.
 
 ## Known limits
 
