@@ -16,50 +16,7 @@ import { isTauriEnvironment } from './session';
 
 
 export async function getEffectsChain(): Promise<EffectStage[]> {
-  return [
-    {
-      id: 'hum_removal',
-      name: '50/60Hz Hum Filter',
-      category: 'Denoise',
-      enabled: true,
-      params: { freq: 60, q: 8.0, reduction: -24 },
-    },
-    {
-      id: 'click_removal',
-      name: 'De-Clicker & De-Plosive',
-      category: 'Restoration',
-      enabled: true,
-      params: { threshold: -18, sensitivity: 0.75 },
-    },
-    {
-      id: 'parametric_eq',
-      name: '4-Band Parametric EQ',
-      category: 'Tone',
-      enabled: true,
-      params: { lowGain: -1.5, midGain: 2.0, highGain: 1.0, highFreq: 8500 },
-    },
-    {
-      id: 'de_esser',
-      name: 'Dynamic De-Esser',
-      category: 'Vocal',
-      enabled: true,
-      params: { threshold: -22, frequency: 6500, ratio: 4.0 },
-    },
-    {
-      id: 'compressor',
-      name: 'Multiband Compressor',
-      category: 'Dynamics',
-      enabled: true,
-      params: { threshold: -16, ratio: 3.5, attack: 15, release: 120 },
-    },
-    {
-      id: 'peak_limiter',
-      name: 'Broadcast Peak Limiter',
-      category: 'Mastering',
-      enabled: true,
-      params: { ceiling: -1.0, release: 50 },
-    },
-  ];
+  return [];
 }
 
 
