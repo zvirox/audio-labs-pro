@@ -258,6 +258,18 @@ export interface TimeStretchReport {
   duration_secs: number;
 }
 
+export interface PitchShiftRequestDto {
+  input_path: string;
+  output_path: string;
+  semitones: number;
+}
+
+export interface PitchShiftReport {
+  path: string;
+  semitones: number;
+  duration_secs: number;
+}
+
 export interface FileLoudnessReport {
   path: string;
   integrated_lufs: number;

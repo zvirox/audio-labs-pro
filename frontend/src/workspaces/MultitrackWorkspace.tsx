@@ -9,7 +9,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { Button } from '../kit/Button';
 import { Slider } from '../kit/Slider';
 import { MultitrackCanvas } from '../timeline/MultitrackCanvas';
-import type { TimelineDto, TimelineCommandPayload } from '../timeline/types';
+import type {
+  TimelineDto,
+  TimelineCommandPayload,
+  TrackViewMode,
+} from '../timeline/types';
 import {
   getTimelineState,
   timelineUndo,
@@ -48,6 +52,19 @@ import {
 
 import { ConsoleMixerView, CueMarkersView, EnvelopesView } from './MultitrackSubtabs';
 
+/** Human labels for track view modes (no raw enum values on a primary surface). */
+const VIEW_MODE_LABELS: Record<TrackViewMode, string> = {
+  waveform: 'Wave',
+  spectrogram: 'Spectral',
+  split: 'Split',
+};
+
+const VIEW_MODE_OPTIONS: { id: TrackViewMode; label: string; title: string }[] = [
+  { id: 'waveform', label: 'Wave', title: 'Waveform view' },
+  { id: 'spectrogram', label: 'Spectral', title: 'Spectrogram view' },
+  { id: 'split', label: 'Split', title: 'Waveform and spectrogram together' },
+];
+
 export interface MultitrackWorkspaceProps {
   subtab?: string;
   currentTimeSecs: number;
@@ -68,6 +85,20 @@ export function MultitrackWorkspace({
   const [snapEnabled, setSnapEnabled] = useState<boolean>(true);
   const [rippleEnabled, setRippleEnabled] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>('Ready');
+
+  // View switch state: pressed only when every track agrees on the mode.
+  const viewModeValues = (timeline?.tracks ?? []).map((t) => t.view_mode || 'waveform');
+  const activeViewMode: TrackViewMode | null =
+    viewModeValues.length > 0 && viewModeValues.every((mode) => mode === viewModeValues[0])
+      ? viewModeValues[0]
+      : null;
+
+  // Status bar reads the clip name, never the raw clip id.
+  const selectedClip =
+    timeline?.selected_clip_id != null
+      ? timeline.tracks.flatMap((track) => track.clips).find((clip) => clip.id === timeline.selected_clip_id)
+      : undefined;
+  const selectedClipName = selectedClip?.name?.trim();
 
   // Load initial timeline from backend
   const fetchTimeline = useCallback(async () => {
@@ -198,7 +229,7 @@ export function MultitrackWorkspace({
         await timelineSetTrackViewMode(track.id, mode);
       }
       fetchTimeline();
-      setStatusMessage(`Switched all tracks to ${mode} view`);
+      setStatusMessage(`All tracks: ${VIEW_MODE_LABELS[mode]}`);
     },
     [timeline, fetchTimeline]
   );
@@ -232,7 +263,7 @@ export function MultitrackWorkspace({
             break;
           case 'set_track_view_mode':
             next = await timelineSetTrackViewMode(cmd.trackId, cmd.viewMode);
-            setStatusMessage(`Track view: ${cmd.viewMode}`);
+            setStatusMessage(`Track view: ${VIEW_MODE_LABELS[cmd.viewMode]}`);
             break;
           case 'set_spectral_selection':
             next = await timelineSetSpectralSelection(cmd.trackId, cmd.selection);
@@ -330,8 +361,8 @@ export function MultitrackWorkspace({
 
   if (!timeline) {
     return (
-      <div className="h-full flex items-center justify-center text-[var(--color-fg-muted)]">
-        <Layers className="w-6 h-6 animate-spin mr-2 text-[var(--color-accent)]" />
+      <div className="h-full flex items-center justify-center text-muted">
+        <Layers className="w-6 h-6 animate-spin mr-2 text-primary-text" />
         Loading multitrack session...
       </div>
     );
@@ -374,11 +405,11 @@ export function MultitrackWorkspace({
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-[var(--bg-app)] select-none">
+    <div className="h-full flex flex-col overflow-hidden bg-app select-none">
       {/* Arranger Top Toolbar */}
-      <div className="min-h-10 border-b border-[var(--color-border)] px-3 py-1 flex flex-wrap items-center justify-between gap-2 bg-[var(--color-surface)] flex-shrink-0 z-10">
+      <div className="min-h-10 border-b border-border px-3 py-1 flex flex-wrap items-center justify-between gap-4 bg-surface flex-shrink-0 z-10">
         {/* Left: Edit Operations */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Button
             variant="secondary"
             size="xs"
@@ -400,14 +431,14 @@ export function MultitrackWorkspace({
             Redo
           </Button>
 
-          <div className="h-4 w-[1px] bg-[var(--color-surface-2)] mx-1" />
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
 
           <Button
             variant="secondary"
             size="xs"
             onClick={handleSplitAtPlayhead}
-            leftIcon={<Scissors className="w-4 h-4 text-[var(--color-accent)]" />}
-            title="Split clip at playhead position (Ctrl+B)"
+            leftIcon={<Scissors className="w-4 h-4 text-primary-text" />}
+            title="Split clip at playhead (Ctrl+B)"
           >
             Split
           </Button>
@@ -423,7 +454,7 @@ export function MultitrackWorkspace({
             Delete
           </Button>
 
-          <div className="h-4 w-[1px] bg-surface-2 mx-1" />
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
 
           {/* Magnetic Snapping Toggle */}
           <Button
@@ -431,7 +462,7 @@ export function MultitrackWorkspace({
             size="xs"
             onClick={() => setSnapEnabled(!snapEnabled)}
             leftIcon={<Magnet className="w-4 h-4 text-muted" />}
-            title="Toggle magnetic snapping to markers and clip edges (S)"
+            title="Magnetic snapping (S)"
           >
             Snap
           </Button>
@@ -442,57 +473,54 @@ export function MultitrackWorkspace({
             size="xs"
             onClick={() => setRippleEnabled(!rippleEnabled)}
             leftIcon={<Waves className="w-4 h-4 text-purple" />}
-            title="Toggle automatic ripple editing on cuts and deletions (R)"
+            title="Ripple editing (R)"
           >
             Ripple
           </Button>
 
-          <div className="h-4 w-[1px] bg-surface-2 mx-1" />
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
 
-          {/* Global View Mode Switcher */}
-          <div className="flex items-center bg-app border border-border rounded p-0.5 text-[12px] font-mono">
-            <button
-              type="button"
-              onClick={() => handleSetAllViewModes('waveform')}
-              className="px-2 py-0.5 rounded text-muted hover:text-primary-text hover:bg-hover transition-colors"
-              title="Switch all tracks to Waveform view"
-            >
-              Wave
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetAllViewModes('spectrogram')}
-              className="px-2 py-0.5 rounded text-muted hover:text-amber hover:bg-hover transition-colors"
-              title="Switch all tracks to Spectrogram heatmap view"
-            >
-              Spectral
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetAllViewModes('split')}
-              className="px-2 py-0.5 rounded text-[var(--color-fg-muted)] hover:text-[var(--color-fg-muted)] hover:bg-[var(--color-surface-2)] transition-colors"
-              title="Switch all tracks to Split Waveform + Spectrogram dual multi-view"
-            >
-              Split
-            </button>
+          {/* Clip view switch — the only view mode control */}
+          <div
+            role="group"
+            aria-label="Clip view"
+            className="flex items-center gap-0.5 rounded border border-border bg-app p-0.5"
+          >
+            {VIEW_MODE_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => handleSetAllViewModes(option.id)}
+                aria-pressed={activeViewMode === option.id}
+                title={option.title}
+                className={`rounded px-2 py-0.5 text-[12px] leading-4 transition-colors ${
+                  activeViewMode === option.id
+                    ? 'bg-primary-tint text-primary-text'
+                    : 'text-muted hover:bg-hover hover:text-fg'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Center: Playhead Timecode & Status */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="font-mono text-xs font-medium text-primary-text bg-surface-2 px-2 py-1 rounded border border-border tabular-nums">
+          <div className="font-mono text-[13px] leading-5 font-medium text-primary-text bg-surface-2 px-2 py-1 rounded border border-border tabular-nums">
             {new Date(currentTimeSecs * 1000).toISOString().substring(14, 22)}
           </div>
-          <span className="text-[12px] text-[var(--text-muted)] font-sans hidden xl:inline">
+          <span className="hidden text-[12px] leading-4 text-muted font-sans xl:inline">
             {statusMessage}
           </span>
         </div>
 
-        {/* Right: Zoom & Track Adder */}
+        {/* Right: Zoom & Transport */}
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
-            variant="secondary"
+            variant="icon"
             size="xs"
+            aria-label="Zoom out"
             onClick={() => setZoom((z) => Math.max(10, z * 0.8))}
             leftIcon={<ZoomOut className="w-3.5 h-3.5" />}
             title="Zoom out (Ctrl+-)"
@@ -506,24 +534,24 @@ export function MultitrackWorkspace({
             />
           </div>
           <Button
-            variant="secondary"
+            variant="icon"
             size="xs"
+            aria-label="Zoom in"
             onClick={() => setZoom((z) => Math.min(1000, z * 1.25))}
             leftIcon={<ZoomIn className="w-3.5 h-3.5" />}
             title="Zoom in (Ctrl++)"
           />
 
-          <div className="h-4 w-[1px] bg-[var(--color-surface-2)] mx-1" />
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
 
           <Button
-            variant="secondary"
+            variant="icon"
             size="xs"
+            aria-label="Rewind to start"
             onClick={() => onSeek(0)}
             leftIcon={<RotateCcw className="w-4 h-4" />}
-            title="Rewind playhead to start (Home)"
-          >
-            0:00
-          </Button>
+            title="Rewind to start (Home)"
+          />
 
           {onTogglePlay && (
             <Button
@@ -532,12 +560,12 @@ export function MultitrackWorkspace({
               onClick={onTogglePlay}
               leftIcon={
                 isPlaying ? (
-                  <Pause className="w-4 h-4 fill-current text-[var(--color-fg-muted)]" />
+                  <Pause className="w-4 h-4 fill-current text-muted" />
                 ) : (
-                  <Play className="w-4 h-4 fill-current text-[var(--color-accent)]" />
+                  <Play className="w-4 h-4 fill-current text-primary-text" />
                 )
               }
-              title="Play / Pause timeline (Space)"
+              title="Play or pause (Space)"
             >
               {isPlaying ? 'Pause' : 'Play'}
             </Button>
@@ -562,23 +590,35 @@ export function MultitrackWorkspace({
       </div>
 
       {/* Footer Track & Clip Status Bar */}
-      <div className="min-h-6 py-1 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px] text-[var(--color-fg-muted)] font-mono flex-shrink-0">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 whitespace-nowrap">
-          <span>Tracks: {timeline.tracks.length}</span>
-          <span>
-            Clips:{' '}
-            {timeline.tracks.reduce((sum, t) => sum + t.clips.length, 0)}
+      <div className="min-h-6 flex-shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-app px-3 py-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[12px] leading-4 text-muted">
+            Tracks <span className="font-mono tabular-nums text-fg">{timeline.tracks.length}</span>
           </span>
-          {timeline.selected_clip_id && (
-            <span className="text-[var(--color-accent)] font-medium">
-              Selected: {timeline.selected_clip_id}
+          <span className="text-[12px] leading-4 text-muted">
+            Clips{' '}
+            <span className="font-mono tabular-nums text-fg">
+              {timeline.tracks.reduce((sum, t) => sum + t.clips.length, 0)}
             </span>
+          </span>
+          {selectedClipName ? (
+            <span className="text-[12px] leading-4 text-muted">
+              Clip <span className="font-mono text-primary-text">{selectedClipName}</span>
+            </span>
+          ) : (
+            <span className="text-[12px] leading-4 text-faint">No clip selected</span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 whitespace-nowrap">
-          <span>Undo Steps: {timeline.undo_steps}</span>
-          <span>Redo Steps: {timeline.redo_steps}</span>
-          <span>Sample Rate: {timeline.sample_rate} Hz</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[12px] leading-4 text-muted">
+            Undo <span className="font-mono tabular-nums text-fg">{timeline.undo_steps}</span>
+          </span>
+          <span className="text-[12px] leading-4 text-muted">
+            Redo <span className="font-mono tabular-nums text-fg">{timeline.redo_steps}</span>
+          </span>
+          <span className="text-[12px] leading-4 text-muted">
+            Rate <span className="font-mono tabular-nums text-fg">{timeline.sample_rate} Hz</span>
+          </span>
         </div>
       </div>
     </div>

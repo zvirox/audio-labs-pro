@@ -78,18 +78,18 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
     <Dialog
       open={open}
       onClose={onClose}
-      title="Create Voice — Legal Consent Gate"
-      description="Zero-shot cloning requires explicit, human-attested permission from the speaker before generating acoustic embeddings."
+      title="Create voice"
+      description="Cloning needs the speaker's explicit permission."
       size="lg"
     >
-      <div className="space-y-5 text-xs">
+      <div className="space-y-5 text-[13px] leading-5">
         {/* Safety Warning Banner */}
         <div className="p-3 rounded-lg bg-surface-2 border border-amber flex items-start gap-3">
           <ShieldAlert className="w-4 h-4 text-amber flex-shrink-0 mt-0.5" />
-          <div className="space-y-1 text-[var(--color-fg-muted)]">
-            <div className="font-medium text-[var(--color-fg-muted)]">Mandatory Human Consent Record</div>
-            <p className="text-[12px] leading-relaxed">
-              In accordance with Audio Labs Pro safety guidelines, automated AI agents and background scripts cannot forge or bypass this attestation. The consent statement is cryptographically signed and stored in the profile bundle.
+          <div className="space-y-1 text-secondary">
+            <div className="font-medium text-fg">Consent record</div>
+            <p className="text-[12px] leading-5 text-secondary">
+              Agents and scripts cannot bypass this attestation. The signed statement is stored with the profile.
             </p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
             }`}
           >
             <Mic className="w-4 h-4" />
-            Record Reference Sample
+            Record
           </button>
           <button
             type="button"
@@ -118,14 +118,14 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
             }`}
           >
             <Upload className="w-4 h-4" />
-            Upload WAV Reference
+            Upload
           </button>
         </div>
 
         {/* Form Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[var(--color-fg-muted)] mb-1 font-medium">Speaker Name (Target Voice)</label>
+            <label className="block text-[13px] leading-5 text-secondary mb-1 font-medium">Speaker name</label>
             <Input
               value={speakerName}
               onChange={(e) => setSpeakerName(e.target.value)}
@@ -134,7 +134,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
           </div>
 
           <div>
-            <label className="block text-[var(--color-fg-muted)] mb-1 font-medium">Attesting User (Your Identity)</label>
+            <label className="block text-[13px] leading-5 text-secondary mb-1 font-medium">Attested by</label>
             <Input
               value={attestedBy}
               onChange={(e) => setAttestedBy(e.target.value)}
@@ -143,23 +143,23 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-[var(--color-fg-muted)] mb-1 font-medium">Reference Text Transcript</label>
+            <label className="block text-[13px] leading-5 text-secondary mb-1 font-medium">Reference transcript</label>
             <Input
               value={referenceText}
               onChange={(e) => setReferenceText(e.target.value)}
-              placeholder="Enter the exact words spoken in the 5-15 second reference audio sample..."
+              placeholder="Exact words spoken in the sample"
             />
-            <span className="text-[12px] text-[var(--color-fg-muted)] mt-1 block">
-              Acoustic analysis matches phonetic alignment between audio and transcript.
+            <span className="text-[12px] leading-4 text-secondary mt-1 block">
+              Analysis aligns audio and transcript phonetically.
             </span>
           </div>
 
           <div>
-            <label className="block text-[var(--color-fg-muted)] mb-1 font-medium">Spoken Language</label>
+            <label className="block text-[13px] leading-5 text-secondary mb-1 font-medium">Language</label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-mono text-xs"
+              className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-fg focus:outline-none focus:border-border-strong text-[13px]"
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
@@ -204,7 +204,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
             onClick={handleSubmit}
             leftIcon={<CheckCircle2 className="w-4 h-4" />}
           >
-            {isSubmitting ? 'Generating Acoustic Embedding...' : 'Sign & Create Voice Profile'}
+            {isSubmitting ? 'Creating…' : 'Create voice'}
           </Button>
         </div>
       </div>

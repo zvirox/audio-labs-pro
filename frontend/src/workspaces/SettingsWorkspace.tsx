@@ -1,3 +1,17 @@
+/**
+ * Audio Labs Pro - Settings Workspace
+ *
+ * Subtab ids owned by `App.tsx`:
+ * - `audio_dev`: Output / capture endpoints, test transport and delivery presets
+ * - `models_cat`: Model catalogue (`ModelsWorkspace`)
+ * - `mcp_agents`: MCP attach host, permission tiers and the activity audit log
+ * - `appearance`: Theme, reduce-motion, storage directories, layout recovery
+ * - `shortcuts`: Keybinding table and quick cheatsheet
+ *
+ * ALSA plug/null pseudo-devices are hidden by default (DESIGN.md §4.3 / Part 6)
+ * and the endpoint counts shown are the real, filtered device-list lengths.
+ */
+
 import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
@@ -51,6 +65,29 @@ export interface SettingsWorkspaceProps {
   onOpenShortcuts?: () => void;
 }
 
+/** Minimum size anywhere is 12px (DESIGN.md §4.1). */
+const CAPTION = 'text-[12px]';
+const BODY = 'text-[13px]';
+const FIELD_CLASS =
+  'w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none';
+
+/**
+ * ALSA plug / null pseudo endpoints carry no playable audio and are hidden by
+ * default; the "Show all devices" toggle reveals them again.
+ */
+const PSEUDO_DEVICE_PATTERN = /(discard|null|plug)/i;
+
+function isPseudoDevice(device: AudioDevice): boolean {
+  return PSEUDO_DEVICE_PATTERN.test(device.name);
+}
+
+const PAGE_META: Record<string, { title: string; desc: string }> = {
+  audio_dev: { title: 'Audio Devices', desc: 'Pick output, capture and delivery targets.' },
+  mcp_agents: { title: 'AI Control', desc: 'Attach host, tiers and audit trail.' },
+  appearance: { title: 'Appearance', desc: 'Theme, motion, storage and layout recovery.' },
+  shortcuts: { title: 'Shortcuts', desc: 'Global navigation, transport and editing keys.' },
+};
+
 export function SettingsWorkspace({
   subtab = 'audio_dev',
   theme,
@@ -65,6 +102,7 @@ export function SettingsWorkspace({
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
   const [selectedOutput, setSelectedOutput] = useState<string>('');
   const [selectedInput, setSelectedInput] = useState<string>('');
+  const [showAllDevices, setShowAllDevices] = useState<boolean>(false);
   const [testToneActive, setTestToneActive] = useState<boolean>(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [shortcutFilter, setShortcutFilter] = useState<string>('');
@@ -78,18 +116,24 @@ export function SettingsWorkspace({
   const [pendingApproval, setPendingApproval] = useState<string | null>(null);
 
   useEffect(() => {
-    getAudioDevices().then((devs) => {
-      setDevices(devs);
-      const defaultOut = devs.find((d) => d.direction === 'output' && d.is_default);
-      if (defaultOut) setSelectedOutput(defaultOut.name);
-      const defaultIn = devs.find((d) => d.direction === 'input' && d.is_default);
-      if (defaultIn) setSelectedInput(defaultIn.name);
-    });
+    getAudioDevices()
+      .then((devs) => {
+        setDevices(devs);
+        // Default to the first real endpoint, never an ALSA plug/null device.
+        const realOutputs = devs.filter((d) => d.direction === 'output' && !isPseudoDevice(d));
+        const realInputs = devs.filter((d) => d.direction === 'input' && !isPseudoDevice(d));
+        const defaultOut =
+          realOutputs.find((d) => d.is_default) ?? realOutputs[0];
+        const defaultIn = realInputs.find((d) => d.is_default) ?? realInputs[0];
+        if (defaultOut) setSelectedOutput(defaultOut.name);
+        if (defaultIn) setSelectedInput(defaultIn.name);
+      })
+      .catch(() => {});
 
-    getDisplayReport().then(setDisplay);
-    getProjectSummary().then(setSummary);
-    getAiStatus().then(setAiStatus);
-    getAiActivityLog().then(setActivityLogs);
+    getDisplayReport().then(setDisplay).catch(() => {});
+    getProjectSummary().then(setSummary).catch(() => {});
+    getAiStatus().then(setAiStatus).catch(() => {});
+    getAiActivityLog().then(setActivityLogs).catch(() => {});
 
     const unlistenActivity = onAiActivityEvent((entry) => {
       setActivityLogs((prev) => [entry, ...prev.slice(0, 19)]);
@@ -122,7 +166,7 @@ export function SettingsWorkspace({
   };
 
   const handleExportPreset = (preset: string, lufs: number) => {
-    setExportNotice(`Active delivery profile switched to ${preset} (${lufs} LUFS target)`);
+    setExportNotice(`${preset} · ${lufs} LUFS target`);
   };
 
   const handleToggleAi = async () => {
@@ -164,7 +208,7 @@ export function SettingsWorkspace({
     try {
       await undoAiChange();
       setSummary(await getProjectSummary());
-      setUndoNotice('Rolled back last AI edit');
+      setUndoNotice('Rolled back last edit');
     } catch (err) {
       setUndoNotice(`Undo failed: ${err}`);
     }
@@ -180,27 +224,11 @@ export function SettingsWorkspace({
 
   const outputs = devices.filter((d) => d.direction === 'output');
   const inputs = devices.filter((d) => d.direction === 'input');
+  const visibleOutputs = showAllDevices ? outputs : outputs.filter((d) => !isPseudoDevice(d));
+  const visibleInputs = showAllDevices ? inputs : inputs.filter((d) => !isPseudoDevice(d));
+  const visibleEndpointCount = visibleOutputs.length + visibleInputs.length;
 
-  const headerMeta: Record<string, { title: string; desc: string }> = {
-    audio_dev: {
-      title: 'Audio Hardware & ALSA Routing',
-      desc: 'Select active PipeWire / ALSA output sinks, capture microphones, and loudness delivery targets.',
-    },
-    mcp_agents: {
-      title: 'MCP Agents, Permission Tiers & Audit',
-      desc: 'Control the live UNIX socket attach server, token permissions, client approvals, and AI undo log.',
-    },
-    appearance: {
-      title: 'Window & Surface Architecture',
-      desc: 'Inspect opaque Linear surface telemetry, motion preferences, storage directories, and layout recovery.',
-    },
-    shortcuts: {
-      title: 'Keyboard Shortcuts & Workflow Parity',
-      desc: 'Complete global navigation, playback transport, and multitrack/spectral editing keybindings.',
-    },
-  };
-
-  const activeHeader = headerMeta[subtab] || headerMeta.audio_dev;
+  const activeMeta = PAGE_META[subtab] ?? PAGE_META.audio_dev;
 
   const filteredGroups = SHORTCUT_GROUPS.map((group) => ({
     ...group,
@@ -214,71 +242,103 @@ export function SettingsWorkspace({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
+      <header className="flex flex-wrap items-center gap-3">
+        <span className="flex h-8 w-8 items-center justify-center rounded bg-tile-primary text-primary-text">
           {subtab === 'appearance' ? (
-            <Monitor className="w-4 h-4 text-[var(--color-accent)]" />
+            <Monitor className="h-4 w-4" aria-hidden="true" />
           ) : subtab === 'shortcuts' ? (
-            <Keyboard className="w-4 h-4 text-[var(--color-accent)]" />
+            <Keyboard className="h-4 w-4" aria-hidden="true" />
           ) : subtab === 'mcp_agents' ? (
-            <ShieldCheck className="w-4 h-4 text-[var(--color-accent)]" />
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Sliders className="w-4 h-4 text-[var(--color-accent)]" />
+            <Sliders className="h-4 w-4" aria-hidden="true" />
           )}
-          {activeHeader.title}
-        </h2>
-        <p className="text-xs text-[var(--color-fg-muted)] mt-1">{activeHeader.desc}</p>
-      </div>
+        </span>
+        <div>
+          <h1 className="text-[20px] font-semibold leading-7 text-fg">{activeMeta.title}</h1>
+          <p className={`mt-1 text-muted ${BODY}`}>{activeMeta.desc}</p>
+        </div>
+      </header>
 
-      {/* Subtab 1: Audio Hardware & ALSA */}
+      {/* Subtab 1: Audio Devices */}
       {subtab === 'audio_dev' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <Card title="Audio Hardware (PipeWire / ALSA)" subtitle={`${devices.length} detected host endpoint(s)`}>
-              <div className="space-y-4 text-xs">
+            <Card
+              title="Audio Hardware"
+              subtitle={`${visibleEndpointCount} endpoint(s) shown`}
+            >
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-[var(--color-fg-muted)] mb-1.5 font-medium">Output Device (Sink)</label>
+                  <label
+                    htmlFor="settings-output-device"
+                    className={`mb-1.5 block font-medium text-muted ${CAPTION}`}
+                  >
+                    Output device
+                  </label>
                   <select
+                    id="settings-output-device"
                     value={selectedOutput}
                     onChange={(e) => setSelectedOutput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-mono text-xs"
+                    className={FIELD_CLASS}
                   >
-                    {outputs.length === 0 && <option value="">No ALSA/PipeWire output endpoints found</option>}
-                    {outputs.map((dev) => (
+                    {visibleOutputs.length === 0 && (
+                      <option value="">No output endpoints found</option>
+                    )}
+                    {visibleOutputs.map((dev) => (
                       <option key={`out-${dev.name}`} value={dev.name}>
-                        {dev.name} ({dev.channels}ch · {dev.sample_rate / 1000}kHz · {dev.sample_format})
+                        {dev.name} ({dev.channels}ch · {dev.sample_rate / 1000}kHz ·{' '}
+                        {dev.sample_format})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[var(--color-fg-muted)] mb-1.5 font-medium">Capture Device (Microphone)</label>
+                  <label
+                    htmlFor="settings-input-device"
+                    className={`mb-1.5 block font-medium text-muted ${CAPTION}`}
+                  >
+                    Capture device
+                  </label>
                   <select
+                    id="settings-input-device"
                     value={selectedInput}
                     onChange={(e) => setSelectedInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-mono text-xs"
+                    className={FIELD_CLASS}
                   >
-                    {inputs.length === 0 && <option value="">No ALSA/PipeWire input endpoints found</option>}
-                    {inputs.map((dev) => (
+                    {visibleInputs.length === 0 && (
+                      <option value="">No capture endpoints found</option>
+                    )}
+                    {visibleInputs.map((dev) => (
                       <option key={`in-${dev.name}`} value={dev.name}>
-                        {dev.name} ({dev.channels}ch · {dev.sample_rate / 1000}kHz · {dev.sample_format})
+                        {dev.name} ({dev.channels}ch · {dev.sample_rate / 1000}kHz ·{' '}
+                        {dev.sample_format})
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="pt-2 flex items-center justify-between border-t border-[var(--color-border)]">
-                  <span className="text-[var(--color-fg-muted)] font-mono">
-                    Session Rate: {summary ? `${summary.sample_rate} Hz` : '48000 Hz'} · Lock-free SPSC bus
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                  <span className={`text-fg ${BODY}`}>Show all devices</span>
+                  <Toggle
+                    checked={showAllDevices}
+                    onChange={setShowAllDevices}
+                    label=""
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                  <span className={`font-mono text-muted ${CAPTION}`}>
+                    Session rate: {summary ? `${summary.sample_rate} Hz` : '—'}
                   </span>
                   <Button
                     variant={testToneActive ? 'primary' : 'secondary'}
                     size="sm"
                     onClick={handleTestPlayback}
-                    leftIcon={<Volume2 className="w-4 h-4" />}
+                    leftIcon={<Volume2 className="h-4 w-4" aria-hidden="true" />}
                   >
-                    {testToneActive ? 'Testing Audio Output...' : 'Test Transport Output'}
+                    {testToneActive ? 'Testing...' : 'Test output'}
                   </Button>
                 </div>
               </div>
@@ -286,8 +346,8 @@ export function SettingsWorkspace({
           </div>
 
           <div className="lg:col-span-5">
-            <Card title="Delivery & Export Presets" subtitle="Loudness-calibrated export workflows">
-              <div className="space-y-3 text-xs">
+            <Card title="Delivery Presets" subtitle="Loudness-calibrated export targets">
+              <div className="space-y-3">
                 <div className="flex flex-col gap-2">
                   {[
                     { name: 'Podcast Stereo', lufs: -16 },
@@ -299,14 +359,18 @@ export function SettingsWorkspace({
                       variant="secondary"
                       size="sm"
                       onClick={() => handleExportPreset(preset.name, preset.lufs)}
-                      leftIcon={<FileCheck className="w-4 h-4 text-[var(--color-accent)]" />}
+                      leftIcon={
+                        <FileCheck className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                      }
                     >
                       {preset.name} ({preset.lufs} LUFS)
                     </Button>
                   ))}
                 </div>
                 {exportNotice && (
-                  <div className="p-2.5 rounded-lg bg-primary-tint border border-border-strong text-primary-text font-mono text-[12px]">
+                  <div
+                    className={`rounded-lg border border-border-strong bg-primary-tint p-2.5 font-mono text-primary-text ${CAPTION}`}
+                  >
                     {exportNotice}
                   </div>
                 )}
@@ -320,48 +384,52 @@ export function SettingsWorkspace({
       {subtab === 'mcp_agents' && (
         <div className="space-y-6">
           {pendingApproval && (
-            <div className="p-4 rounded-lg bg-surface-2 border border-amber flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-amber bg-surface-2 p-4">
               <div className="flex items-center gap-3">
-                <AlertCircle className="w-4 h-4 text-amber shrink-0" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
                 <div>
-                  <div className="font-medium text-fg text-[13px]">
-                    AI Client Connection Request: <span className="font-mono text-primary-text">"{pendingApproval}"</span>
+                  <div className={`font-medium text-fg ${BODY}`}>
+                    Connection request: <span className="font-mono text-primary-text">"{pendingApproval}"</span>
                   </div>
-                  <div className="text-xs text-[var(--color-fg-muted)]">
-                    A local agent authenticated with your session token and requests attachment to this workspace.
+                  <div className={`text-muted ${CAPTION}`}>
+                    A local agent authenticated with your session token.
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => handleApproval('deny')}>Deny</Button>
-                <Button variant="secondary" size="sm" onClick={() => handleApproval('session')}>Approve Session</Button>
-                <Button variant="primary" size="sm" onClick={() => handleApproval('always')}>Always Approve</Button>
+                <Button variant="secondary" size="sm" onClick={() => handleApproval('session')}>Approve session</Button>
+                <Button variant="primary" size="sm" onClick={() => handleApproval('always')}>Always approve</Button>
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card title="AI Agent Control & Security" subtitle="88 typed MCP tools over UNIX domain socket">
-              <div className="space-y-4 text-xs">
-                <div className="flex items-center justify-between p-3 rounded-lg bg-surface-2 border border-border">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card title="Attach Host" subtitle="UNIX socket control server">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3">
                   <div className="flex items-center gap-2.5">
-                    <div className={`w-2.5 h-2.5 rounded-full ${aiStatus?.enabled ? 'bg-sky' : 'bg-faint'}`} />
+                    <div
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        aiStatus?.enabled ? 'bg-sky' : 'bg-faint'
+                      }`}
+                    />
                     <div>
-                      <div className="font-medium text-fg flex items-center gap-2">
-                        <span>MCP Attach Host</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`font-medium text-fg ${BODY}`}>Attach host</span>
                         <span
-                          className={`text-[12px] px-2 py-0.5 rounded font-mono font-medium border ${
+                          className={`rounded border font-mono font-medium ${CAPTION} ${
                             aiStatus?.enabled
-                              ? 'bg-chip-sky text-sky-text border-border-strong'
-                              : 'bg-surface text-muted border-border'
+                              ? 'border-border-strong bg-chip-sky text-sky-text'
+                              : 'border-border bg-surface text-muted'
                           }`}
                         >
                           {aiStatus?.enabled ? 'ACTIVE' : 'STANDBY'}
                         </span>
                       </div>
-                      <div className="text-[12px] text-muted font-mono mt-0.5 truncate max-w-xs">
+                      <div className={`mt-0.5 max-w-xs truncate font-mono text-muted ${CAPTION}`}>
                         {aiStatus?.enabled
-                          ? aiStatus.socket_path || '$XDG_RUNTIME_DIR/alp/control.sock'
+                          ? aiStatus.socket_path || 'Unix socket bound'
                           : 'Unix socket standby'}
                       </div>
                     </div>
@@ -371,14 +439,14 @@ export function SettingsWorkspace({
                     size="sm"
                     onClick={handleToggleAi}
                   >
-                    {aiStatus?.enabled ? 'Stop MCP' : 'Allow MCP'}
+                    {aiStatus?.enabled ? 'Stop' : 'Allow'}
                   </Button>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-muted font-medium">Permission Tier</label>
-                    <span className="text-muted text-[12px]">Enforced on all 88 tool calls</span>
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <label className={`font-medium text-muted ${CAPTION}`}>Permission tier</label>
+                    <span className={`text-muted ${CAPTION}`}>Applies to every tool call</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(['observe', 'edit', 'export'] as const).map((tier) => (
@@ -386,10 +454,10 @@ export function SettingsWorkspace({
                         key={tier}
                         type="button"
                         onClick={() => handleTierChange(tier)}
-                        className={`py-2 px-3 rounded-md font-medium text-center capitalize border transition-colors cursor-pointer ${
+                        className={`cursor-pointer rounded-md border px-3 py-2 text-center font-medium capitalize transition-colors ${CAPTION} ${
                           aiStatus?.tier === tier
-                            ? 'bg-primary-tint text-primary-text border-border-strong'
-                            : 'bg-surface text-muted border-border hover:text-fg'
+                            ? 'border-border-strong bg-primary-tint text-primary-text'
+                            : 'border-border bg-surface text-muted hover:text-fg'
                         }`}
                       >
                         {tier}
@@ -399,80 +467,90 @@ export function SettingsWorkspace({
                 </div>
 
                 {aiStatus?.enabled && (
-                  <div className="space-y-2 p-3 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)] font-mono text-[12px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--color-fg-muted)]">Session Token:</span>
+                  <div
+                    className={`space-y-2 rounded-lg border border-border bg-surface-2 p-3 font-mono ${CAPTION}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-muted">Session token</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[var(--color-fg-muted)] truncate max-w-[140px]">
+                        <span className="max-w-[140px] truncate text-muted">
                           {aiStatus.token ? `${aiStatus.token.slice(0, 16)}...` : 'None'}
                         </span>
                         <button
                           type="button"
                           onClick={handleCopyToken}
                           aria-label="Copy session token"
-                          className="p-1 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-accent)]"
+                          className="cursor-pointer rounded p-1 text-muted hover:bg-hover hover:text-fg"
                         >
-                          {copiedToken ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          {copiedToken ? (
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t border-[var(--color-border)]">
-                      <span className="text-[var(--color-fg-muted)]">CLI Attach:</span>
+                    <div className="flex items-center justify-between gap-3 border-t border-border pt-1">
+                      <span className="text-muted">CLI attach</span>
                       <button
                         type="button"
                         onClick={handleCopyCommand}
-                        className="flex items-center gap-1 text-primary-text hover:text-fg text-[12px] underline cursor-pointer"
+                        className="flex cursor-pointer items-center gap-1 text-primary-text underline hover:text-fg"
                       >
-                        <Terminal className="w-4 h-4" />
-                        <span>{copiedCmd ? 'Command Copied!' : 'Copy Shell Command'}</span>
+                        <Terminal className="h-4 w-4" aria-hidden="true" />
+                        <span>{copiedCmd ? 'Copied' : 'Copy command'}</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={handleUndoAi}
-                    leftIcon={<RotateCcw className="w-4 h-4" />}
+                    leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
                   >
-                    Undo Last AI Edit
+                    Undo edit
                   </Button>
-                  {undoNotice && <span className="text-[12px] text-primary-text font-mono">{undoNotice}</span>}
+                  {undoNotice && (
+                    <span className={`font-mono text-primary-text ${CAPTION}`}>{undoNotice}</span>
+                  )}
                 </div>
               </div>
             </Card>
 
-            <Card
-              title="AI Agent Activity Audit Log"
-              subtitle="Real-time log of autonomous tool dispatches and undo commits"
-            >
-              <div className="space-y-2 text-xs">
+            <Card title="Activity Log" subtitle="Recent tool dispatches and commits">
+              <div className="space-y-2">
                 {activityLogs.length === 0 ? (
-                  <div className="p-6 text-center text-[var(--color-fg-muted)] italic">
-                    No agent activity recorded yet.
+                  <div className="flex flex-col items-center gap-3 p-6 text-center">
+                    <p className={`text-muted ${BODY}`}>No agent activity recorded yet.</p>
+                    {onOpenShortcuts && (
+                      <Button variant="secondary" size="sm" onClick={onOpenShortcuts}>
+                        View shortcuts
+                      </Button>
+                    )}
                   </div>
                 ) : (
-                  <div className="max-h-80 overflow-y-auto space-y-1 pr-1 font-mono text-[12px]">
+                  <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
                     {activityLogs.map((log, idx) => (
                       <div
                         key={`${log.timestamp}-${idx}`}
-                        className="p-2 rounded bg-[var(--color-bg)] border border-[var(--color-border)] flex items-center justify-between gap-3"
+                        className={`flex items-center justify-between gap-3 rounded border border-border bg-surface-2 p-2 font-mono ${CAPTION}`}
                       >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="text-[var(--color-fg-muted)] text-[12px]">{log.timestamp}</span>
-                          <span className="text-[var(--color-accent)] font-medium">{log.client_id}</span>
-                          <span className="text-[var(--color-fg-muted)]">›</span>
-                          <span className="text-[var(--color-fg)] font-medium">{log.operation}</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="text-muted">{log.timestamp}</span>
+                          <span className="font-medium text-primary-text">{log.client_id}</span>
+                          <span className="text-muted">›</span>
+                          <span className="truncate font-medium text-fg">{log.operation}</span>
                         </div>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[12px] font-medium border ${
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-medium ${CAPTION} ${
                             log.committed
-                              ? 'bg-chip-sky text-sky-text border-border-strong'
+                              ? 'border-border-strong bg-chip-sky text-sky-text'
                               : log.outcome.startsWith('refused')
-                              ? 'bg-chip-red text-red-text border-red'
-                              : 'bg-surface-2 text-muted border-border'
+                              ? 'border-red bg-chip-red text-red-text'
+                              : 'border-border bg-surface-2 text-muted'
                           }`}
                         >
                           {log.outcome}
@@ -487,18 +565,20 @@ export function SettingsWorkspace({
         </div>
       )}
 
-      {/* Subtab 3: Window & Surface */}
+      {/* Subtab 3: Appearance */}
       {subtab === 'appearance' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card title="Window & Surface Architecture" subtitle="Locked opaque Linear geometry and motion preferences">
-            <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between py-1">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card title="Window & Motion" subtitle="Theme, motion and surface policy">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-medium text-[var(--text)]">Active Interface Theme</div>
-                  <div className="text-[var(--text-muted)] text-[12px]">Persisted to localStorage (ui-theme) · Shortcut Ctrl+D</div>
+                  <div className={`font-medium text-fg ${BODY}`}>Interface theme</div>
+                  <div className={`text-muted ${CAPTION}`}>Persisted in this browser</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded border border-[var(--border)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-[12px] font-medium text-[var(--text)]">
+                  <span
+                    className={`rounded border border-border bg-surface-2 px-2.5 py-1 font-medium text-fg ${CAPTION}`}
+                  >
                     {theme === 'dark' ? 'Dark' : 'Light'}
                   </span>
                   {onToggleTheme && (
@@ -509,64 +589,62 @@ export function SettingsWorkspace({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between py-1 border-t border-[var(--border)]">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <div>
-                  <div className="font-medium text-[var(--text)]">Reduce Motion</div>
-                  <div className="text-[var(--text-muted)] text-[12px]">Disables UI transitions (Ctrl+Shift+M)</div>
+                  <div className={`font-medium text-fg ${BODY}`}>Reduce motion</div>
+                  <div className={`text-muted ${CAPTION}`}>Disables UI transitions</div>
                 </div>
                 <Toggle checked={reduceMotion} onChange={onToggleReduceMotion} label="" />
               </div>
 
-              <div className="p-3 rounded-lg bg-surface-2 border border-border space-y-1.5 font-mono text-[12px]">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Desktop Session:</span>
-                  <span className="text-primary-text font-medium">
-                    {display?.desktop || 'Linux'} ({display?.session || 'X11/Wayland'})
+              <div
+                className={`space-y-1.5 rounded-lg border border-border bg-surface-2 p-3 font-mono ${CAPTION}`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted">Desktop session</span>
+                  <span className="font-medium text-primary-text">
+                    {display?.desktop || '—'} ({display?.session || '—'})
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Window Bounds:</span>
-                  <span className="text-fg font-medium">1280×800 default · 1024×640 min</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted">Surface policy</span>
+                  <span className="font-medium text-fg">Opaque solid matte</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Surface Policy:</span>
-                  <span className="text-fg font-medium">Opaque Solid Matte (Zero Blur)</span>
-                </div>
-                <div className="text-muted text-[12px] pt-1">
-                  {display?.detail || 'Opaque solid Linear window surface (compositor blur disabled).'}
+                <div className={`pt-1 text-muted ${CAPTION}`}>
+                  {display?.detail || 'Opaque solid Linear window surface.'}
                 </div>
               </div>
             </div>
           </Card>
 
-          <Card title="Storage, Autosave & Panel Recovery" subtitle="Local XDG directories and floating layout reset">
-            <div className="space-y-3 text-xs font-mono">
+          <Card title="Storage & Recovery" subtitle="Project paths and layout reset">
+            <div className={`space-y-3 font-mono ${BODY}`}>
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[12px]">Active Project</span>
-                <span className="text-[var(--color-fg)]">
-                  {summary?.name || 'Voice Studio Demo'} (Revision #{summary?.revision || 1})
+                <span className={`block text-muted ${CAPTION}`}>Active project</span>
+                <span className="text-fg">
+                  {summary?.name || '—'} (Revision {summary?.revision ?? '—'})
                 </span>
               </div>
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[12px]">Projects & SampleBlocks</span>
-                <span className="text-[var(--color-fg-muted)] break-all">
-                  ~/.local/share/audio-labs-pro/projects/default/
+                <span className={`block text-muted ${CAPTION}`}>Projects & sample blocks</span>
+                <span className="break-all text-muted">
+                  ~/.local/share/audio-labs-pro/projects/
                 </span>
               </div>
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[12px]">Model Cache</span>
-                <span className="text-[var(--color-fg-muted)] break-all">~/.local/share/alp/models/</span>
+                <span className={`block text-muted ${CAPTION}`}>Model cache</span>
+                <span className="break-all text-muted">~/.local/share/alp/models/</span>
               </div>
-              <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between">
-                <span className="text-[var(--color-fg-muted)]">Autosave: Active (debounced 750ms)</span>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                <span className={`text-muted ${CAPTION}`}>Autosave active (750ms)</span>
                 {onResetLayout && (
                   <Button
                     variant="secondary"
                     size="xs"
                     onClick={onResetLayout}
-                    leftIcon={<LayoutGrid className="w-3.5 h-3.5" />}
+                    leftIcon={<LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />}
                   >
-                    Reset Floating Panels
+                    Reset panels
                   </Button>
                 )}
               </div>
@@ -575,7 +653,7 @@ export function SettingsWorkspace({
         </div>
       )}
 
-      {/* Subtab 4: Shortcuts Parity */}
+      {/* Subtab 4: Shortcuts */}
       {subtab === 'shortcuts' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -583,35 +661,55 @@ export function SettingsWorkspace({
               type="text"
               value={shortcutFilter}
               onChange={(e) => setShortcutFilter(e.target.value)}
-              placeholder="Filter keybindings by action or key (e.g. Ctrl+Z, Split, Mute)..."
-              className="w-full max-w-md px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-xs text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)]"
+              placeholder="Filter keybindings by action or key"
+              className={`max-w-md px-3 py-2 ${FIELD_CLASS}`}
             />
             {onOpenShortcuts && (
-              <Button variant="secondary" size="sm" onClick={onOpenShortcuts} leftIcon={<Keyboard className="w-4 h-4" />}>
-                Open Quick Cheatsheet (?)
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onOpenShortcuts}
+                leftIcon={<Keyboard className="h-4 w-4" aria-hidden="true" />}
+              >
+                Cheatsheet
               </Button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {filteredGroups.map((group) => (
-              <Card key={group.title} title={group.title} subtitle={`${group.items.length} keybinding(s)`}>
-                <div className="space-y-2 text-xs">
-                  {group.items.map((item) => (
-                    <div
-                      key={item.keys}
-                      className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2"
-                    >
-                      <span className="text-[var(--text)]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-1.5 py-0.5 font-mono text-[12px] text-primary-text">
-                        {item.keys}
-                      </kbd>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
+          {filteredGroups.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 p-6 text-center">
+              <p className={`text-muted ${BODY}`}>No keybindings match that filter.</p>
+              <Button variant="secondary" size="sm" onClick={() => setShortcutFilter('')}>
+                Clear filter
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {filteredGroups.map((group) => (
+                <Card
+                  key={group.title}
+                  title={group.title}
+                  subtitle={`${group.items.length} keybinding(s)`}
+                >
+                  <div className="space-y-2">
+                    {group.items.map((item) => (
+                      <div
+                        key={item.keys}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 p-2.5"
+                      >
+                        <span className={`text-fg ${BODY}`}>{item.desc}</span>
+                        <kbd
+                          className={`shrink-0 rounded border border-border-strong bg-surface-2 px-1.5 py-0.5 font-mono text-primary-text ${CAPTION}`}
+                        >
+                          {item.keys}
+                        </kbd>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

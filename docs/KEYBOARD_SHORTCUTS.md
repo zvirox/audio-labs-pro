@@ -26,7 +26,9 @@ Quick reference cheat sheet for Audio Labs Pro keyboard shortcuts and hotkeys.
 | `Ctrl+D` | Toggle Theme | Cycle through Dark → Light → System appearance |
 | `Ctrl+Shift+M` | Reduce Motion | Toggle animations and motion transitions |
 | `Ctrl+B` | Inspector Drawer | Toggle right inspector drawer visibility |
-| `Ctrl+1` .. `Ctrl+7` | Workspace | Jump directly to workspace (Generate, Stories, Captures, Voices, Effects, Models, Settings) |
+| `Ctrl+1` .. `Ctrl+6` | Workspace | Jump to studio workspace (Voice, Multitrack, Audiobook, Dubbing, Batch & Repair, DSP & Effects) |
+| `Ctrl+7` | Preferences | Open Preferences |
+| `Ctrl+8` | System Health | Open System Health |
 
 ---
 

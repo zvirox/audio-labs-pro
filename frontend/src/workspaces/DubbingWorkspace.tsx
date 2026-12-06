@@ -5,7 +5,7 @@
  * Uses the locked Linear UI kit and tokens only.
  */
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Input } from '../kit/Input';
@@ -15,10 +15,17 @@ import type {
   RateFitReport,
   RemuxReport,
 } from '../ipc/types';
-import { Film, Layers, SlidersHorizontal, Captions } from 'lucide-react';
+import { Film, Layers, SlidersHorizontal, Captions, Upload } from 'lucide-react';
 
 export interface DubbingWorkspaceProps {
   subtab?: string;
+}
+
+/** Human-readable byte size for a picked file (real value, never a fixture). */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
@@ -32,6 +39,9 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
   const [fitReport, setFitReport] = useState<RateFitReport | null>(null);
 
   const [videoPath, setVideoPath] = useState('');
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [dubAudioPath, setDubAudioPath] = useState('');
   const [remuxOutput, setRemuxOutput] = useState('');
   const [subtitlePath, setSubtitlePath] = useState('');
@@ -42,6 +52,31 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
 
   const message = (error: unknown) =>
     error instanceof Error ? error.message : String(error);
+
+  const pickSourceFile = () => fileInputRef.current?.click();
+
+  const loadSourceFile = (file: File) => {
+    setSourceFile(file);
+    setVideoPath(file.name);
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) loadSourceFile(file);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) loadSourceFile(file);
+  };
+
+  const clearSourceFile = () => {
+    setSourceFile(null);
+    setVideoPath('');
+  };
 
   const handleSeparate = async () => {
     if (!mixedPath.trim() || !stemDir.trim()) {
@@ -115,46 +150,79 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
-          <Film className="w-4 h-4 text-[var(--color-fg-muted)]" />
-          Dubbing Studio
-        </h2>
-        <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-          Isolate stems, fit translated takes to dialogue windows, and remux video without re-encoding
+        <h2 className="text-[20px] font-semibold leading-7 text-fg">Dubbing Studio</h2>
+        <p className="mt-1 text-[13px] text-muted">
+          Isolate stems, fit takes, remux cleanly.
         </p>
       </div>
 
       {notice && (
-        <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-amber text-xs font-mono">
+        <div className="p-3 rounded-lg bg-surface-2 border border-strong text-amber text-[12px] font-mono">
           {notice}
         </div>
       )}
 
       {subtab === 'video_sync' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card title="1. Stem Isolation (demucs-4stem)" subtitle="MIT HTDemucs ONNX via alp-infer">
-            <p className="text-xs text-[var(--color-fg-muted)]">
-              Split original film or broadcast mixes into vocals, drums, bass, and M&amp;E stems cleanly. Switch to{' '}
-              <strong>Stem Isolation</strong> above to process a WAV/FLAC mix.
-            </p>
-          </Card>
-          <Card title="2. ADR Timing & WSOLA Fit" subtitle="FitPlanner + pitch-preserving stretch">
-            <p className="text-xs text-[var(--color-fg-muted)]">
-              Align translated dialogue takes to exact on-screen cue windows automatically using TTS speed selection plus WSOLA stretch.
-            </p>
-          </Card>
-          <Card title="3. Lossless Stream-Copy Remux" subtitle="FFmpeg -c:v copy + SRT subtitles">
-            <p className="text-xs text-[var(--color-fg-muted)]">
-              Mux your fitted dub stem and optional subtitle sidecar back into MP4/MKV containers without re-encoding video frames.
-            </p>
-          </Card>
-        </div>
+        <Card title="Source file">
+          {sourceFile ? (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-surface border border-border flex items-center gap-3">
+                <Film className="w-5 h-5 text-muted shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[13px] text-fg truncate">{sourceFile.name}</div>
+                  <div className="text-[12px] font-mono text-muted">
+                    {formatBytes(sourceFile.size)}
+                  </div>
+                </div>
+              </div>
+              <Input
+                label="Source path"
+                placeholder="/path/to/source.mp4"
+                value={videoPath}
+                onChange={(event) => setVideoPath(event.target.value)}
+              />
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={pickSourceFile}>
+                  Replace file
+                </Button>
+                <Button variant="ghost" size="sm" onClick={clearSourceFile}>
+                  Clear
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex flex-col items-center gap-4 py-8 text-center rounded-lg border-2 border-dashed transition-colors ${
+                isDragging ? 'border-strong bg-hover' : 'border-border'
+              }`}
+            >
+              <Upload className="w-8 h-8 text-muted" />
+              <p className="text-[13px] text-muted">Drop a video or audio file</p>
+              <Button variant="secondary" size="sm" onClick={pickSourceFile}>
+                Choose file
+              </Button>
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="video/*,audio/*"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+        </Card>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {visible('stem_sep') && (
           <Card title="Stem Isolation" subtitle="Four-stem ONNX separation">
-            <div className="space-y-3 text-xs">
+            <div className="space-y-4">
               <Input
                 label="Mixed audio"
                 placeholder="/path/to/mix.wav"
@@ -174,20 +242,23 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                 disabled={busy === 'stems'}
                 leftIcon={<Layers className="w-4 h-4" />}
               >
-                {busy === 'stems' ? 'Separating...' : 'Separate 4 Stems'}
+                {busy === 'stems' ? 'Separating…' : 'Separate stems'}
               </Button>
               {stems && (
-                <div className="space-y-1 pt-2 border-t border-[var(--color-border)]">
-                  <div className="font-mono text-[12px] text-[var(--color-fg-muted)]">
+                <div className="space-y-2 pt-2 border-t border-border">
+                  <div className="font-mono text-[12px] text-muted">
                     {stems.sample_rate} Hz · 4 stems
                   </div>
                   {stems.stems.map((stem) => (
                     <div
                       key={stem.name}
-                      className="p-2 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between gap-2"
+                      className="p-2 rounded-lg bg-surface-2 border border-border flex items-center justify-between gap-2"
                     >
-                      <span className="font-medium text-[var(--color-fg)]">{stem.name}</span>
-                      <span className="font-mono text-[12px] text-[var(--color-fg-muted)] truncate" title={stem.path}>
+                      <span className="font-medium text-fg text-[13px]">{stem.name}</span>
+                      <span
+                        className="font-mono text-[12px] text-muted truncate"
+                        title={stem.path}
+                      >
                         {stem.path}
                       </span>
                     </div>
@@ -199,8 +270,8 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
         )}
 
         {visible('adr') && (
-          <Card title="ADR Dialog Fitting" subtitle="TTS speed then WSOLA stretch">
-            <div className="space-y-3 text-xs">
+          <Card title="ADR Dialog Fitting" subtitle="Match takes to dialogue cues">
+            <div className="space-y-4">
               <Input
                 label="Rendered take"
                 placeholder="/path/to/take.wav"
@@ -226,10 +297,10 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                 disabled={busy === 'fit'}
                 leftIcon={<SlidersHorizontal className="w-4 h-4" />}
               >
-                {busy === 'fit' ? 'Fitting...' : 'Fit Take'}
+                {busy === 'fit' ? 'Fitting…' : 'Fit take'}
               </Button>
               {fitReport && (
-                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
+                <div className="pt-2 border-t border-border font-mono text-[12px] text-muted space-y-1">
                   <div>
                     target {fitReport.plan.target_duration_secs.toFixed(2)}s · result {fitReport.duration_secs.toFixed(2)}s
                   </div>
@@ -248,7 +319,7 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
 
         {visible('burn_in') && (
           <Card title="Subtitles & Remux" subtitle="Stream-copy video with dubbed audio">
-            <div className="space-y-3 text-xs">
+            <div className="space-y-4">
               <Input
                 label="Source video"
                 placeholder="/path/to/source.mp4"
@@ -280,10 +351,10 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                 disabled={busy === 'remux'}
                 leftIcon={<Captions className="w-4 h-4" />}
               >
-                {busy === 'remux' ? 'Remuxing...' : 'Remux (stream copy)'}
+                {busy === 'remux' ? 'Remuxing…' : 'Remux'}
               </Button>
               {remuxReport && (
-                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
+                <div className="pt-2 border-t border-border font-mono text-[12px] text-muted space-y-1">
                   <div>
                     {remuxReport.video_stream_copied ? 'video copied' : 'video re-encoded'} · {remuxReport.audio_codec} audio
                   </div>

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Audio Labs Pro - Speech Generation & Batch Takes Workspace
  *
@@ -9,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Slider } from '../kit/Slider';
-import { desktopTtsSynthesize, getVoiceProfiles } from '../ipc/client';
+import { desktopTtsSynthesize, getVoiceProfiles, isTauriEnvironment } from '../ipc/client';
 import type { VoiceProfile } from '../ipc/types';
 import {
   Sparkles,
@@ -41,6 +42,38 @@ interface BatchItem {
   outputPath?: string;
 }
 
+/**
+ * Browser previews get hardcoded demo profiles from the IPC layer
+ * (`ipc/voice.ts`). They stay hidden unless fixtures are explicitly enabled, so
+ * no production build presents fabricated voices (DESIGN.md Part 6 rule).
+ */
+const FIXTURES_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ALP_DEV_FIXTURES === '1';
+
+/** Demo batch cues, kept for fixture runs only — never seeded by default. */
+const INITIAL_BATCH_QUEUE: BatchItem[] =
+  import.meta.env.VITE_ALP_DEV_FIXTURES === '1'
+    ? [
+        {
+          id: 'b-1',
+          voiceId: 'builtin-narrator',
+          text: 'Chapter one opens in a quiet local studio.',
+          status: 'pending',
+        },
+        {
+          id: 'b-2',
+          voiceId: 'builtin-narrator',
+          text: 'All audio synthesis stays strictly offline.',
+          status: 'pending',
+        },
+      ]
+    : [];
+
+const FIELD_CLASS =
+  'w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none';
+
+const LABEL_CLASS = 'mb-1.5 block text-[12px] font-medium text-muted';
+
 export interface GenerateWorkspaceProps {
   subtab?: string;
 }
@@ -59,35 +92,26 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   const [playingTakeId, setPlayingTakeId] = useState<string | null>(null);
 
   // Batch Takes Queue state
-  const [batchQueue, setBatchQueue] = useState<BatchItem[]>([
-    {
-      id: 'b-1',
-      voiceId: 'builtin-narrator',
-      text: 'Chapter one opens in a quiet local studio.',
-      status: 'pending',
-    },
-    {
-      id: 'b-2',
-      voiceId: 'builtin-narrator',
-      text: 'All audio synthesis stays strictly offline.',
-      status: 'pending',
-    },
-  ]);
+  const [batchQueue, setBatchQueue] = useState<BatchItem[]>(INITIAL_BATCH_QUEUE);
   const [batchText, setBatchText] = useState('');
   const [batchRunning, setBatchRunning] = useState(false);
 
   useEffect(() => {
-    getVoiceProfiles().then((profs) => {
-      setProfiles(profs);
-      if (profs.length > 0) {
-        setSelectedVoiceId(profs[0].id);
-        setBatchQueue((prev) =>
-          prev.map((item) =>
-            profs.some((p) => p.id === item.voiceId) ? item : { ...item, voiceId: profs[0].id }
-          )
-        );
-      }
-    });
+    getVoiceProfiles()
+      .then((profs) => {
+        // Demo fixtures only render in dev; production shows the real library.
+        const visible = FIXTURES_ENABLED || isTauriEnvironment() ? profs : [];
+        setProfiles(visible);
+        if (visible.length > 0) {
+          setSelectedVoiceId(visible[0].id);
+          setBatchQueue((prev) =>
+            prev.map((item) =>
+              visible.some((p) => p.id === item.voiceId) ? item : { ...item, voiceId: visible[0].id }
+            )
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleRender = async () => {
@@ -143,113 +167,133 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   if (subtab === 'batch') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[var(--color-accent)]" />
-              Batch Speech Takes Queue
-            </h2>
-            <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-              Queue multiple dialogue prompts across personas and synthesize each cue cleanly into project WAV files.
-            </p>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded bg-tile-purple text-purple">
+              <Layers className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h1 className="text-[20px] font-semibold leading-7 text-fg">Queue</h1>
           </div>
           <Button
             variant="primary"
             size="sm"
             onClick={handleRunBatch}
             disabled={batchRunning || batchQueue.length === 0}
-            leftIcon={<Sparkles className="w-4 h-4" />}
+            leftIcon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
           >
-            {batchRunning ? 'Rendering Batch...' : `Render ${batchQueue.length} Cue(s)`}
+            {batchRunning ? 'Rendering…' : 'Render Batch'}
           </Button>
-        </div>
+        </header>
 
         {notice && (
-          <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-xs font-mono text-sky-text">
+          <div className="rounded-md border border-border-strong bg-surface-2 p-3 font-mono text-[12px] text-sky-text">
             {notice}
           </div>
         )}
 
-        <Card title="Batch Cue Queue" subtitle={`${batchQueue.length} scripted line(s)`}>
-          <div className="space-y-3 text-xs">
-            <div className="space-y-2">
-              {batchQueue.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-3"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 font-mono text-[12px]">
-                      <span className="text-muted">#{idx + 1}</span>
-                      <span className="text-primary-text font-medium">{item.voiceId}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded border text-[12px] ${
-                          item.status === 'done'
-                            ? 'bg-chip-sky text-sky-text border-border-strong'
-                            : item.status === 'error'
-                            ? 'bg-chip-red text-red-text border-red'
-                            : 'bg-surface-2 text-muted border-border'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </div>
-                    <div className="text-fg truncate">{item.text}</div>
-                    {item.outputPath && (
-                      <div className="font-mono text-[12px] text-muted truncate">{item.outputPath}</div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBatchQueue((prev) => prev.filter((q) => q.id !== item.id))}
-                    className="text-red-text p-1 cursor-pointer"
-                    title="Remove line"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
+        <Card title="Lines" subtitle={`${batchQueue.length} queued`}>
+          <div className="space-y-3">
+            {batchQueue.length === 0 ? (
+              <p className="text-[13px] text-muted">No cues queued.</p>
+            ) : (
+              <div className="space-y-2">
+                {batchQueue.map((item, idx) => {
+                  const voiceName =
+                    profiles.find((p) => p.id === item.voiceId)?.name || item.voiceId;
 
-            <div className="pt-3 border-t border-[var(--color-border)] flex flex-wrap gap-2">
-              <select
-                value={selectedVoiceId}
-                onChange={(e) => setSelectedVoiceId(e.target.value)}
-                className="px-3 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-mono text-fg"
-              >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={batchText}
-                onChange={(e) => setBatchText(e.target.value)}
-                placeholder="Enter line to enqueue..."
-                className="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-xs text-fg"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<Plus className="w-4 h-4" />}
-                onClick={() => {
-                  if (!batchText.trim()) return;
-                  setBatchQueue((prev) => [
-                    ...prev,
-                    {
-                      id: `b-${Date.now()}`,
-                      voiceId: selectedVoiceId || profiles[0]?.id || 'builtin-narrator',
-                      text: batchText.trim(),
-                      status: 'pending',
-                    },
-                  ]);
-                  setBatchText('');
-                }}
-              >
-                Queue Line
-              </Button>
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-2 p-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 font-mono text-[12px]">
+                          <span className="text-muted">#{idx + 1}</span>
+                          <span className="font-medium text-primary-text">{voiceName}</span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[12px] ${
+                              item.status === 'done'
+                                ? 'border-border-strong bg-chip-sky text-sky-text'
+                                : item.status === 'error'
+                                ? 'border-red bg-chip-red text-red-text'
+                                : 'border-border bg-surface text-muted'
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                        <div className="truncate text-[13px] text-fg">{item.text}</div>
+                        {item.outputPath && (
+                          <div className="truncate font-mono text-[12px] text-muted">
+                            {item.outputPath}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setBatchQueue((prev) => prev.filter((q) => q.id !== item.id))}
+                        className="rounded p-1 text-red-text hover:text-fg cursor-pointer"
+                        title="Remove line"
+                        aria-label="Remove line"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+              {profiles.length === 0 ? (
+                <p className="text-[13px] text-muted">No voices yet.</p>
+              ) : (
+                <>
+                  <label className="sr-only" htmlFor="batch-voice">
+                    Voice
+                  </label>
+                  <select
+                    id="batch-voice"
+                    value={selectedVoiceId}
+                    onChange={(e) => setSelectedVoiceId(e.target.value)}
+                    className="rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[13px] text-fg"
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={batchText}
+                    onChange={(e) => setBatchText(e.target.value)}
+                    placeholder="Line to enqueue"
+                    aria-label="Line to enqueue"
+                    className="min-w-[240px] flex-1 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[13px] text-fg placeholder:text-faint"
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => {
+                      if (!batchText.trim()) return;
+                      setBatchQueue((prev) => [
+                        ...prev,
+                        {
+                          id: `b-${Date.now()}`,
+                          voiceId: selectedVoiceId || profiles[0]?.id || 'builtin-narrator',
+                          text: batchText.trim(),
+                          status: 'pending',
+                        },
+                      ]);
+                      setBatchText('');
+                    }}
+                  >
+                    Queue Line
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </Card>
@@ -259,65 +303,76 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[var(--color-accent)]" />
-          Speech Generation &amp; Take History
-        </h2>
-        <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-          Synthesize spoken narration using <code>alp-infer</code> (Kokoro/Kitten) or the built-in acoustic fallback.
-        </p>
-      </div>
+      <header className="flex items-center gap-3">
+        <span className="flex h-8 w-8 items-center justify-center rounded bg-tile-primary text-primary-text">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="text-[20px] font-semibold leading-7 text-fg">Generate</h1>
+          <p className="mt-1 text-[13px] text-muted">Local synthesis, no cloud.</p>
+        </div>
+      </header>
 
       {notice && (
-        <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-xs font-mono text-sky-text">
+        <div className="rounded-md border border-border-strong bg-surface-2 p-3 font-mono text-[12px] text-sky-text">
           {notice}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 space-y-4">
-          <Card title="Speech Prompt" subtitle="Neural text-to-speech synthesis">
-            <div className="space-y-4 text-xs">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <Card title="Prompt" subtitle="Text to synthesize">
+            <div className="space-y-4">
               <div>
-                <label className="block text-[var(--color-fg-muted)] mb-1.5 font-medium">
-                  Active Voice Persona
+                <label className={LABEL_CLASS} htmlFor="generate-voice">
+                  Voice
                 </label>
-                <select
-                  value={selectedVoiceId}
-                  onChange={(e) => setSelectedVoiceId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-mono text-xs"
-                >
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.kind} · {p.language})
-                    </option>
-                  ))}
-                </select>
+                {profiles.length === 0 ? (
+                  <p className="rounded-md border border-border bg-surface-2 px-3 py-2 text-[13px] text-muted">
+                    No voices yet.
+                  </p>
+                ) : (
+                  <select
+                    id="generate-voice"
+                    value={selectedVoiceId}
+                    onChange={(e) => setSelectedVoiceId(e.target.value)}
+                    className={FIELD_CLASS}
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.kind} · {p.language})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div>
-                <label className="block text-[var(--color-fg-muted)] mb-1.5 font-medium">
-                  Text to Synthesize
+                <label className={LABEL_CLASS} htmlFor="generate-text">
+                  Script
                 </label>
                 <textarea
+                  id="generate-text"
                   rows={5}
                   value={promptText}
                   onChange={(e) => setPromptText(e.target.value)}
-                  placeholder="Enter the narration script or speech dialogue..."
-                  className="w-full px-3 py-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-sans text-xs resize-none leading-relaxed"
+                  placeholder="Narration script"
+                  className="w-full resize-none rounded-md border border-border bg-surface-2 px-3 py-2.5 font-sans text-[13px] leading-relaxed text-fg placeholder:text-faint focus:border-primary focus:outline-none"
                 />
-                <div className="flex justify-between items-center text-[12px] text-[var(--color-fg-muted)] mt-1 font-mono">
+                <div className="mt-1 flex items-center justify-between font-mono text-[12px] text-muted">
                   <span>
-                    {promptText.length} characters · {promptText.split(/\s+/).filter(Boolean).length} words
+                    {promptText.length} characters ·{' '}
+                    {promptText.split(/\s+/).filter(Boolean).length} words
                   </span>
-                  <span>Est. duration: ~{(promptText.split(/\s+/).filter(Boolean).length * 0.35).toFixed(1)}s</span>
+                  <span>
+                    Est. {(promptText.split(/\s+/).filter(Boolean).length * 0.35).toFixed(1)}s
+                  </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="grid grid-cols-2 gap-4">
                 <Slider
-                  label="Speed / Cadence"
+                  label="Speed"
                   min={0.5}
                   max={1.5}
                   step={0.05}
@@ -326,7 +381,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                   formatValue={(v) => `${v.toFixed(2)}x`}
                 />
                 <Slider
-                  label="Pitch Offset"
+                  label="Pitch"
                   min={-6}
                   max={6}
                   step={0.5}
@@ -336,61 +391,67 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                 />
               </div>
 
-              <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between">
-                <span className="text-[12px] font-mono text-[var(--color-fg-muted)]">
-                  Engine: Daemon-first Kokoro-82M / Built-in fallback
-                </span>
+              <div className="flex justify-end border-t border-border pt-3">
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={handleRender}
-                  disabled={isRendering || !promptText.trim()}
+                  disabled={isRendering || !promptText.trim() || profiles.length === 0}
                   leftIcon={
-                    isRendering ? <RotateCcw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />
+                    isRendering ? (
+                      <RotateCcw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    )
                   }
                 >
-                  {isRendering ? 'Synthesizing...' : 'Render Speech Take'}
+                  {isRendering ? 'Rendering…' : 'Render'}
                 </Button>
               </div>
             </div>
           </Card>
         </div>
 
-        <div className="lg:col-span-5 space-y-4">
-          <Card title="Take History" subtitle={`${takes.length} rendered WAV take(s) this session`}>
+        <div className="space-y-4 lg:col-span-5">
+          <Card title="Takes" subtitle={`${takes.length} rendered`}>
             {takes.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted italic">
-                Render a prompt on the left to generate a real WAV take.
-              </div>
+              <p className="text-[13px] text-muted">No takes yet.</p>
             ) : (
-              <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1 text-xs">
+              <div className="max-h-[500px] space-y-3 overflow-y-auto pr-1">
                 {takes.map((take) => (
                   <div
                     key={take.id}
-                    className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-2"
+                    className="space-y-2 rounded-md border border-border bg-surface-2 p-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[var(--color-fg)]">{take.voiceName}</span>
-                        <span className="text-[12px] font-mono text-[var(--color-fg-muted)] flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-[13px] font-medium text-fg">
+                          {take.voiceName}
+                        </span>
+                        <span className="flex items-center gap-1 font-mono text-[12px] text-muted">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                           {take.timestamp}
                         </span>
                       </div>
                       <Button
-                        variant={playingTakeId === take.id ? 'primary' : 'ghost'}
-                        size="xs"
+                        variant="icon"
+                        size="sm"
                         onClick={() => {
                           setPlayingTakeId(take.id);
                           setTimeout(() => setPlayingTakeId(null), 1200);
                         }}
-                        aria-label="Inspect take"
+                        title="Preview take"
+                        aria-label="Preview take"
                       >
-                        {playingTakeId === take.id ? <Volume2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                        {playingTakeId === take.id ? (
+                          <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Play className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </Button>
                     </div>
-                    <p className="text-[var(--color-fg-muted)] text-xs italic">&ldquo;{take.text}&rdquo;</p>
-                    <div className="pt-2 border-t border-[var(--color-border)] text-[12px] font-mono text-muted space-y-0.5">
+                    <p className="text-[13px] text-muted italic">&ldquo;{take.text}&rdquo;</p>
+                    <div className="space-y-0.5 border-t border-border pt-2 font-mono text-[12px] text-muted">
                       <div>
                         Length: {take.duration}s · {take.speed}x · {take.engine || 'acoustic'}
                       </div>

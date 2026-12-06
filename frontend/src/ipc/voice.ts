@@ -27,6 +27,8 @@ import type {
   LexiconPreview,
   SpectralRepairRequestDto,
   SpectralRepairReport,
+  PitchShiftRequestDto,
+  PitchShiftReport,
   TimeStretchRequestDto,
   TimeStretchReport,
 } from './types';
@@ -439,6 +441,15 @@ export async function dspSpectralRepairFile(
   return { path: request.output_path, mode: request.mode, frames: 48000, sample_rate: 48000 };
 }
 
+
+export async function dspPitchShiftFile(
+  request: PitchShiftRequestDto
+): Promise<PitchShiftReport> {
+  if (isTauriEnvironment()) {
+    return await invoke<PitchShiftReport>('dsp_pitch_shift_file', { request });
+  }
+  return { path: request.output_path, semitones: request.semitones, duration_secs: 4.0 };
+}
 
 export async function dspTimeStretchFile(
   request: TimeStretchRequestDto

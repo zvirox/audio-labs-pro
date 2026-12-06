@@ -179,55 +179,10 @@ export function MultitrackCanvas({
       ctx.font = '600 12px Inter, system-ui, sans-serif';
       ctx.fillText(`${index + 1}. ${track.name}`, 12, trackTop + 20);
 
-      // Mute / Solo / Arm Flat Controls (Mute: --amber, Solo: --sky, Arm: --red)
-      const drawPill = (label: string, active: boolean, color: string, x: number) => {
-        ctx.fillStyle = active ? color : tokens.bgTrack;
-        ctx.strokeStyle = active ? color : tokens.borderStrong;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(x, trackTop + 32, 22, 16, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = active ? tokens.primaryFg : tokens.textMuted;
-        ctx.font = '600 12px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, x + 11, trackTop + 44);
-        ctx.textAlign = 'left';
-      };
-
-      drawPill('M', track.muted, tokens.amber, 10);
-      drawPill('S', track.solo, tokens.sky, 34);
-      drawPill('R', track.armed, tokens.red, 58);
-
-      // View Mode Selector Controls (Waveform, Spectrogram, Dual)
-      const drawModePill = (
-        label: string,
-        active: boolean,
-        tint: string,
-        color: string,
-        x: number,
-        w: number,
-      ) => {
-        ctx.fillStyle = active ? tint : tokens.bgTrack;
-        ctx.strokeStyle = active ? color : tokens.border;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(x, trackTop + 32, w, 16, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = active ? color : tokens.textMuted;
-        ctx.font = '600 12px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, x + w / 2, trackTop + 43.5);
-        ctx.textAlign = 'left';
-      };
-
-      const currentMode = track.view_mode || 'waveform';
-      drawModePill('W', currentMode === 'waveform', tokens.chipSky, tokens.sky, 86, 18);
-      drawModePill('S', currentMode === 'spectrogram', tokens.bgSurface2, tokens.amber, 108, 18);
-      drawModePill('Dual', currentMode === 'split', tokens.primaryTint, tokens.purple, 130, 38);
+      // Track state (Mute / Solo / Arm) lives in the Console Mixer tab with
+      // labelled buttons; the single Wave/Spectral/Split switch lives in the
+      // arranger toolbar. The canvas header keeps readouts only — no duplicate
+      // icon pills, no second view switch.
 
       // Fader & Pan readouts
       ctx.fillStyle = tokens.textMuted;
@@ -668,28 +623,6 @@ export function MultitrackCanvas({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-
-    // 1. Check Track Header View Mode buttons click
-    if (x < TRACK_HEADER_WIDTH && y > RULER_HEIGHT) {
-      const trackIndex = Math.floor((y - RULER_HEIGHT + scrollY) / TRACK_HEIGHT);
-      if (trackIndex >= 0 && trackIndex < timeline.tracks.length) {
-        const track = timeline.tracks[trackIndex];
-        const trackTop = RULER_HEIGHT + (trackIndex * TRACK_HEIGHT) - scrollY;
-        const relativeY = y - trackTop;
-        if (relativeY >= 32 && relativeY <= 48) {
-          if (x >= 86 && x <= 104) {
-            onDispatchCommand({ type: 'set_track_view_mode', trackId: track.id, viewMode: 'waveform' });
-            return;
-          } else if (x >= 108 && x <= 126) {
-            onDispatchCommand({ type: 'set_track_view_mode', trackId: track.id, viewMode: 'spectrogram' });
-            return;
-          } else if (x >= 130 && x <= 168) {
-            onDispatchCommand({ type: 'set_track_view_mode', trackId: track.id, viewMode: 'split' });
-            return;
-          }
-        }
-      }
-    }
 
     const target = hitTest(x, y, timeline, viewport);
 

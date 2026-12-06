@@ -1,6 +1,5 @@
 import {
   Activity,
-  ChevronRight,
   Columns2,
   FolderSync,
   LayoutGrid,
@@ -13,7 +12,6 @@ import type { PanelKind } from '../../ipc/types';
 
 export interface BreadcrumbProps {
   workspaceName: string;
-  subtabLabel?: string;
   isLoading?: boolean;
   onSync: () => void;
   isInspectorOpen: boolean;
@@ -28,7 +26,6 @@ export interface BreadcrumbProps {
 
 export function Breadcrumb({
   workspaceName,
-  subtabLabel,
   isLoading,
   onSync,
   isInspectorOpen,
@@ -45,19 +42,9 @@ export function Breadcrumb({
       data-testid="linear-breadcrumb"
       className="flex h-11 shrink-0 items-center justify-between gap-4 border-b border-border bg-app px-4"
     >
-      {/* Left: Linear Breadcrumb Path + Session State */}
+      {/* Location is shown by the sidebar and subtab tabs; this bar is actions only. */}
       <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="shrink-0 font-medium text-muted">Audio Labs Pro</span>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-faint" />
-        <span className="truncate font-semibold text-fg">{workspaceName}</span>
-        {subtabLabel && (
-          <>
-            <ChevronRight className="hidden md:inline h-3.5 w-3.5 shrink-0 text-faint" />
-            <span className="hidden md:inline truncate font-medium text-muted">
-              {subtabLabel}
-            </span>
-          </>
-        )}
+        <span className="truncate font-medium text-fg">{workspaceName}</span>
       </div>
 
       {/* Right: Studio Controls */}

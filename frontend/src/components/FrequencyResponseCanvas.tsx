@@ -100,9 +100,27 @@ export function FrequencyResponseCanvas({
       });
       ctx.stroke();
 
-      ctx.fillStyle = tokens.textMuted;
-      ctx.fillText('magnitude', width - 118, pad.top + 10);
-      ctx.fillText('phase', width - 54, pad.top + 10);
+      // Legend: swatches laid out left-to-right with measured widths so the two
+      // labels can never overlap each other or the plot edge.
+      const legend = [
+        { label: 'magnitude', color: tokens.primary },
+        { label: 'phase', color: tokens.sky },
+      ];
+      const swatchW = 10;
+      const swatchGap = 6;
+      const itemGap = 12;
+      const legendY = pad.top + 6;
+      const itemWidths = legend.map(
+        (item) => swatchW + swatchGap + ctx.measureText(item.label).width + itemGap
+      );
+      let legendX = width - pad.right - 4 - (itemWidths.reduce((a, b) => a + b, 0) - itemGap);
+      legend.forEach((item, index) => {
+        ctx.fillStyle = item.color;
+        ctx.fillRect(legendX, legendY + 4, swatchW, 2);
+        ctx.fillStyle = tokens.textMuted;
+        ctx.fillText(item.label, legendX + swatchW + swatchGap, legendY + 8);
+        legendX += itemWidths[index];
+      });
     };
 
     draw();
