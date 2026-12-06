@@ -29,11 +29,38 @@ from pathlib import Path
 import mcp_eval_scenarios
 
 
+def _throwaway_app_dirs():
+    """One throw-away ALP data/config/cache root per evaluation run.
+
+    The eval suite designs voices and writes models into the app data
+    directory. Pointing ALP_DATA_HOME/ALP_CONFIG_HOME/ALP_CACHE_HOME at a
+    temporary directory keeps those artifacts out of the owner's real voice
+    library (the cause of the stray "Eval Voice" profile).
+    """
+    root = Path(tempfile.mkdtemp(prefix="alp-eval-appdir-"))
+    return root
+
+
+_EVAL_APP_DIR = None
+
+
+def eval_app_dirs() -> Path:
+    global _EVAL_APP_DIR
+    if _EVAL_APP_DIR is None:
+        _EVAL_APP_DIR = _throwaway_app_dirs()
+    return _EVAL_APP_DIR
+
+
 class McpClient:
     """Manages an isolated alp-mcp process over stdio."""
 
     def __init__(self, bin_path, workspace, tier="export", client_id="eval-harness"):
         self.workspace = Path(workspace)
+        app_dir = eval_app_dirs()
+        env = dict(os.environ)
+        env["ALP_DATA_HOME"] = str(app_dir / "data")
+        env["ALP_CONFIG_HOME"] = str(app_dir / "config")
+        env["ALP_CACHE_HOME"] = str(app_dir / "cache")
         self.proc = subprocess.Popen(
             [
                 bin_path,
@@ -49,6 +76,7 @@ class McpClient:
             stderr=subprocess.PIPE,
             text=True,
             bufsize=1,
+            env=env,
         )
         self._next_id = 1
 

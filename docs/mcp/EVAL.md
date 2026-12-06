@@ -139,3 +139,27 @@ bash scripts/mcp-eval.sh
 ```
 
 The script builds `alp-mcp`, provisions an isolated sandbox, runs `scripts/mcp_eval.py`, validates the JSONL audit trail, and prints the benchmark summary report.
+
+---
+
+## 5. Data isolation & library cleanup
+
+**Every evaluation run uses a throw-away app directory.** `scripts/mcp-eval.sh`
+exports `ALP_DATA_HOME` / `ALP_CONFIG_HOME` / `ALP_CACHE_HOME` into a fresh
+temporary directory, and `scripts/mcp_eval.py` does the same for each
+`alp-mcp` process it spawns. Designed voices, model downloads and audit files
+therefore never touch the owner's real data directory — this is what kept a
+stray `Eval Voice` profile out of the Voice Library before the fix.
+
+Runs that predate the isolation wrote directly to the real store. To list and
+optionally remove those leftovers:
+
+```bash
+scripts/alp-voice-cleanup.py           # dry run: lists matches only
+scripts/alp-voice-cleanup.py --yes     # deletes the listed profiles
+```
+
+The matcher only considers profiles whose name contains `eval voice`,
+`eval_take`, `eval-take` or `eval take`; nothing else is touched, and deletion
+requires the explicit `--yes` flag. Real shipped built-ins and user-created
+profiles are never matched.
