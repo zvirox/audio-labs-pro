@@ -222,6 +222,14 @@ export default function App() {
     setViewMode('workspace');
   }, []);
 
+  // Handle a dashboard feature card: enter a specific workspace subtab.
+  const handleSelectFeature = useCallback((id: string, subtab?: string) => {
+    handleSelectWorkspace(id);
+    if (subtab) {
+      setActiveSubtab(subtab);
+    }
+  }, [handleSelectWorkspace]);
+
   // Update a single panel's geometry/state and persist
   const handleUpdatePanel = useCallback(
     (updated: PanelState) => {
@@ -412,9 +420,7 @@ export default function App() {
                   () => setReduceMotion(!reduceMotion),
                   handleResetLayout,
                   transport,
-                  handleSelectWorkspace,
-                  () => setIsPaletteOpen(true),
-                  () => setIsShortcutsOpen(true)
+                  handleSelectFeature
                 )}
               </div>
             ) : (
@@ -502,19 +508,12 @@ function renderActiveWorkspace(
   onToggleReduceMotion: () => void,
   onResetLayout: () => void,
   transport: ReturnType<typeof useTransport>,
-  onOpenWorkspace: (id: string) => void,
-  onOpenPalette: () => void,
-  onOpenShortcuts: () => void
+  onOpenFeature: (id: string, subtab?: string) => void,
 ) {
   switch (workspace) {
     case 'dashboard':
       return (
-        <DashboardWorkspace
-          theme={theme}
-          onOpenWorkspace={onOpenWorkspace}
-          onOpenPalette={onOpenPalette}
-          onOpenShortcuts={onOpenShortcuts}
-        />
+        <DashboardWorkspace theme={theme} onOpenFeature={onOpenFeature} />
       );
 
     case 'settings':
@@ -529,7 +528,6 @@ function renderActiveWorkspace(
           reduceMotion={reduceMotion}
           onToggleReduceMotion={onToggleReduceMotion}
           onResetLayout={onResetLayout}
-          onOpenShortcuts={onOpenShortcuts}
         />
       );
 
