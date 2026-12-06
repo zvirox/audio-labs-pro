@@ -7,7 +7,7 @@ Thread-safe application state container managing shared instances of `EditSessio
 ## Public API
 
 - `AppState` — Container wrapping session, workspace layout, and surface report state in `Arc<Mutex<T>>`.
-- `AppState::new_demo()` — Initializes default demo session, panel geometry, and runtime surface metadata.
+- `AppState::new()` — Initializes an **empty untitled** session (zero tracks, zero sources), panel geometry, and runtime surface metadata. Start-up never synthesises audio; the demo fixture is test-only.
 
 ## Data flow
 

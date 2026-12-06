@@ -35,6 +35,8 @@ fn attached_undo_restores_the_path_and_audio_context_of_the_original_project() {
     let first_root = tempfile::tempdir().expect("first project");
     let second_root = tempfile::tempdir().expect("second project");
     let mut session = EditSession::open_or_demo(first_root.path().to_path_buf());
+    session.add_track("Take").expect("track");
+    session.import_buffer(super::demo_fixture_buffer(48_000, 48_000 * 4), "take.wav", "take.wav");
     let first_path = session.paths.clone().expect("saved project");
     let source_id = session.project.sources.first().expect("demo source").id;
     let first_samples = session
@@ -107,7 +109,12 @@ fn project_autosave_is_recovered_on_reopen() {
     let root = directory.path().join("ui-demo");
     let mut session = EditSession::open_or_demo(root.clone());
     assert!(root.join("project.json").is_file());
-    session.set_selection(2.0, 4.0);
+    // Real content: one track with one imported take.
+    session.add_track("Take").expect("track");
+    let buffer = super::demo_fixture_buffer(48_000, 48_000 * 4);
+    session.import_buffer(buffer, "take.wav", "take.wav");
+    assert!(session.clip_count() >= 1, "import should add a clip");
+    session.set_selection(1.0, 3.0);
     session.trim();
     let expected = session.clip_count();
     let id = session.selected_clip();

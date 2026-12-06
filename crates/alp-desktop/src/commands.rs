@@ -863,9 +863,9 @@ mod tests {
 
     #[test]
     fn test_app_state_initialization() {
-        let state = AppState::new_demo();
+        let state = AppState::new();
         let session = state.session.lock().unwrap();
-        assert_eq!(session.project().name, "Phase 4 demo");
+        assert_eq!(session.project().name, "Untitled");
 
         let transport = state.transport.lock().unwrap();
         let t_state = transport.state();

@@ -22,11 +22,12 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Create a new application state with demo session, transport, and persisted workspace.
+    /// Create the application state: an empty untitled project, transport, and
+    /// the persisted workspace. Start-up never synthesises audio.
     #[must_use]
-    pub fn new_demo() -> Self {
+    pub fn new() -> Self {
         let workspace = PersistedWorkspace::load_or_default(Size::new(1280.0, 800.0));
-        let session = EditSession::demo();
+        let session = EditSession::empty(None);
         let duration = session.duration_secs();
         let sample_rate = session.project().sample_rate;
         Self {

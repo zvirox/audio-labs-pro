@@ -29,6 +29,12 @@ Installed binaries:
 
 ---
 
+## First run
+
+The app opens on an **empty untitled project** (zero tracks, zero sources, 00:00.000
+transport). Nothing is generated for you: import or record audio to create the first
+take, and the app restores your last autosave or saved project on subsequent launches.
+
 ## Interface Tour (Linear UI)
 
 Audio Labs Pro uses a high-contrast, opaque **Linear UI** without compositor blur or visual clutter:

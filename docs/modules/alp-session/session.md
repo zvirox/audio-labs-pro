@@ -8,7 +8,7 @@ source snapshots, and it autosaves a fixed desktop project directory.
 
 ## Public API
 
-`EditSession` with demo construction, project/selection/clip access, selection
+`EditSession` with empty-project construction, project/selection/clip access, selection
 updates, copy/cut/paste/delete/silence/trim/split/duplicate, normalize, reverse,
 invert, gain/fade updates, envelope dip/reset, background import, punch-in,
 undo/redo, file import, project open/recovery/autosave, scene/render snapshots and
@@ -42,7 +42,7 @@ undo of that command.
 
 ## Testing
 
-Tests cover demo validity, selection, undoable range edits, trim, envelope dip,
+Tests cover empty-project validity, selection, undoable range edits, trim, envelope dip,
 copy/paste, punch-in, background import and import of a synthesized buffer.
 
 ## Known limits
@@ -50,6 +50,6 @@ copy/paste, punch-in, background import and import of a synthesized buffer.
 - One track and one selection at a time.
 - Recording import is synchronous; dropped-file import is background-decoded but
   the UI does not show per-file progress.
-- The project directory is fixed to `ui-demo`; there is no picker or recent list.
+- Start-up opens the fixed project directory (autosave, then `project.json`, then an empty untitled project); there is no picker or recent list yet.
 - A project whose media is missing falls back to the synthetic demo instead of
   opening a repair dialog.

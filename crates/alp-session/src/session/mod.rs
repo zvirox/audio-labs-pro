@@ -32,7 +32,8 @@ pub use self::import::ImportedAudio;
 /// Default target for the normalize command.
 pub const NORMALIZE_TARGET: f32 = 0.98;
 
-/// The demo source and timeline length in seconds.
+/// Test fixture timeline length in seconds.
+#[cfg(any(test, feature = "test-support"))]
 const DEMO_SECONDS: f64 = 20.0;
 
 /// A multitrack editing session with undoable commands.
@@ -59,18 +60,12 @@ pub struct EditSession {
 }
 
 impl EditSession {
-    /// Build a valid demo project so the shell can exercise real commands
-    /// without reading a user file or opening an audio device.
-    #[must_use]
-    pub fn demo() -> Self {
-        Self::demo_inner(None)
-    }
-
-    /// Open the desktop project at `root`, recovering an autosave first.
+    /// Open or create the desktop session.
     ///
-    /// A missing or unreadable project falls back to the synthetic demo. New
-    /// projects are written with their demo media so later launches can reload
-    /// them without regenerating audio.
+    /// Start-up order: recover an autosave if one exists, then load the project
+    /// file, and otherwise start from an **empty untitled project** (zero
+    /// tracks, zero sources, zero duration). No synthetic audio is ever created
+    /// or written at start-up.
     #[must_use]
     pub fn open_or_demo(root: PathBuf) -> Self {
         let paths = ProjectPaths::new(root);
@@ -87,87 +82,43 @@ impl EditSession {
                 Ok(project) => match Self::from_project(paths.clone(), project, recovery_note) {
                     Ok(session) => return session,
                     Err(error) => {
-                        let mut session = Self::demo_inner(Some(paths));
+                        let mut session = Self::empty(Some(paths));
                         session.status = format!("Project could not be opened: {error}");
                         return session;
                     }
                 },
                 Err(error) => {
-                    let mut session = Self::demo_inner(Some(paths));
+                    let mut session = Self::empty(Some(paths));
                     session.status = format!("Project could not be read: {error}");
                     return session;
                 }
             }
         }
-        let mut session = Self::demo_inner(Some(paths.clone()));
+        let mut session = Self::empty(Some(paths.clone()));
         if let Err(error) = session.persist_new_project() {
             session.status = format!("Project could not be created: {error}");
         }
         session
     }
 
-    fn demo_inner(paths: Option<ProjectPaths>) -> Self {
-        let mut project = Project::new("Phase 4 demo").expect("valid default project");
-        let source_id = SourceId::new();
-        let track_id = TrackId::new();
-        let frame_count = secs_to_frames(DEMO_SECONDS, project.sample_rate);
-        let buffer = demo_buffer(project.sample_rate, frame_count);
-        project.sources.push(
-            Source::new(
-                source_id,
-                "demo-take.wav",
-                "media/demo-take.wav",
-                project.sample_rate,
-                1,
-                frame_count,
-            )
-            .expect("demo source")
-            .with_peak(buffer.peak()),
-        );
-        let mut track = Track::new(track_id, "Take 1");
-        let first = Clip::new(
-            ClipId::new(),
-            source_id,
-            FrameRange::new(0, secs_to_frames(12.0, project.sample_rate)).expect("range"),
-            0,
-        );
-        let second = Clip::new(
-            ClipId::new(),
-            source_id,
-            FrameRange::new(
-                secs_to_frames(13.0, project.sample_rate),
-                secs_to_frames(19.0, project.sample_rate),
-            )
-            .expect("range"),
-            secs_to_frames(14.0, project.sample_rate),
-        );
-        track.clips.push(first.clone());
-        track.clips.push(second);
-        project.tracks.push(track);
-        project.validate().expect("demo project is valid");
-
-        let mut audio = HashMap::new();
-        audio.insert(source_id, Arc::new(SourceAudio::from_pcm(&buffer)));
-        let rate = project.sample_rate;
-        let attached_context = Arc::new(Mutex::new(None));
+    /// A valid, empty session: untitled project with zero tracks and zero
+    /// sources. This is the real start-up state, not a fixture.
+    #[must_use]
+    pub fn empty(paths: Option<ProjectPaths>) -> Self {
+        let project = Project::new("Untitled").expect("valid default project");
         Self {
             project,
             stack: CommandStack::new(),
-            selection: Selection::between(
-                track_id,
-                secs_to_frames(2.0, rate),
-                secs_to_frames(4.0, rate),
-                1,
-            ),
+            selection: Selection::at(TrackId::new(), 0),
             clipboard: Clipboard::default(),
-            selected_clip: Some(first.id),
-            track_id,
-            audio,
-            status: "Demo project ready · all edits are undoable".into(),
+            selected_clip: None,
+            track_id: TrackId::new(),
+            audio: HashMap::new(),
+            status: "Empty project ready".into(),
             last_export: None,
             import_rx: None,
             paths,
-            attached_context,
+            attached_context: Arc::new(Mutex::new(None)),
             dirty: false,
             revision: 1,
             last_autosave: Instant::now(),
@@ -242,23 +193,6 @@ impl EditSession {
             return Ok(());
         };
         paths.ensure_layout().map_err(|error| error.to_string())?;
-        let source = self
-            .project
-            .sources
-            .first()
-            .ok_or_else(|| "demo project has no source".to_owned())?;
-        let audio = self
-            .audio
-            .get(&source.id)
-            .ok_or_else(|| "demo source audio is missing".to_owned())?;
-        let buffer = PcmBuffer::new(
-            audio.sample_rate(),
-            audio.channels(),
-            audio.samples().to_vec(),
-        )
-        .map_err(|error| error.to_string())?;
-        let file = paths.media_dir().join("demo-take.wav");
-        write_wav(&file, &buffer, WavBitDepth::Float32).map_err(|error| error.to_string())?;
         paths
             .create(&self.project)
             .map_err(|error| error.to_string())
@@ -697,18 +631,30 @@ impl EditSession {
             }
         };
 
-        let target_tracks: Vec<TrackId> = self
+        let mut target_tracks: Vec<TrackId> = self
             .project
             .tracks
             .iter()
             .filter(|track| track.armed)
             .map(|track| track.id)
             .collect();
-        let target_tracks = if target_tracks.is_empty() {
-            vec![self.track_id]
-        } else {
-            target_tracks
-        };
+        if target_tracks.is_empty() {
+            if self.project.track(self.track_id).is_none() {
+                // Importing into an empty project (the real start-up state):
+                // make sure a real track exists before adding clips to it.
+                if self.project.tracks.is_empty() {
+                    let _ = self.add_track("Take 1");
+                } else {
+                    self.track_id = self
+                        .project
+                        .tracks
+                        .first()
+                        .expect("checked non-empty")
+                        .id;
+                }
+            }
+            target_tracks = vec![self.track_id];
+        }
 
         let history_before = self.stack.undo_len();
         let source_index = self.project.sources.len();
@@ -874,7 +820,86 @@ impl Command for AttachedProjectCommand {
     }
 }
 
-fn demo_buffer(sample_rate: u32, frame_count: u64) -> PcmBuffer {
+
+/// Test-only fixtures. Never reachable from the desktop app: start-up uses
+/// `EditSession::empty`, so no synthetic audio is created in production.
+#[cfg(any(test, feature = "test-support"))]
+impl EditSession {
+    pub fn demo() -> EditSession {
+        demo_inner(None)
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+fn demo_inner(paths: Option<ProjectPaths>) -> EditSession {
+    let mut project = Project::new("Phase 4 demo").expect("valid default project");
+    let source_id = SourceId::new();
+    let track_id = TrackId::new();
+    let frame_count = secs_to_frames(DEMO_SECONDS, project.sample_rate);
+    let buffer = demo_fixture_buffer(project.sample_rate, frame_count);
+    project.sources.push(
+        Source::new(
+            source_id,
+            "fixture.wav",
+            "media/fixture.wav",
+            project.sample_rate,
+            1,
+            frame_count,
+        )
+        .expect("fixture source")
+        .with_peak(buffer.peak()),
+    );
+    let mut track = Track::new(track_id, "Take 1");
+    let first = Clip::new(
+        ClipId::new(),
+        source_id,
+        FrameRange::new(0, secs_to_frames(12.0, project.sample_rate)).expect("range"),
+        0,
+    );
+    let second = Clip::new(
+        ClipId::new(),
+        source_id,
+        FrameRange::new(
+            secs_to_frames(13.0, project.sample_rate),
+            secs_to_frames(19.0, project.sample_rate),
+        )
+        .expect("range"),
+        secs_to_frames(14.0, project.sample_rate),
+    );
+    track.clips.push(first.clone());
+    track.clips.push(second);
+    project.tracks.push(track);
+    project.validate().expect("fixture project is valid");
+
+    let mut audio = HashMap::new();
+    audio.insert(source_id, Arc::new(SourceAudio::from_pcm(&buffer)));
+    let rate = project.sample_rate;
+    let attached_context = Arc::new(Mutex::new(None));
+    EditSession {
+        project,
+        stack: CommandStack::new(),
+        selection: Selection::between(track_id, secs_to_frames(2.0, rate), secs_to_frames(4.0, rate), 1),
+        clipboard: Clipboard::default(),
+        selected_clip: Some(first.id),
+        track_id,
+        audio,
+        status: "Fixture project ready".into(),
+        last_export: None,
+        import_rx: None,
+        paths,
+        attached_context,
+        dirty: false,
+        revision: 1,
+        last_autosave: Instant::now(),
+        track_view_modes: HashMap::new(),
+        track_spectral_selections: HashMap::new(),
+        clip_pan_envelopes: HashMap::new(),
+        clip_slip_offsets: HashMap::new(),
+    }
+}
+
+#[cfg(any(test, feature = "test-support"))]
+pub fn demo_fixture_buffer(sample_rate: u32, frame_count: u64) -> PcmBuffer {
     let samples: Vec<f32> = (0..frame_count)
         .map(|frame| {
             let time = alp_core::frames_to_secs(frame, sample_rate);
@@ -886,8 +911,9 @@ fn demo_buffer(sample_rate: u32, frame_count: u64) -> PcmBuffer {
             (tone + overtone) * envelope
         })
         .collect();
-    PcmBuffer::new(sample_rate, 1, samples).expect("demo buffer")
+    PcmBuffer::new(sample_rate, 1, samples).expect("fixture buffer")
 }
+
 
 fn safe_file_stem(name: &str) -> String {
     let stem: String = name

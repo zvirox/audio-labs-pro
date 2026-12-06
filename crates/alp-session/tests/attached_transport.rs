@@ -74,6 +74,11 @@ fn structured(response: &JsonRpcResponse) -> serde_json::Value {
 fn attached_transport_tools_drive_the_live_controller() {
     let temp = tempfile::tempdir().expect("tempdir");
     let mut session = EditSession::open_or_demo(temp.path().join("project"));
+    // Real content so the live transport has a duration to move inside.
+    session.add_track("Take").expect("track");
+    session.import_buffer(alp_session::demo_fixture_buffer(48_000, 48_000 * 30), "take.wav", "take.wav");
+    assert!(session.duration_secs() > 10.0, "seeded duration");
+    session.mark_attached_saved();
     let initial_undo = session.undo_steps();
     let transport = Arc::new(Mutex::new(TransportController::new(60.0, 48_000)));
 

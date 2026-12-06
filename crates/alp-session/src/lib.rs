@@ -45,6 +45,9 @@ pub use jobs::{Job, JobQueue, JobReporter, JobStatus};
 pub use macro_bridge::dsp_macro_execute;
 pub use panels::{DockSide, PanelKind, PanelManager, PanelRect, PanelState, Point, Size};
 pub use session::{EditSession, ImportedAudio, NORMALIZE_TARGET};
+
+#[cfg(any(test, feature = "test-support"))]
+pub use session::demo_fixture_buffer;
 pub use studio_bridges::{
     AudioDeviceDto, DesktopConsentDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
     DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
