@@ -46,7 +46,7 @@ const ENGINE_PIPELINES = [
   },
   {
     name: 'MCP Tool Registry & Socket',
-    detail: '87 typed tools behind Observe/Edit/Export tiers',
+    detail: '88 typed tools behind Observe/Edit/Export tiers',
     status: 'Active' as const,
   },
   {
@@ -132,7 +132,7 @@ export function DashboardWorkspace({
         />
         <StatCard
           label="MCP Capabilities"
-          value={87}
+          value={88}
           subtitle={aiStatus?.enabled ? `Host active (${aiStatus.tier})` : 'Authenticated local tools'}
           delta={{ value: '3 Tiers', trend: 'neutral' }}
           icon={<ShieldCheck className="h-4 w-4" />}

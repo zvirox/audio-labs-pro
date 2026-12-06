@@ -341,7 +341,7 @@ export function SettingsWorkspace({
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card title="AI Agent Control & Security" subtitle="87 typed MCP tools over UNIX domain socket">
+            <Card title="AI Agent Control & Security" subtitle="88 typed MCP tools over UNIX domain socket">
               <div className="space-y-4 text-xs">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-surface-2 border border-border">
                   <div className="flex items-center gap-2.5">
@@ -378,7 +378,7 @@ export function SettingsWorkspace({
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-muted font-medium">Permission Tier</label>
-                    <span className="text-muted text-[11px]">Enforced on all 87 tool calls</span>
+                    <span className="text-muted text-[11px]">Enforced on all 88 tool calls</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(['observe', 'edit', 'export'] as const).map((tier) => (
