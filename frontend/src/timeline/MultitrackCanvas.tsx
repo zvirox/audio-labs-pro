@@ -176,7 +176,7 @@ export function MultitrackCanvas({
 
       // Track Title & Index
       ctx.fillStyle = tokens.text;
-      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.font = '600 12px Inter, system-ui, sans-serif';
       ctx.fillText(`${index + 1}. ${track.name}`, 12, trackTop + 20);
 
       // Mute / Solo / Arm Flat Controls (Mute: --amber, Solo: --sky, Arm: --red)
@@ -190,7 +190,7 @@ export function MultitrackCanvas({
         ctx.stroke();
 
         ctx.fillStyle = active ? tokens.primaryFg : tokens.textMuted;
-        ctx.font = '600 9px Inter, system-ui, sans-serif';
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + 11, trackTop + 44);
         ctx.textAlign = 'left';
@@ -218,7 +218,7 @@ export function MultitrackCanvas({
         ctx.stroke();
 
         ctx.fillStyle = active ? color : tokens.textMuted;
-        ctx.font = '600 8.5px Inter, system-ui, sans-serif';
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + w / 2, trackTop + 43.5);
         ctx.textAlign = 'left';
@@ -231,7 +231,7 @@ export function MultitrackCanvas({
 
       // Fader & Pan readouts
       ctx.fillStyle = tokens.textMuted;
-      ctx.font = '10px ui-monospace, monospace';
+      ctx.font = '12px ui-monospace, monospace';
       ctx.fillText(`Vol: ${(track.gain >= 1 ? '+' : '')}${(20 * Math.log10(Math.max(0.001, track.gain))).toFixed(1)} dB`, 10, trackTop + 68);
       ctx.fillText(`Pan: ${track.pan === 0 ? 'C' : track.pan < 0 ? `L${Math.round(-track.pan * 100)}` : `R${Math.round(track.pan * 100)}`}`, 96, trackTop + 68);
     });
@@ -465,12 +465,12 @@ export function MultitrackCanvas({
 
         // Clip Title Bar & Slip badge
         ctx.fillStyle = isSelected ? tokens.primaryText : tokens.text;
-        ctx.font = '600 10px Inter, system-ui, sans-serif';
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
         ctx.fillText(clip.name, clipStartX + 8, clipY + 14);
 
         if (clip.slip_offset_secs && clip.slip_offset_secs > 0) {
           ctx.fillStyle = tokens.purple;
-          ctx.font = '9px ui-monospace, monospace';
+          ctx.font = '12px ui-monospace, monospace';
           ctx.fillText(`slip: +${clip.slip_offset_secs.toFixed(2)}s`, clipStartX + 8, clipY + 26);
         }
 
@@ -498,7 +498,7 @@ export function MultitrackCanvas({
           ctx.stroke();
 
           ctx.fillStyle = tokens.primaryFg;
-          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.font = '600 12px ui-monospace, monospace';
           ctx.textAlign = 'center';
           ctx.fillText(`⇄ ${deltaSecs >= 0 ? '+' : ''}${deltaSecs.toFixed(3)}s`, badgeX + 45, badgeY + 14);
           ctx.restore();
@@ -552,7 +552,7 @@ export function MultitrackCanvas({
         ctx.stroke();
 
         ctx.fillStyle = tokens.skyText;
-        ctx.font = '600 9px ui-monospace, monospace';
+        ctx.font = '600 12px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`fc:${Math.round(sel.center_freq_hz)}Hz Q:${sel.q_factor.toFixed(2)}`, hudX + hudW / 2, hudY + 11);
         ctx.textAlign = 'left';
@@ -596,7 +596,7 @@ export function MultitrackCanvas({
       ctx.restore();
 
       ctx.fillStyle = tokens.textMuted;
-      ctx.font = '10px ui-monospace, monospace';
+      ctx.font = '12px ui-monospace, monospace';
       ctx.fillText(formatTimecode(t), x + 4, RULER_HEIGHT - 12);
     }
 
@@ -626,7 +626,7 @@ export function MultitrackCanvas({
       ctx.fill();
 
       ctx.fillStyle = tokens.text;
-      ctx.font = '600 9px Inter, system-ui, sans-serif';
+      ctx.font = '600 12px Inter, system-ui, sans-serif';
       ctx.fillText(m.label, mX + 8, RULER_HEIGHT - 12);
     });
 

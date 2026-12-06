@@ -53,7 +53,7 @@ export function FrequencyResponseCanvas({
       ctx.lineWidth = 1;
       ctx.strokeStyle = tokens.border;
       ctx.fillStyle = tokens.textMuted;
-      ctx.font = '10px Inter, sans-serif';
+      ctx.font = '12px Inter, sans-serif';
 
       for (const db of [0, -12, -24, -36, -48]) {
         const y = yDb(db);

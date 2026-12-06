@@ -179,11 +179,11 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                   className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-3"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 font-mono text-[11px]">
+                    <div className="flex items-center gap-2 font-mono text-[12px]">
                       <span className="text-muted">#{idx + 1}</span>
                       <span className="text-primary-text font-medium">{item.voiceId}</span>
                       <span
-                        className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                        className={`px-1.5 py-0.5 rounded border text-[12px] ${
                           item.status === 'done'
                             ? 'bg-chip-sky text-sky-text border-border-strong'
                             : item.status === 'error'
@@ -196,7 +196,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                     </div>
                     <div className="text-fg truncate">{item.text}</div>
                     {item.outputPath && (
-                      <div className="font-mono text-[10px] text-muted truncate">{item.outputPath}</div>
+                      <div className="font-mono text-[12px] text-muted truncate">{item.outputPath}</div>
                     )}
                   </div>
                   <button
@@ -307,7 +307,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                   placeholder="Enter the narration script or speech dialogue..."
                   className="w-full px-3 py-2.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-sans text-xs resize-none leading-relaxed"
                 />
-                <div className="flex justify-between items-center text-[11px] text-[var(--color-fg-muted)] mt-1 font-mono">
+                <div className="flex justify-between items-center text-[12px] text-[var(--color-fg-muted)] mt-1 font-mono">
                   <span>
                     {promptText.length} characters · {promptText.split(/\s+/).filter(Boolean).length} words
                   </span>
@@ -337,7 +337,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
               </div>
 
               <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between">
-                <span className="text-[11px] font-mono text-[var(--color-fg-muted)]">
+                <span className="text-[12px] font-mono text-[var(--color-fg-muted)]">
                   Engine: Daemon-first Kokoro-82M / Built-in fallback
                 </span>
                 <Button
@@ -372,7 +372,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-[var(--color-fg)]">{take.voiceName}</span>
-                        <span className="text-[10px] font-mono text-[var(--color-fg-muted)] flex items-center gap-1">
+                        <span className="text-[12px] font-mono text-[var(--color-fg-muted)] flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           {take.timestamp}
                         </span>
@@ -390,7 +390,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                       </Button>
                     </div>
                     <p className="text-[var(--color-fg-muted)] text-xs italic">&ldquo;{take.text}&rdquo;</p>
-                    <div className="pt-2 border-t border-[var(--color-border)] text-[10px] font-mono text-muted space-y-0.5">
+                    <div className="pt-2 border-t border-[var(--color-border)] text-[12px] font-mono text-muted space-y-0.5">
                       <div>
                         Length: {take.duration}s · {take.speed}x · {take.engine || 'acoustic'}
                       </div>

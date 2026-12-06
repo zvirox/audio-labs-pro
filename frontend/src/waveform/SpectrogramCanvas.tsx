@@ -216,7 +216,7 @@ export function SpectrogramCanvas({
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 3]);
 
-      ctx.font = '9px ui-monospace, monospace';
+      ctx.font = '12px ui-monospace, monospace';
       ctx.fillStyle = tokens.textMuted;
       ctx.textAlign = 'right';
 
@@ -455,12 +455,12 @@ export function SpectrogramCanvas({
       <div className="absolute top-2 left-2 right-2 flex items-center justify-between z-10 pointer-events-none">
         <div className="flex items-center gap-2 pointer-events-auto">
           {clipName && (
-            <span className="text-[11px] font-medium text-fg bg-surface border border-border px-2 py-0.5 rounded">
+            <span className="text-[12px] font-medium text-fg bg-surface border border-border px-2 py-0.5 rounded">
               {clipName}
             </span>
           )}
           {/* Palette switcher */}
-          <div className="flex items-center bg-surface border border-border rounded-md p-0.5 text-[11px] font-medium">
+          <div className="flex items-center bg-surface border border-border rounded-md p-0.5 text-[12px] font-medium">
             {(['magma', 'inferno', 'viridis'] as SpectrogramPalette[]).map((pal) => (
               <button
                 key={pal}
@@ -480,7 +480,7 @@ export function SpectrogramCanvas({
 
         {/* 2D Spectral Selection HUD */}
         {activeBox && (
-          <div className="pointer-events-auto flex items-center gap-2.5 bg-surface border border-border-strong rounded px-2.5 py-1 text-[11px] font-mono text-fg">
+          <div className="pointer-events-auto flex items-center gap-2.5 bg-surface border border-border-strong rounded px-2.5 py-1 text-[12px] font-mono text-fg">
             <span className="text-muted">Δt:</span>
             <span className="font-medium text-fg">
               {(activeBox.t2 - activeBox.t1).toFixed(2)}s
@@ -528,7 +528,7 @@ export function SpectrogramCanvas({
 
       {/* Bottom Status / Hover Inspector */}
       {hoverInfo && (
-        <div className="absolute bottom-1.5 left-2 pointer-events-none bg-[var(--color-bg-solid)] border border-[var(--color-border)] px-2 py-0.5 rounded text-[10px] font-mono text-[var(--color-fg-muted)] flex items-center gap-2">
+        <div className="absolute bottom-1.5 left-2 pointer-events-none bg-[var(--color-bg-solid)] border border-[var(--color-border)] px-2 py-0.5 rounded text-[12px] font-mono text-[var(--color-fg-muted)] flex items-center gap-2">
           <span>t: {hoverInfo.time.toFixed(3)}s</span>
           <span className="text-[var(--color-fg-subtle)]">·</span>
           <span>f: {hoverInfo.freq >= 1000 ? `${(hoverInfo.freq / 1000).toFixed(2)}kHz` : `${Math.round(hoverInfo.freq)}Hz`}</span>

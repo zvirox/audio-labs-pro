@@ -288,7 +288,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
               <div className="space-y-4 text-xs">
                 <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between">
                   <div className="space-y-1">
-                    <div className="text-[11px] font-mono text-[var(--color-fg-muted)]">
+                    <div className="text-[12px] font-mono text-[var(--color-fg-muted)]">
                       {isRecording ? 'Recording Active' : 'Input Standby'}
                     </div>
                     <div className="text-2xl font-medium font-mono text-[var(--color-fg)] tabular-nums">
@@ -314,7 +314,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-[11px] font-mono text-[var(--color-fg-muted)]">
+                  <div className="flex justify-between text-[12px] font-mono text-[var(--color-fg-muted)]">
                     <span>Input Gain Meter</span>
                     <span>{isRecording ? '-1.2 dBFS' : '-inf'}</span>
                   </div>
@@ -343,9 +343,9 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-fg">{take.name}</span>
-                      <span className="font-mono text-[11px] text-primary-text">{take.duration_secs}s</span>
+                      <span className="font-mono text-[12px] text-primary-text">{take.duration_secs}s</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono text-muted">
+                    <div className="flex items-center justify-between text-[12px] font-mono text-muted">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         {take.timestamp}
@@ -400,14 +400,14 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                       }`}
                     >
                       <span>{item.word}</span>
-                      <span className="text-[9px] text-muted font-mono">{item.start_secs}s</span>
+                      <span className="text-[12px] text-muted font-mono">{item.start_secs}s</span>
                     </button>
                   ))}
                 </div>
 
                 {selectedWordIdx !== null && transcript[selectedWordIdx] && (
                   <div className="p-3 rounded-lg bg-primary-tint border border-border-strong flex items-center justify-between">
-                    <div className="font-mono text-[11px]">
+                    <div className="font-mono text-[12px]">
                       <span className="text-primary-text font-medium">&ldquo;{transcript[selectedWordIdx].word}&rdquo;</span>
                       <span className="text-muted block">
                         {transcript[selectedWordIdx].start_secs}s – {transcript[selectedWordIdx].end_secs}s
@@ -516,7 +516,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                 {busy === 'macro' ? 'Running Batch...' : 'Execute Batch Macro'}
               </Button>
               {macroReport && (
-                <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[11px] text-sky-text">
+                <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[12px] text-sky-text">
                   Succeeded {macroReport.report.succeeded}/{macroReport.report.processed} files (job {macroReport.job_id})
                 </div>
               )}
@@ -532,7 +532,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                 {busy === 'stretch' ? 'Stretching...' : 'Stretch Audio'}
               </Button>
               {stretchReport && (
-                <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[11px] text-sky-text">
+                <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[12px] text-sky-text">
                   Ratio {stretchReport.ratio.toFixed(2)}x · Duration {stretchReport.duration_secs.toFixed(2)}s → {stretchReport.path}
                 </div>
               )}
@@ -560,19 +560,19 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                 {loudnessReport && (
                   <div className="grid grid-cols-3 gap-3 pt-2">
                     <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                      <div className="text-[10px] text-muted">Integrated</div>
+                      <div className="text-[12px] text-muted">Integrated</div>
                       <div className="font-mono text-base font-medium text-primary-text tabular-nums">
                         {loudnessReport.integrated_lufs.toFixed(1)} LUFS
                       </div>
                     </div>
                     <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                      <div className="text-[10px] text-muted">True Peak</div>
+                      <div className="text-[12px] text-muted">True Peak</div>
                       <div className="font-mono text-base font-medium text-sky-text tabular-nums">
                         {loudnessReport.true_peak_dbfs.toFixed(1)} dBFS
                       </div>
                     </div>
                     <div className="p-3 rounded-lg bg-surface-2 border border-border">
-                      <div className="text-[10px] text-muted">Sample Peak</div>
+                      <div className="text-[12px] text-muted">Sample Peak</div>
                       <div className="font-mono text-base font-medium text-fg tabular-nums">
                         {loudnessReport.peak_dbfs.toFixed(1)} dBFS
                       </div>
@@ -600,7 +600,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                   Normalize Directory
                 </Button>
                 {macroReport && (
-                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[11px] text-sky-text">
+                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[12px] text-sky-text">
                     Normalized {macroReport.report.succeeded}/{macroReport.report.processed} file(s)
                   </div>
                 )}

@@ -219,7 +219,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
           <div className="grid grid-cols-3 gap-4">
             <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-muted font-medium">Active Cleanup Stages</div>
+                <div className="text-[12px] text-muted font-medium">Active Cleanup Stages</div>
                 <div className="text-lg font-medium font-sans text-primary-text mt-0.5 tabular-nums">
                   {enabledCount} / {stages.length} Active
                 </div>
@@ -228,14 +228,14 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
             </div>
             <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-muted font-medium">EQ Architecture</div>
+                <div className="text-[12px] text-muted font-medium">EQ Architecture</div>
                 <div className="text-lg font-medium font-sans text-fg mt-0.5 tabular-nums">f64 BiquadChain</div>
               </div>
               <Sliders className="w-6 h-6 text-muted" />
             </div>
             <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-muted font-medium">Sample Grid</div>
+                <div className="text-[12px] text-muted font-medium">Sample Grid</div>
                 <div className="text-lg font-medium font-sans text-fg mt-0.5 tabular-nums">48.0 kHz</div>
               </div>
               <Check className="w-6 h-6 text-sky" />
@@ -263,7 +263,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                       );
                     })}
                     <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-muted">
+                      <span className="text-[12px] font-mono text-muted">
                         {activeStage.enabled ? 'In Signal Path' : 'Bypassed'}
                       </span>
                       <Button variant="secondary" size="xs" onClick={() => toggleStage(activeStage.id)}>
@@ -313,7 +313,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                   );
                 })}
                 <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
-                  <span className="font-mono text-[10px] text-muted">
+                  <span className="font-mono text-[12px] text-muted">
                     True Peak Guard: -1.0 dBFS
                   </span>
                   <Button
@@ -345,7 +345,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                       <span className="font-mono text-muted w-4">{idx + 1}</span>
                       <div>
                         <div className="font-medium text-fg">{stage.name}</div>
-                        <div className="text-[10px] font-mono text-muted">{stage.category}</div>
+                        <div className="text-[12px] font-mono text-muted">{stage.category}</div>
                       </div>
                     </div>
                     <button
@@ -389,9 +389,9 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                 <Button variant="primary" size="xs" onClick={handleMacro} disabled={macroBusy}>
                   {macroBusy ? 'Running...' : 'Run Macro Batch'}
                 </Button>
-                {macroNotice && <div className="text-[11px] text-amber">{macroNotice}</div>}
+                {macroNotice && <div className="text-[12px] text-amber">{macroNotice}</div>}
                 {macroReport && (
-                  <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[10px] text-[var(--color-fg-muted)] space-y-1">
+                  <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
                     <div>
                       Processed {macroReport.report.succeeded}/{macroReport.report.processed} files (job {macroReport.job_id})
                     </div>
@@ -437,7 +437,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
             {visiblePlugins.length === 0 ? (
               <div className="p-8 text-center rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-muted space-y-1">
                 <div className="font-medium text-fg">No {formatFilter === 'ALL' ? '' : `${formatFilter} `}plugins found on system</div>
-                <div className="text-[11px] font-mono">
+                <div className="text-[12px] font-mono">
                   Scanned standard Linux paths: ~/.clap, /usr/lib/clap, ~/.lv2, /usr/lib/lv2, ~/.vst3, /usr/lib/vst3
                 </div>
               </div>
@@ -450,12 +450,12 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                   >
                     <div className="min-w-0">
                       <div className="font-medium text-[var(--color-fg)]">{plugin.name}</div>
-                      <div className="text-[10px] font-mono text-[var(--color-fg-muted)] truncate">
+                      <div className="text-[12px] font-mono text-[var(--color-fg-muted)] truncate">
                         {plugin.vendor} · {plugin.category}
                         {plugin.path ? ` · ${plugin.path}` : ''}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-medium bg-primary-tint text-primary-text border border-border-strong shrink-0">
+                    <span className="px-2 py-0.5 rounded font-mono text-[12px] font-medium bg-primary-tint text-primary-text border border-border-strong shrink-0">
                       {plugin.format}
                     </span>
                   </div>

@@ -156,7 +156,7 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
               }}
               formatValue={(v) => `${(v * 100).toFixed(0)}%`}
             />
-            <div className="p-2.5 rounded-lg bg-surface-2 border border-border font-mono text-[10px] text-muted space-y-1">
+            <div className="p-2.5 rounded-lg bg-surface-2 border border-border font-mono text-[12px] text-muted space-y-1">
               <div>Tracks: {timeline.tracks.length}</div>
               <div>Undo history: {timeline.undo_steps} steps</div>
             </div>
@@ -276,7 +276,7 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
                   >
                     <div>
                       <div className="font-medium text-fg">{marker.label}</div>
-                      <div className="font-mono text-[11px] text-primary-text tabular-nums">
+                      <div className="font-mono text-[12px] text-primary-text tabular-nums">
                         {marker.time_secs.toFixed(3)}s
                       </div>
                     </div>
@@ -461,7 +461,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                   </Button>
                 </div>
                 {gainPoints.map((pt, i) => (
-                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[11px]">
+                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[12px]">
                     <span>@{pt.offset_secs.toFixed(2)}s</span>
                     <span className="text-primary-text">gain {(pt.gain * 100).toFixed(0)}%</span>
                   </div>
@@ -501,7 +501,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                   </Button>
                 </div>
                 {panPoints.map((pt, i) => (
-                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[11px]">
+                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[12px]">
                     <span>@{pt.offset_secs.toFixed(2)}s</span>
                     <span className="text-sky-text">pan {pt.pan.toFixed(2)}</span>
                   </div>

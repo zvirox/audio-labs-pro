@@ -55,7 +55,7 @@ export function Sidebar({
           <>
             <span className="truncate">{item.label}</span>
             {item.badge && (
-              <span className="ml-auto rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted tabular-nums">
+              <span className="ml-auto rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium leading-none text-muted tabular-nums">
                 {item.badge}
               </span>
             )}
@@ -89,7 +89,7 @@ export function Sidebar({
             {!collapsed && <span>Search actions</span>}
           </span>
           {!collapsed && (
-            <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] text-faint">
+            <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[12px] text-faint">
               Ctrl K
             </kbd>
           )}
@@ -99,7 +99,7 @@ export function Sidebar({
       {/* Studio Switcher */}
       <nav aria-label="Studios" className="flex-1 overflow-y-auto p-2">
         {!collapsed && (
-          <div className="px-2 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-wider text-faint">
+          <div className="px-2 pb-1.5 pt-1 text-[12px] font-medium uppercase tracking-wider text-faint">
             Studios
           </div>
         )}

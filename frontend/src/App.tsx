@@ -594,14 +594,14 @@ function renderPanelContent(
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-2">
-              <div className="text-[11px] font-medium text-[var(--color-accent)]">Track 1</div>
+              <div className="text-[12px] font-medium text-[var(--color-accent)]">Track 1</div>
               <Slider label="Fader" value={-2.5} min={-36} max={12} onChange={() => {}} unit="dB" />
               <div className="h-14 flex justify-center">
                 <Meter leftLevel={0.72} rightLevel={0.68} orientation="vertical" showLabels={false} />
               </div>
             </div>
             <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-2">
-              <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">Master</div>
+              <div className="text-[12px] font-medium text-[var(--color-fg-muted)]">Master</div>
               <Slider label="Fader" value={0.0} min={-36} max={12} onChange={() => {}} unit="dB" />
               <div className="h-14 flex justify-center">
                 <Meter leftLevel={0.84} rightLevel={0.82} orientation="vertical" showLabels={false} />
@@ -645,7 +645,7 @@ function renderPanelContent(
               <Mic className="w-4 h-4 text-[var(--color-fg-muted)]" />
               <span>Reference Sample: <code>host_reference.wav</code></span>
             </div>
-            <div className="text-[11px] text-[var(--color-fg-muted)]">
+            <div className="text-[12px] text-[var(--color-fg-muted)]">
               Quality Score: <span className="text-[var(--color-fg-muted)] font-medium">94/100 (Clean)</span>
             </div>
             <Button variant="primary" size="xs" className="w-full">
@@ -676,16 +676,16 @@ function renderPanelContent(
           <div className="p-2.5 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between text-xs">
             <div>
               <div className="font-medium">Matcha-TTS Voice Model</div>
-              <div className="text-[11px] text-[var(--color-fg-subtle)] font-mono">ONNX Runtime &bull; 85 MB</div>
+              <div className="text-[12px] text-[var(--color-fg-subtle)] font-mono">ONNX Runtime &bull; 85 MB</div>
             </div>
-            <span className="text-[10px] text-[var(--color-fg-muted)] font-medium">Active</span>
+            <span className="text-[12px] text-[var(--color-fg-muted)] font-medium">Active</span>
           </div>
         </div>
       );
 
     case 'media_bin':
       return (
-        <div className="space-y-1.5 font-mono text-[11px]">
+        <div className="space-y-1.5 font-mono text-[12px]">
           {['take-01-lead.wav', 'intro-acoustic.wav', 'voice-cloned-take.wav'].map((f) => (
             <div
               key={f}
@@ -700,7 +700,7 @@ function renderPanelContent(
 
     case 'ai_activity':
       return (
-        <div className="space-y-2 font-mono text-[11px]">
+        <div className="space-y-2 font-mono text-[12px]">
           <div className="p-2 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-fg-muted)]">
             [MCP Attached]: Edit tier authenticated
           </div>
@@ -715,7 +715,7 @@ function renderPanelContent(
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <Info className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
           <p className="text-xs font-medium text-[var(--color-fg)]">No clip selected</p>
-          <p className="text-[11px] text-[var(--color-fg-muted)] max-w-[220px]">
+          <p className="text-[12px] text-[var(--color-fg-muted)] max-w-[220px]">
             Select a clip on the timeline to inspect its gain, fades and source here.
           </p>
         </div>
@@ -726,7 +726,7 @@ function renderPanelContent(
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <DownloadCloud className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
           <p className="text-xs font-medium text-[var(--color-fg)]">No renders queued</p>
-          <p className="text-[11px] text-[var(--color-fg-muted)] max-w-[220px]">
+          <p className="text-[12px] text-[var(--color-fg-muted)] max-w-[220px]">
             Exported masters and stems will appear here with their progress.
           </p>
         </div>

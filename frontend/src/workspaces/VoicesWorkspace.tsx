@@ -194,21 +194,21 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                 {lexiconResult && (
                   <>
                     <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-1">
-                      <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">
+                      <div className="text-[12px] font-medium text-[var(--color-fg-muted)]">
                         Substituted Text
                       </div>
                       <div className="font-mono text-fg">{lexiconResult.output_text}</div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">
+                      <div className="text-[12px] font-medium text-[var(--color-fg-muted)]">
                         Parsed Speech Tokens ({lexiconResult.tokens.length})
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {lexiconResult.tokens.map((tok, i) => (
                           <span
                             key={`${tok}-${i}`}
-                            className="px-2 py-1 rounded bg-surface-2 border border-border font-mono text-[11px] text-primary-text"
+                            className="px-2 py-1 rounded bg-surface-2 border border-border font-mono text-[12px] text-primary-text"
                           >
                             {tok}
                           </span>
@@ -281,7 +281,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                         </div>
                         <div>
                           <div className="font-medium text-[var(--color-fg)]">{profile.name}</div>
-                          <div className="text-[10px] text-[var(--color-fg-muted)] font-mono capitalize">
+                          <div className="text-[12px] text-[var(--color-fg-muted)] font-mono capitalize">
                             {profile.kind} · {profile.language}
                           </div>
                         </div>
@@ -304,7 +304,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       {profile.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="px-1.5 py-0.5 rounded bg-[var(--color-surface-2)] text-[10px] font-mono text-[var(--color-fg-muted)]"
+                          className="px-1.5 py-0.5 rounded bg-[var(--color-surface-2)] text-[12px] font-mono text-[var(--color-fg-muted)]"
                         >
                           #{tag}
                         </span>
@@ -332,7 +332,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       <div className="font-medium text-[var(--color-fg-muted)]">
                         Verified Legal Consent Record
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--color-fg-muted)]">
+                      <div className="text-[12px] font-mono text-[var(--color-fg-muted)]">
                         Speaker: {activeProfile.consent.speaker_name} · Attested by:{' '}
                         {activeProfile.consent.attested_by}
                       </div>
@@ -393,7 +393,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                 </div>
 
                 <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between">
-                  <span className="text-[var(--color-fg-muted)] font-mono text-[11px]">
+                  <span className="text-[var(--color-fg-muted)] font-mono text-[12px]">
                     Profile ID: {activeProfile.id}
                   </span>
                   <Button

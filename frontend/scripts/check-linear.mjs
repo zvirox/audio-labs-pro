@@ -28,7 +28,7 @@ const TOKEN_FILES = new Set([
 ]);
 
 const EXPECTED_THEME_SHA256 =
-  "a542c03e83fd42bff20815cac21e37182261ebb86f1ca6b04f2341b0c2b21a4e";
+  "0664db2a627ceb536b10a47256c55896dd15504377df59af6228ecc85d024d03";
 
 const EXPECTED_APP_ACCENT = `/* src/styles/app-accent.css : Audio Labs Pro (Magenta). The only styling file that differs between apps. */
 :root, [data-theme="light"] {
@@ -279,6 +279,24 @@ for (const file of files) {
       while ((twMatch = TAILWIND_PALETTE_REGEX.exec(line)) !== null) {
         violations.push(`${loc} [Tailwind palette class outside token files] -> ${twMatch[0]}`);
       }
+    }
+
+    // Rule 10: Minimum font size 12px (DESIGN.md §4.1)
+    const twSize = /\btext-\[(\d+(?:\.\d+)?)px\]/.exec(line);
+    if (twSize && Number(twSize[1]) < 12) {
+      violations.push(`${loc} [font-size < 12px] -> text-[${twSize[1]}px]`);
+    }
+    const cssSize = /font-size\s*:\s*(\d+(?:\.\d+)?)px/.exec(line);
+    if (cssSize && Number(cssSize[1]) < 12) {
+      violations.push(`${loc} [font-size < 12px] -> font-size: ${cssSize[1]}px`);
+    }
+    const jsSize = /fontSize\s*:\s*(\d+(?:\.\d+)?)\s*[,}]/.exec(line);
+    if (jsSize && Number(jsSize[1]) < 12) {
+      violations.push(`${loc} [font-size < 12px] -> fontSize: ${jsSize[1]}`);
+    }
+    const canvasFont = /ctx\.font\s*=\s*["'][^"']*?\b(\d+(?:\.\d+)?)px/.exec(line);
+    if (canvasFont && Number(canvasFont[1]) < 12) {
+      violations.push(`${loc} [font-size < 12px] -> ctx.font ${canvasFont[1]}px`);
     }
   });
 }

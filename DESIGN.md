@@ -1,9 +1,9 @@
 # DESIGN.md — Audio Labs Pro Design System
 
-**Version:** 2.1 (Locked Shared Linear Standard · Magenta Primary) · **Date:** 2026-11-26  
-**Status:** FINAL & LOCKED — UI Style & Palette Frozen  
-**Authority chain:** `docs/ADOPTION_PLAN.md` (Product Roadmap) → `docs/architecture/ARCHITECTURE.md` (Process Boundaries) → **this file (Locked Linear UI Law & Tokens)** → `docs/architecture/STACK.md` (Tech Stack)  
-**Rule:** The Linear solid matte design system defined below is final and enforced automatically by `frontend/scripts/check-linear.mjs` (`npm --prefix frontend run check:linear`).
+**Version:** 2.2 (Locked Shared Linear Standard · Magenta Primary) · **Date:** 2026-12-06  
+**Status:** PALETTE & SURFACES FINAL & LOCKED (Sections 1–3) — LAYOUT, TYPE, COPY & NAVIGATION governed by Section 4 (revised 2026-12-06 with owner authorization)  
+**Authority chain:** `docs/ADOPTION_PLAN.md` (Product Roadmap) → `docs/architecture/ARCHITECTURE.md` (Process Boundaries) → **this file (Locked Linear UI Law & Tokens, plus the Section 4 layout/copy spec)** → `docs/architecture/STACK.md` (Tech Stack)  
+**Rule:** The Linear solid matte palette and the forbidden-pattern list of Sections 1–3 are final and enforced automatically by `frontend/scripts/check-linear.mjs` (`npm --prefix frontend run check:linear`). Section 4 is the active spec for layout, typography, spacing, copy and navigation; it is enforced by the same gate (minimum font size) plus review.
 
 ---
 
@@ -84,3 +84,47 @@ Clip and track series colors (chart-free): `--primary`, `--sky`, `--amber`, `--p
 ---
 
 *UI Design Locked — Zvirox / Audio Labs Pro.*
+
+---
+
+## 4. Layout, Typography & Copy Spec (active spec — revised 2026-12-06)
+
+Owner-authorized replacement for the frozen §3 layout notes. Sections 1–3
+surface/palette rules are unchanged and still enforced.
+
+### 4.1 Type scale (Inter)
+
+| Role | Size / line-height | Weight | Notes |
+|---|---|---|---|
+| Page title | `20px / 28px` | 600 | One per page |
+| Section title | `14px / 20px` | 600 | |
+| Body | `13px / 20px` | 400 | Default for labels, list rows |
+| Caption | `12px / 16px` | 400 | **Minimum size anywhere: `12px`** |
+| Monospace | `13px / 20px` | 400 | Only timecodes, numbers, IDs, paths |
+
+`npm --prefix frontend run check:linear` fails any `text-[Npx]`, `font-size`,
+`fontSize` or canvas `ctx.font` value below `12px`.
+
+### 4.2 Spacing & shell (8 px grid)
+
+- Page padding `24px`; card padding `16px`; grid/stack gap `16px`; section gap `24px`.
+- One content shell on every page: `max-width: 1120px`, centered, same padding.
+- One page shell for all workspaces; the header stack collapses to **tabs (if any) → page title → content**. No breadcrumb, no per-page toolbar row above the title, no repeated card subtitles.
+- Inspector opens as an **overlay** on top of the page (it never squeezes or clips content). No horizontal scrollbar at `1024×640` with the Inspector open and the sidebar expanded.
+- Cards: flat, `1px` `--border`, `8px` radius, hover uses `--bg-hover` only (no shadow growth).
+
+### 4.3 Copy budget
+
+- Page title ≤ 3 words; at most ONE subtitle (≤ 8 words) or none; tab labels ≤ 2 words; button labels ≤ 2 words; card description ≤ 8 words, one line.
+- No instructional sentences ("switch to X above…") anywhere.
+- Empty states: one short line + one action.
+- Titles never repeat: the breadcrumb, tab, page heading and card title must not say the same thing.
+- Jargon (BiquadChain, f64, ALSA, SPSC, ORT, rev N, Native) stays off primary surfaces; it lives on System Health or in tooltips.
+- Icon-only buttons carry `aria-label` + tooltip; related toolbar buttons are grouped with dividers.
+
+### 4.4 Icon tiles
+
+Tinted tiles use the new `--tile-*` tokens (`--tile-primary`, `--tile-sky`,
+`--tile-amber`, `--tile-pink`, `--tile-purple`) defined in
+`frontend/src/styles/linear-theme.css` / `app-accent.css`. No green tone exists;
+`--sky` carries the positive role. Tiles are flat fills — no gradients, no glow.

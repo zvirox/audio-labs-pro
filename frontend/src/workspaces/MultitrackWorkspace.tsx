@@ -450,7 +450,7 @@ export function MultitrackWorkspace({
           <div className="h-4 w-[1px] bg-surface-2 mx-1" />
 
           {/* Global View Mode Switcher */}
-          <div className="flex items-center bg-app border border-border rounded p-0.5 text-[10px] font-mono">
+          <div className="flex items-center bg-app border border-border rounded p-0.5 text-[12px] font-mono">
             <button
               type="button"
               onClick={() => handleSetAllViewModes('waveform')}
@@ -483,7 +483,7 @@ export function MultitrackWorkspace({
           <div className="font-mono text-xs font-medium text-primary-text bg-surface-2 px-2 py-1 rounded border border-border tabular-nums">
             {new Date(currentTimeSecs * 1000).toISOString().substring(14, 22)}
           </div>
-          <span className="text-[11px] text-[var(--text-muted)] font-sans hidden xl:inline">
+          <span className="text-[12px] text-[var(--text-muted)] font-sans hidden xl:inline">
             {statusMessage}
           </span>
         </div>
@@ -562,7 +562,7 @@ export function MultitrackWorkspace({
       </div>
 
       {/* Footer Track & Clip Status Bar */}
-      <div className="min-h-6 py-1 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-[var(--color-fg-muted)] font-mono flex-shrink-0">
+      <div className="min-h-6 py-1 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px] text-[var(--color-fg-muted)] font-mono flex-shrink-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 whitespace-nowrap">
           <span>Tracks: {timeline.tracks.length}</span>
           <span>

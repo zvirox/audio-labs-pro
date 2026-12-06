@@ -88,7 +88,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
           <ShieldAlert className="w-4 h-4 text-amber flex-shrink-0 mt-0.5" />
           <div className="space-y-1 text-[var(--color-fg-muted)]">
             <div className="font-medium text-[var(--color-fg-muted)]">Mandatory Human Consent Record</div>
-            <p className="text-[11px] leading-relaxed">
+            <p className="text-[12px] leading-relaxed">
               In accordance with Audio Labs Pro safety guidelines, automated AI agents and background scripts cannot forge or bypass this attestation. The consent statement is cryptographically signed and stored in the profile bundle.
             </p>
           </div>
@@ -149,7 +149,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
               onChange={(e) => setReferenceText(e.target.value)}
               placeholder="Enter the exact words spoken in the 5-15 second reference audio sample..."
             />
-            <span className="text-[10px] text-[var(--color-fg-muted)] mt-1 block">
+            <span className="text-[12px] text-[var(--color-fg-muted)] mt-1 block">
               Acoustic analysis matches phonetic alignment between audio and transcript.
             </span>
           </div>

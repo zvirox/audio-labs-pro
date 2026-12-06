@@ -30,6 +30,11 @@
   --close-hover: #E5484D;
   --scrim: rgba(0,0,0,0.4);
   --shadow-card: 0 1px 2px rgb(16 24 40 / 5%);
+  --tile-primary: color-mix(in oklab, var(--primary) 15%, var(--bg-surface));
+  --tile-sky: color-mix(in oklab, var(--sky) 15%, var(--bg-surface));
+  --tile-amber: color-mix(in oklab, var(--amber) 15%, var(--bg-surface));
+  --tile-pink: color-mix(in oklab, var(--pink) 15%, var(--bg-surface));
+  --tile-purple: color-mix(in oklab, var(--purple) 15%, var(--bg-surface));
   --chart-fade-up: rgba(2,132,199,0.1);
   --chart-fade-down: rgba(220,38,38,0.1);
 }
@@ -64,8 +69,15 @@
   --close-hover: #E5484D;
   --scrim: rgba(0,0,0,0.7);
   --shadow-card: 0 12px 28px -6px rgba(0,0,0,0.5);
+  --tile-primary: color-mix(in oklab, var(--primary) 15%, var(--bg-surface));
+  --tile-sky: color-mix(in oklab, var(--sky) 15%, var(--bg-surface));
+  --tile-amber: color-mix(in oklab, var(--amber) 15%, var(--bg-surface));
+  --tile-pink: color-mix(in oklab, var(--pink) 15%, var(--bg-surface));
+  --tile-purple: color-mix(in oklab, var(--purple) 15%, var(--bg-surface));
   --chart-fade-up: rgba(47,173,255,0.15);
   --chart-fade-down: rgba(252,66,50,0.15);
 }
 
 .shadow-card { box-shadow: var(--shadow-card); }
+
+/* Icon tiles fill flat tints only; icon colour comes from the series tokens. */

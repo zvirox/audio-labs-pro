@@ -277,7 +277,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                     }`}
                   >
                     <div className="font-medium text-[var(--color-fg)]">{story.title}</div>
-                    <div className="text-[11px] font-mono text-[var(--color-fg-muted)]">
+                    <div className="text-[12px] font-mono text-[var(--color-fg-muted)]">
                       Chapter {story.chapter} · {story.lines.length} dialogue lines
                     </div>
                   </div>
@@ -304,7 +304,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                           <span className="font-medium text-primary-text">{line.speaker}</span>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-medium border ${
+                          className={`px-2 py-0.5 rounded font-mono text-[12px] font-medium border ${
                             line.status === 'ready'
                               ? 'bg-chip-sky text-sky-text border-border-strong'
                               : line.status === 'failed'
@@ -319,7 +319,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                         &ldquo;{line.text}&rdquo;
                       </p>
                       {line.take_duration && (
-                        <div className="pl-6 text-[10px] font-mono text-[var(--color-fg-muted)]">
+                        <div className="pl-6 text-[12px] font-mono text-[var(--color-fg-muted)]">
                           Duration: {line.take_duration}s · Synthesized WAV ready
                         </div>
                       )}
@@ -329,7 +329,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
 
                 <div className="pt-3 border-t border-[var(--color-border)] grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[11px] font-medium">
+                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[12px] font-medium">
                       Cast Speaker
                     </label>
                     <select
@@ -345,7 +345,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                     </select>
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[11px] font-medium">
+                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[12px] font-medium">
                       Spoken Line
                     </label>
                     <div className="flex gap-2">
@@ -382,11 +382,11 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                   >
                     <div>
                       <div className="font-medium text-fg">{voice.name}</div>
-                      <div className="font-mono text-[10px] text-muted">
+                      <div className="font-mono text-[12px] text-muted">
                         {voice.kind} · speed {voice.speed.toFixed(2)}x · {voice.emotion}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-mono text-[11px] border border-border-strong">
+                    <span className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-mono text-[12px] border border-border-strong">
                       {lineCount} line(s)
                     </span>
                   </div>
@@ -404,7 +404,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                     className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-mono text-[10px] text-muted">Line #{idx + 1}</div>
+                      <div className="font-mono text-[12px] text-muted">Line #{idx + 1}</div>
                       <div className="text-fg truncate">&ldquo;{line.text}&rdquo;</div>
                     </div>
                     <select
@@ -447,7 +447,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                 {acxChapters.map((ch, idx) => (
                   <div key={idx} className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] text-muted">Chapter #{idx + 1}</span>
+                      <span className="font-mono text-[12px] text-muted">Chapter #{idx + 1}</span>
                       {acxChapters.length > 1 && (
                         <button
                           type="button"
@@ -533,18 +533,18 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                         <span
                           className={
                             chapter.compliant
-                              ? 'px-2 py-0.5 rounded bg-chip-sky text-sky-text font-mono text-[10px]'
-                              : 'px-2 py-0.5 rounded bg-chip-red text-red-text font-mono text-[10px]'
+                              ? 'px-2 py-0.5 rounded bg-chip-sky text-sky-text font-mono text-[12px]'
+                              : 'px-2 py-0.5 rounded bg-chip-red text-red-text font-mono text-[12px]'
                           }
                         >
                           {chapter.compliant ? 'ACX PASS' : 'NEEDS FIX'}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-[var(--color-fg-muted)] tabular-nums">
+                      <div className="font-mono text-[12px] text-[var(--color-fg-muted)] tabular-nums">
                         RMS: {chapter.rms_dbfs.toFixed(1)} dBFS · True Peak: {chapter.true_peak_dbfs.toFixed(1)} dBFS · Noise Floor: {chapter.noise_floor_dbfs.toFixed(1)} dBFS
                       </div>
                       {chapter.failures.map((f) => (
-                        <div key={f} className="text-[11px] text-amber">
+                        <div key={f} className="text-[12px] text-amber">
                           • {f}
                         </div>
                       ))}
@@ -614,7 +614,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                 {bookChapters().map((ch) => (
                   <div
                     key={ch.title}
-                    className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between font-mono text-[11px]"
+                    className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between font-mono text-[12px]"
                   >
                     <span className="text-fg">{ch.title}</span>
                     <span className="text-muted">
@@ -624,7 +624,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                 ))}
 
                 {m4bReport && (
-                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[11px] text-sky-text space-y-1">
+                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[12px] text-sky-text space-y-1">
                     <div>
                       Exported {m4bReport.chapter_count} chapter(s) · {m4bReport.frames} AAC frames ·{' '}
                       {m4bReport.duration_secs.toFixed(1)}s

@@ -69,7 +69,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
                   className="flex items-center justify-between gap-2 text-[12px]"
                 >
                   <span className="text-[var(--text)]">{item.desc}</span>
-                  <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                  <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--text-muted)]">
                     {item.keys}
                   </kbd>
                 </div>

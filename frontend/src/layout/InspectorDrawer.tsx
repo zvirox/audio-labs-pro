@@ -47,7 +47,7 @@ export function InspectorDrawer({
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <div className="rounded-lg border border-border bg-surface-2 p-3">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-faint">
+          <div className="text-[12px] font-medium uppercase tracking-wider text-faint">
             Active Studio
           </div>
           <div className="mt-1 text-[13px] font-semibold text-fg">

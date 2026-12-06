@@ -123,7 +123,7 @@ export function TitleBar({
         <span className="text-[13px] font-semibold tracking-tight text-fg">
           {appName}
         </span>
-        <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted tabular-nums">
+        <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium leading-none text-muted tabular-nums">
           {version}
         </span>
       </div>

@@ -306,7 +306,7 @@ export function SettingsWorkspace({
                   ))}
                 </div>
                 {exportNotice && (
-                  <div className="p-2.5 rounded-lg bg-primary-tint border border-border-strong text-primary-text font-mono text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-primary-tint border border-border-strong text-primary-text font-mono text-[12px]">
                     {exportNotice}
                   </div>
                 )}
@@ -350,7 +350,7 @@ export function SettingsWorkspace({
                       <div className="font-medium text-fg flex items-center gap-2">
                         <span>MCP Attach Host</span>
                         <span
-                          className={`text-[10px] px-2 py-0.5 rounded font-mono font-medium border ${
+                          className={`text-[12px] px-2 py-0.5 rounded font-mono font-medium border ${
                             aiStatus?.enabled
                               ? 'bg-chip-sky text-sky-text border-border-strong'
                               : 'bg-surface text-muted border-border'
@@ -359,7 +359,7 @@ export function SettingsWorkspace({
                           {aiStatus?.enabled ? 'ACTIVE' : 'STANDBY'}
                         </span>
                       </div>
-                      <div className="text-[11px] text-muted font-mono mt-0.5 truncate max-w-xs">
+                      <div className="text-[12px] text-muted font-mono mt-0.5 truncate max-w-xs">
                         {aiStatus?.enabled
                           ? aiStatus.socket_path || '$XDG_RUNTIME_DIR/alp/control.sock'
                           : 'Unix socket standby'}
@@ -378,7 +378,7 @@ export function SettingsWorkspace({
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-muted font-medium">Permission Tier</label>
-                    <span className="text-muted text-[11px]">Enforced on all 88 tool calls</span>
+                    <span className="text-muted text-[12px]">Enforced on all 88 tool calls</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(['observe', 'edit', 'export'] as const).map((tier) => (
@@ -399,7 +399,7 @@ export function SettingsWorkspace({
                 </div>
 
                 {aiStatus?.enabled && (
-                  <div className="space-y-2 p-3 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)] font-mono text-[11px]">
+                  <div className="space-y-2 p-3 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)] font-mono text-[12px]">
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--color-fg-muted)]">Session Token:</span>
                       <div className="flex items-center gap-1.5">
@@ -421,7 +421,7 @@ export function SettingsWorkspace({
                       <button
                         type="button"
                         onClick={handleCopyCommand}
-                        className="flex items-center gap-1 text-primary-text hover:text-fg text-[10px] underline cursor-pointer"
+                        className="flex items-center gap-1 text-primary-text hover:text-fg text-[12px] underline cursor-pointer"
                       >
                         <Terminal className="w-4 h-4" />
                         <span>{copiedCmd ? 'Command Copied!' : 'Copy Shell Command'}</span>
@@ -439,7 +439,7 @@ export function SettingsWorkspace({
                   >
                     Undo Last AI Edit
                   </Button>
-                  {undoNotice && <span className="text-[11px] text-primary-text font-mono">{undoNotice}</span>}
+                  {undoNotice && <span className="text-[12px] text-primary-text font-mono">{undoNotice}</span>}
                 </div>
               </div>
             </Card>
@@ -454,20 +454,20 @@ export function SettingsWorkspace({
                     No agent activity recorded yet.
                   </div>
                 ) : (
-                  <div className="max-h-80 overflow-y-auto space-y-1 pr-1 font-mono text-[11px]">
+                  <div className="max-h-80 overflow-y-auto space-y-1 pr-1 font-mono text-[12px]">
                     {activityLogs.map((log, idx) => (
                       <div
                         key={`${log.timestamp}-${idx}`}
                         className="p-2 rounded bg-[var(--color-bg)] border border-[var(--color-border)] flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <span className="text-[var(--color-fg-muted)] text-[10px]">{log.timestamp}</span>
+                          <span className="text-[var(--color-fg-muted)] text-[12px]">{log.timestamp}</span>
                           <span className="text-[var(--color-accent)] font-medium">{log.client_id}</span>
                           <span className="text-[var(--color-fg-muted)]">›</span>
                           <span className="text-[var(--color-fg)] font-medium">{log.operation}</span>
                         </div>
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                          className={`px-1.5 py-0.5 rounded text-[12px] font-medium border ${
                             log.committed
                               ? 'bg-chip-sky text-sky-text border-border-strong'
                               : log.outcome.startsWith('refused')
@@ -495,7 +495,7 @@ export function SettingsWorkspace({
               <div className="flex items-center justify-between py-1">
                 <div>
                   <div className="font-medium text-[var(--text)]">Active Interface Theme</div>
-                  <div className="text-[var(--text-muted)] text-[11px]">Persisted to localStorage (ui-theme) · Shortcut Ctrl+D</div>
+                  <div className="text-[var(--text-muted)] text-[12px]">Persisted to localStorage (ui-theme) · Shortcut Ctrl+D</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded border border-[var(--border)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-[12px] font-medium text-[var(--text)]">
@@ -512,12 +512,12 @@ export function SettingsWorkspace({
               <div className="flex items-center justify-between py-1 border-t border-[var(--border)]">
                 <div>
                   <div className="font-medium text-[var(--text)]">Reduce Motion</div>
-                  <div className="text-[var(--text-muted)] text-[11px]">Disables UI transitions (Ctrl+Shift+M)</div>
+                  <div className="text-[var(--text-muted)] text-[12px]">Disables UI transitions (Ctrl+Shift+M)</div>
                 </div>
                 <Toggle checked={reduceMotion} onChange={onToggleReduceMotion} label="" />
               </div>
 
-              <div className="p-3 rounded-lg bg-surface-2 border border-border space-y-1.5 font-mono text-[11px]">
+              <div className="p-3 rounded-lg bg-surface-2 border border-border space-y-1.5 font-mono text-[12px]">
                 <div className="flex items-center justify-between">
                   <span className="text-muted">Desktop Session:</span>
                   <span className="text-primary-text font-medium">
@@ -532,7 +532,7 @@ export function SettingsWorkspace({
                   <span className="text-muted">Surface Policy:</span>
                   <span className="text-fg font-medium">Opaque Solid Matte (Zero Blur)</span>
                 </div>
-                <div className="text-muted text-[10px] pt-1">
+                <div className="text-muted text-[12px] pt-1">
                   {display?.detail || 'Opaque solid Linear window surface (compositor blur disabled).'}
                 </div>
               </div>
@@ -542,19 +542,19 @@ export function SettingsWorkspace({
           <Card title="Storage, Autosave & Panel Recovery" subtitle="Local XDG directories and floating layout reset">
             <div className="space-y-3 text-xs font-mono">
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[10px]">Active Project</span>
+                <span className="text-[var(--color-fg-muted)] block text-[12px]">Active Project</span>
                 <span className="text-[var(--color-fg)]">
                   {summary?.name || 'Voice Studio Demo'} (Revision #{summary?.revision || 1})
                 </span>
               </div>
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[10px]">Projects & SampleBlocks</span>
+                <span className="text-[var(--color-fg-muted)] block text-[12px]">Projects & SampleBlocks</span>
                 <span className="text-[var(--color-fg-muted)] break-all">
                   ~/.local/share/audio-labs-pro/projects/default/
                 </span>
               </div>
               <div>
-                <span className="text-[var(--color-fg-muted)] block text-[10px]">Model Cache</span>
+                <span className="text-[var(--color-fg-muted)] block text-[12px]">Model Cache</span>
                 <span className="text-[var(--color-fg-muted)] break-all">~/.local/share/alp/models/</span>
               </div>
               <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between">
@@ -603,7 +603,7 @@ export function SettingsWorkspace({
                       className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2"
                     >
                       <span className="text-[var(--text)]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-1.5 py-0.5 font-mono text-[11px] text-primary-text">
+                      <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-1.5 py-0.5 font-mono text-[12px] text-primary-text">
                         {item.keys}
                       </kbd>
                     </div>

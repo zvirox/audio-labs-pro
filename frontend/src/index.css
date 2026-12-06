@@ -34,6 +34,11 @@
   --color-gray: var(--gray);
   --color-chip-sky: var(--chip-sky);
   --color-chip-red: var(--chip-red);
+  --color-tile-primary: var(--tile-primary);
+  --color-tile-sky: var(--tile-sky);
+  --color-tile-amber: var(--tile-amber);
+  --color-tile-pink: var(--tile-pink);
+  --color-tile-purple: var(--tile-purple);
   --color-close-hover: var(--close-hover);
   --color-scrim: var(--scrim);
   --color-chart-fade-up: var(--chart-fade-up);

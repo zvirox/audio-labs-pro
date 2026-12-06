@@ -178,7 +178,7 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
               </Button>
               {stems && (
                 <div className="space-y-1 pt-2 border-t border-[var(--color-border)]">
-                  <div className="font-mono text-[10px] text-[var(--color-fg-muted)]">
+                  <div className="font-mono text-[12px] text-[var(--color-fg-muted)]">
                     {stems.sample_rate} Hz · 4 stems
                   </div>
                   {stems.stems.map((stem) => (
@@ -187,7 +187,7 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                       className="p-2 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between gap-2"
                     >
                       <span className="font-medium text-[var(--color-fg)]">{stem.name}</span>
-                      <span className="font-mono text-[10px] text-[var(--color-fg-muted)] truncate" title={stem.path}>
+                      <span className="font-mono text-[12px] text-[var(--color-fg-muted)] truncate" title={stem.path}>
                         {stem.path}
                       </span>
                     </div>
@@ -229,7 +229,7 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                 {busy === 'fit' ? 'Fitting...' : 'Fit Take'}
               </Button>
               {fitReport && (
-                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[10px] text-[var(--color-fg-muted)] space-y-1">
+                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
                   <div>
                     target {fitReport.plan.target_duration_secs.toFixed(2)}s · result {fitReport.duration_secs.toFixed(2)}s
                   </div>
@@ -283,7 +283,7 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
                 {busy === 'remux' ? 'Remuxing...' : 'Remux (stream copy)'}
               </Button>
               {remuxReport && (
-                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[10px] text-[var(--color-fg-muted)] space-y-1">
+                <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
                   <div>
                     {remuxReport.video_stream_copied ? 'video copied' : 'video re-encoded'} · {remuxReport.audio_codec} audio
                   </div>

@@ -85,7 +85,7 @@ export function CommandPalette({
               placeholder="Jump to workspace, toggle panel, or run command..."
               className="w-full bg-transparent text-[13px] text-fg placeholder:text-faint outline-none"
             />
-            <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted">
               ESC
             </kbd>
           </div>
@@ -97,7 +97,7 @@ export function CommandPalette({
 
             <Command.Group
               heading="Workspaces"
-              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
+              className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
             >
               {[DASHBOARD_ITEM, ...WORKSPACE_LIST].map((ws) => {
                 const Icon = ws.icon;
@@ -114,10 +114,10 @@ export function CommandPalette({
                       </span>
                       <div className="min-w-0">
                         <div className="truncate font-medium text-fg">{ws.name}</div>
-                        <div className="truncate text-[11px] text-muted">{ws.desc}</div>
+                        <div className="truncate text-[12px] text-muted">{ws.desc}</div>
                       </div>
                     </div>
-                    <kbd className="shrink-0 rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                    <kbd className="shrink-0 rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted">
                       {ws.shortcut}
                     </kbd>
                   </Command.Item>
@@ -127,7 +127,7 @@ export function CommandPalette({
 
             <Command.Group
               heading="Panels & Layout"
-              className="mt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
+              className="mt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
             >
               {(
                 [
@@ -164,7 +164,7 @@ export function CommandPalette({
 
             <Command.Group
               heading="Session & Appearance"
-              className="mt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
+              className="mt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
             >
               <Command.Item
                 value="Add Sample Track Timeline Mutation"
@@ -187,7 +187,7 @@ export function CommandPalette({
                   )}
                   <span>Switch to {theme === 'dark' ? 'Light' : 'Dark'} Theme</span>
                 </span>
-                <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted">
                   Ctrl+D
                 </kbd>
               </Command.Item>
@@ -200,7 +200,7 @@ export function CommandPalette({
                   <Terminal className="h-3.5 w-3.5 text-muted" />
                   <span>Open Keyboard Shortcuts Reference</span>
                 </span>
-                <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted">
                   ?
                 </kbd>
               </Command.Item>

@@ -216,7 +216,7 @@ export function WaveformCanvas({
 
     // Ruler tick marks (dotted grid)
     ctx.fillStyle = tokens.textMuted;
-    ctx.font = '10px ui-monospace, monospace';
+    ctx.font = '12px ui-monospace, monospace';
     const tickIntervalSecs = viewDuration > 600 ? 120 : viewDuration > 60 ? 10 : 2;
     const firstTick = Math.ceil(viewStart / tickIntervalSecs) * tickIntervalSecs;
 
@@ -383,7 +383,7 @@ export function WaveformCanvas({
       />
 
       {/* Viewport Telemetry Overlay */}
-      <div className="absolute top-2 right-3 flex items-center gap-2 pointer-events-none text-[11px] font-mono">
+      <div className="absolute top-2 right-3 flex items-center gap-2 pointer-events-none text-[12px] font-mono">
         <span className="px-1.5 py-0.5 rounded bg-surface text-muted border border-border tabular-nums">
           Level: {activeLevel?.bucket_samples} spl ({peaks.levels.indexOf(activeLevel)})
         </span>

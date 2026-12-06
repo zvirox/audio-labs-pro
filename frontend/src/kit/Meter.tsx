@@ -51,7 +51,7 @@ function SegmentedBar({
       }
     >
       {showLabel && (
-        <span className="font-mono text-[10px] font-medium text-muted tabular-nums">
+        <span className="font-mono text-[12px] font-medium text-muted tabular-nums">
           {label}
         </span>
       )}

@@ -31,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       'inline-flex items-center justify-center font-medium font-sans select-none transition-colors duration-[var(--duration-quick)] [transition-timing-function:var(--ease-out-expo)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     const sizeClasses = {
-      xs: 'h-6 px-2 text-[11px] gap-1 rounded',
+      xs: 'h-6 px-2 text-[12px] gap-1 rounded',
       sm: 'h-7 px-2.5 text-[12px] gap-1.5 rounded-md',
       md: 'h-8 px-3 text-[13px] gap-2 rounded-md',
       lg: 'h-10 px-4 text-[14px] gap-2 rounded-md',
@@ -73,7 +73,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
         {!isLoading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
         {shortcut && !isLoading && (
-          <kbd className="ml-1 hidden rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px] leading-none text-muted sm:inline-block">
+          <kbd className="ml-1 hidden rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px] leading-none text-muted sm:inline-block">
             {shortcut}
           </kbd>
         )}

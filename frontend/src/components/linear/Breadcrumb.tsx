@@ -72,12 +72,12 @@ export function Breadcrumb({
             className="whitespace-nowrap"
           />
           {revision !== undefined && (
-            <span className="whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted tabular-nums">
+            <span className="whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted tabular-nums">
               rev {revision}
             </span>
           )}
           {isDirty && (
-            <span className="whitespace-nowrap rounded border border-amber bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-amber">
+            <span className="whitespace-nowrap rounded border border-amber bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium text-amber">
               Unsaved
             </span>
           )}
