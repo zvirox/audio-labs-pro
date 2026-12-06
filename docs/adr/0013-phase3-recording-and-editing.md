@@ -92,3 +92,9 @@ export must null-test against the in-app render.
   opens a fixed `$XDG_DATA_HOME/alp/projects/ui-demo` project, writes media into
   its `media/` directory and flushes an autosave on edits and close. There is no
   project picker or recent-project list yet.
+
+## Amendment (2026-12-06)
+
+The fixed `ui-demo` project and its generated demo media were removed.
+Start-up now recovers an autosave, loads `project.json`, or opens an empty
+untitled project (`EditSession::empty`); no synthetic audio is created.

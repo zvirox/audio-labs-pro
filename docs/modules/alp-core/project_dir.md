@@ -50,5 +50,6 @@ copy, and check that a corrupt autosave is kept and reported.
 
 - No project lock; two processes can overwrite each other.
 - Autosave is explicit in the core API. The desktop session opens a fixed
-  `ui-demo` project and debounces autosaves; there is no project picker yet.
+  an empty untitled project on first run and debounces autosaves; there is
+  no project picker yet.
 - Relative paths are accepted as strings, not canonicalised on save.

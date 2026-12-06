@@ -38,7 +38,7 @@ Observed on this machine:
 | null threshold | 0.001 |
 | UI smoke | `ALP_AUTOCLOSE_SECS=3 ALP_FORCE_TINT=1 cargo run -p alp-ui` exits cleanly |
 | UI tests | background import, punch-in, trim, envelope dip, autosave recovery and undo |
-| UI autosave | `ui-demo` creates `project.json` + `media/demo-take.wav`; reopen loads it |
+| UI autosave | `ui-demo` creates `project.json` + `media/demo-take.wav`; reopen loads it *(superseded: start-up now opens an empty untitled project and never generates media)* |
 
 ## Hardware checks
 
@@ -64,6 +64,8 @@ Observed on the system default 48 kHz stereo input:
 
 - Autosave recovery is implemented in `ProjectPaths`, the CLI and the desktop
   `ui-demo` session. The desktop path is fixed; there is no project picker.
+  *(Superseded on 2026-12-06: `EditSession::empty` replaced the demo seed; see
+  docs/modules/alp-session/session.md.)*
 - Capture monitoring is a nearest-frame copy; it is not a filtered resampler.
 - Normalization uses the source-level peak rather than a per-clip measured peak.
 - Import in the CLI decodes and converts synchronously. The UI decodes dropped
