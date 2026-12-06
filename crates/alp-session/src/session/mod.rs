@@ -21,8 +21,11 @@ use alp_media::{PcmBuffer, WavBitDepth, decode, write_wav};
 
 use crate::timeline::{SpectralSelectionDto, TimelinePanPointDto, TrackViewMode};
 
+mod clip_tools;
+mod clips;
 mod export;
 mod import;
+mod markers;
 mod operations;
 #[cfg(test)]
 mod tests;
