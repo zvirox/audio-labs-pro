@@ -1,6 +1,6 @@
 # 0003 — Compositor blur for the glass look
 
-- Status: superseded by ADR 0012 (2026-10-22); Superseded in part by ADR 0013
+- Status: superseded by ADR 0012 (2026-10-22); Superseded by ADR 0030 (2026-12-06, rendering layer: the glass/blur look was dropped)
 - Date: 2026-10-22
 - Decider: project owner (option 1)
 - Spike: `spikes/wayland-probe`, `spikes/ui-iced`
@@ -8,7 +8,9 @@
 > **Superseded.** iced 0.14 now exposes safe raw window/display handles through
 > `window::run`, so the vendored-patch decision below is cancelled. KWin/X11 blur
 > and the Wayland tint fallback are implemented in `alp-ui::glass`; see ADR 0012.
-> Superseded in part by ADR 0013 (UI migration to Tauri 2 + React; proposed).
+> Superseded by ADR 0030 (UI migration to Tauri 2 + React; implemented with an
+> opaque surface — the glass look and every blur/tint invariant below were
+> dropped).
 
 ## Context
 

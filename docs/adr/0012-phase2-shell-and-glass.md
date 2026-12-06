@@ -1,10 +1,10 @@
 # 0012 — Phase 2 shell, glass path and the unsafe Wayland limit
 
-- Status: accepted
+- Status: accepted; Superseded by ADR 0030 for the rendering layer
 - Date: 2026-10-22
 - Phase: 2 (UI shell and glass system)
 - Supersedes: ADR 0003 (compositor blur for the glass look)
-- Superseded in part by ADR 0013
+- Superseded by ADR 0030 (2026-12-06, rendering layer)
 
 ## Context
 

@@ -27,3 +27,31 @@ Any future component added under `frontend/src/` MUST obey these locked rules (e
    - Status & Audio Series: `--sky` (`#2FADFF`/`#0284C7`) replaces all green/teal for positive/online/done/waveforms/solo/meter-low; `--amber` (`#F6940F`/`#D97706`) for warnings/mute/meter-mid; `--red` (`#FC4232`/`#DC2626`) for playhead/arm/errors/meter-high; clip series `[--primary, --sky, --amber, --pink, --purple]`.
 4. **Forbidden Patterns:** Zero `backdrop-filter`/blur, zero translucent surface overlays, zero `shadowBlur`/glow/pulse, zero arbitrary `box-shadow` outside `.shadow-card`, zero green hues (`75°-170°`), zero retired/foreign hexes, zero charts (`echarts` removed), zero hex/rgb/hsl/Tailwind palette classes outside the two token files.
 5. **Typography & Canvases:** Self-hosted `InterVariable.ttf` with `tabular-nums` for telemetry/tables; `WaveformCanvas`, `SpectrogramCanvas`, and `MultitrackCanvas` read live theme CSS variables via `linearCanvasTheme.ts` on `theme-changed`.
+
+---
+
+## Deviations from the original plan
+
+| Planned (ADR 0030 historical context) | Actually shipped |
+|---|---|
+| Compositor blur / translucent tint glass via `x11rb` (`alp-desktop::glass`) | Dropped. The window is opaque (`transparent: false`, zero blur). The module now only *inspects* the window/display session and was renamed `display`. |
+| `ALP_FORCE_TINT` override and the tint fallback | Dropped with the glass system; no tint exists to force. |
+| Flatpak as a Phase M8 packaging target | Dropped after the M2 de-risk spike; shipping is nfpm-only (`.deb` / `.rpm` / `.pkg.tar.zst` + `SHA256SUMS`). |
+| Dashboard charts (radar/echarts era) | Dropped; `echarts` removed. Telemetry is Canvas 2D / DOM tokens only. |
+| `framer-motion` / `motion` animation library | Never imported; removed from `frontend/package.json` on 2026-12-06. |
+| Visual design | Locked to the Linear Design System above; no glass/blur/charts may be reintroduced. |
+
+## Acceptance evidence
+
+Each item of the original M0–M8 acceptance checklist, with the file that
+records the evidence. "not recorded" means no results file exists — do not
+read these as passed.
+
+| Acceptance item | Status |
+|---|---|
+| 30-minute capture soak with the new UI | not recorded (`docs/spikes/PHASE0-RESULTS.md` still lists a soak test as outstanding) |
+| Forced-kill recovery | evidence: `crates/alp-core/tests/reliability_and_stress.rs` — autosave interruption and corrupted-autosave recovery tests (a literal `kill -9` relaunch cycle is not recorded) |
+| WAV/FLAC null test | evidence: `docs/spikes/PHASE3-RESULTS.md` — WAV and FLAC null tests at max difference 1.8e-7 |
+| MCP attach workflows | evidence: `crates/alp-session/tests/attached_transport.rs` (real control socket) and `scripts/mcp_eval.py` (headless MCP suites) |
+| In-app 1-hour waveform gate | not recorded — the 1-hour autoscroll gate was measured in the M0 spike (`docs/spikes/PHASE-M0-RESULTS.md`), not in the shipping app |
+| Clean-machine install | not recorded — `scripts/phase19-release-check.sh` is a local nfpm dry-run; no clean-machine install report exists |
