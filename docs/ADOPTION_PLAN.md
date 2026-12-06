@@ -1,6 +1,6 @@
 # Audio Labs Pro — Master Engineering Roadmap & Feature Plan
 
-> **Current Release Baseline:** `v0.1.0-beta.7`
+> **Current Release Baseline:** `v0.1.0-beta.8`
 > **Architecture Status:** 12 Rust workspace crates + Tauri v2 + React 19 TypeScript frontend (`frontend/`).
 > **UI Policy:** **The Linear UI design system is FINAL and LOCKED.** No glassmorphism, no KWin/compositor blur, no frosted translucent layers, and no alternative UI themes are planned. All frontend changes must pass `npm --prefix frontend run check:linear`.
 
@@ -75,5 +75,5 @@
 
 ## 3. Truly Pending Work & Honest Limits
 
-- [x] **Release Baseline Decision:** `v0.1.0-beta.7` is retained across workspace/Tauri/frontend; no `v1.0.0-rc.1` / `v1.0.0` cut is planned (decided 2026-12-02).
+- [x] **Release Baseline Decision:** `v0.1.0-beta.8` is retained across workspace/Tauri/frontend; no `v1.0.0-rc.1` / `v1.0.0` cut is planned (decided 2026-12-02).
 - **Operational Runtime Limits:** `dubbing_separate_stems` and `demucs-4stem` download weights on demand via `ModelManager` (not bundled inside the installer) and require a running `alp-infer` daemon; X11 `IPlugView` embedding targets X11/XWayland rather than native Wayland surfaces.

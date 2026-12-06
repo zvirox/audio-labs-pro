@@ -3,6 +3,42 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
+## [0.1.0-beta.8] - 2026-12-06
+
+This release merges the beta.7 review fixes and the UI clean-up pass, and
+removes fabricated data from the shipped UI.
+
+### Added
+
+- **Linear UI clean-up pass.** Home is a 3x3 feature launcher; a new System
+  Health page carries live engine/automation status; one page shell
+  (1120px / 24px padding) replaces per-workspace widths; the Inspector is an
+  overlay; type scale, spacing, copy budgets and the 12px minimum font size are
+  specified in `DESIGN.md` section 4 and enforced by `check:linear`.
+- **Time effects and pitch shift in the UI.** DSP & Effects gains a Time tab
+  (Delay, Multi-Tap Echo, Reverb parameters from the effect catalogue) and
+  Batch & Repair gains a Tempo & Pitch tab (WSOLA stretch + offline pitch
+  shift) backed by the new `dsp_pitch_shift_file` command.
+- **Native file pickers.** `tauri-plugin-dialog` plus a `PathField` kit
+  component; every path input opens a real file/folder/save dialog.
+
+### Changed
+
+- **No fake data.** The browser mock returns no sample voices, takes,
+  transcripts or stories; the dashboard drops invented percentages, versions and
+  status pills; example placeholders (paths, names, `e.g.` values) are gone;
+  the app now starts from an empty untitled project instead of seeded demo
+  audio, and the evaluation harness runs against a throw-away data directory.
+- **Guards.** `check:linear` also fails font sizes below 12px, CI runs the
+  frontend linear/test gates, and the new `check-no-placeholders.sh` fails the
+  build on sample data or example placeholders.
+
+### Fixed
+
+- Delay/Echo delay-time changes are slew-limited (no clicks); light-theme
+  `--text-faint` contrast raised to 5.01:1; `EditSession` starts empty and
+  imports create a track when the project has none.
+
 ## [0.1.0-beta.7] - 2026-12-06
 
 ### Added
