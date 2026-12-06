@@ -5,7 +5,7 @@ import { Toggle } from '../kit/Toggle';
 import { SHORTCUT_GROUPS } from '../components/ShortcutsModal';
 import {
   getAudioDevices,
-  getGlassReport,
+  getDisplayReport,
   getProjectSummary,
   getAiStatus,
   toggleAiControl,
@@ -20,7 +20,7 @@ import {
 } from '../ipc/client';
 import type {
   AudioDevice,
-  GlassReport,
+  DisplayReport,
   ProjectSummary,
   AiControlStatus,
   AiActivityEntry,
@@ -61,7 +61,7 @@ export function SettingsWorkspace({
   onOpenShortcuts,
 }: SettingsWorkspaceProps) {
   const [devices, setDevices] = useState<AudioDevice[]>([]);
-  const [glass, setGlass] = useState<GlassReport | null>(null);
+  const [display, setDisplay] = useState<DisplayReport | null>(null);
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
   const [selectedOutput, setSelectedOutput] = useState<string>('');
   const [selectedInput, setSelectedInput] = useState<string>('');
@@ -86,7 +86,7 @@ export function SettingsWorkspace({
       if (defaultIn) setSelectedInput(defaultIn.name);
     });
 
-    getGlassReport().then(setGlass);
+    getDisplayReport().then(setDisplay);
     getProjectSummary().then(setSummary);
     getAiStatus().then(setAiStatus);
     getAiActivityLog().then(setActivityLogs);
@@ -521,7 +521,7 @@ export function SettingsWorkspace({
                 <div className="flex items-center justify-between">
                   <span className="text-muted">Desktop Session:</span>
                   <span className="text-primary-text font-medium">
-                    {glass?.desktop || 'Linux'} ({glass?.session || 'X11/Wayland'})
+                    {display?.desktop || 'Linux'} ({display?.session || 'X11/Wayland'})
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -533,7 +533,7 @@ export function SettingsWorkspace({
                   <span className="text-fg font-medium">Opaque Solid Matte (Zero Blur)</span>
                 </div>
                 <div className="text-muted text-[10px] pt-1">
-                  {glass?.detail || 'Opaque solid Linear window surface (compositor blur disabled).'}
+                  {display?.detail || 'Opaque solid Linear window surface (compositor blur disabled).'}
                 </div>
               </div>
             </div>

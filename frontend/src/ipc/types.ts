@@ -70,12 +70,10 @@ export interface WorkspaceState {
   first_run_completed: boolean;
 }
 
-export interface GlassReport {
+export interface DisplayReport {
   session: string;
   desktop: string;
   handle: string;
-  mode: 'compositor_blur' | 'tint_fallback';
-  blur_available: boolean;
   detail: string;
 }
 

@@ -10,7 +10,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
   ProjectSummary,
   WorkspaceState,
-  GlassReport,
+  DisplayReport,
   SessionRevisionPayload,
   TransportState,
   MeterFrame,
@@ -71,7 +71,7 @@ let mockWorkspace: WorkspaceState = {
   version: 1,
   theme: 'dark',
   reduce_motion: false,
-  glass: 'compositor_blur',
+  glass: 'opaque',
   panels: [
     {
       kind: 'timeline',
@@ -192,16 +192,14 @@ export async function resetWorkspaceLayout(): Promise<WorkspaceState> {
   return JSON.parse(JSON.stringify(mockWorkspace));
 }
 
-export async function getGlassReport(): Promise<GlassReport> {
+export async function getDisplayReport(): Promise<DisplayReport> {
   if (isTauriEnvironment()) {
-    return await invoke<GlassReport>('get_glass_report');
+    return await invoke<DisplayReport>('get_display_report');
   }
   return {
     session: 'wayland',
     desktop: 'Linux',
     handle: 'preview',
-    mode: 'tint_fallback',
-    blur_available: false,
     detail: 'Opaque solid Linear window surface (compositor blur disabled by design standard).',
   };
 }

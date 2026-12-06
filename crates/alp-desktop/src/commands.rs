@@ -18,7 +18,7 @@ use alp_session::{
     export_audiobook_m4b, fit_rate, remux_video, separate_stems,
 };
 
-use crate::glass::GlassReport;
+use crate::display::DisplayReport;
 use crate::plugin_window::{PluginWindowInfo, embed_editor, release_editor};
 use crate::state::AppState;
 
@@ -78,14 +78,14 @@ pub fn reset_workspace_layout(state: State<'_, AppState>) -> Result<PersistedWor
     Ok(lock.clone())
 }
 
-/// Retrieve the active glass compositor inspection report.
+/// Retrieve the window display inspection report (session, desktop, handles).
 #[tauri::command]
-pub fn get_glass_report(state: State<'_, AppState>) -> Result<GlassReport, String> {
-    let glass = state
-        .glass
+pub fn get_display_report(state: State<'_, AppState>) -> Result<DisplayReport, String> {
+    let display = state
+        .display
         .lock()
-        .map_err(|e| format!("glass lock poisoned: {e}"))?;
-    Ok(glass.clone())
+        .map_err(|e| format!("display lock poisoned: {e}"))?;
+    Ok(display.clone())
 }
 
 /// Trigger an edit on the live session and emit `session_revision_changed` event.

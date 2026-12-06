@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Thread-safe application state container managing shared instances of `EditSession`, `PersistedWorkspace`, and `GlassReport` for the Linear desktop host.
+Thread-safe application state container managing shared instances of `EditSession`, `PersistedWorkspace`, and `DisplayReport` for the Linear desktop host.
 
 ## Public API
 
@@ -16,7 +16,7 @@ Managed by Tauri via `tauri::Builder::manage(app_state)` and extracted into comm
 ## Allowed dependencies
 
 - `alp-session` (`EditSession`, `PersistedWorkspace`)
-- `crate::glass::GlassReport`
+- `crate::display::DisplayReport`
 - Standard library (`std::sync::{Arc, Mutex}`)
 
 ## Threading / real-time notes

@@ -7,7 +7,7 @@ Tauri v2 desktop binary (`audio-labs-pro`) hosting the React 19 Linear UI fronte
 ## Public API
 
 - Tauri application binary `audio-labs-pro` (`crates/alp-desktop/src/main.rs`)
-- Exposed Tauri commands (`commands.rs`), shared `AppState` (`state.rs`), and opaque surface reporter (`glass.rs`)
+- Exposed Tauri commands (`commands.rs`), shared `AppState` (`state.rs`), and window display inspector (`display.rs`)
 
 ## Data flow
 
@@ -29,7 +29,7 @@ Structured IPC errors serialize cleanly via `IpcError` rather than panicking acr
 
 ## Testing
 
-Unit tests across `glass.rs`, `commands.rs`, and `state.rs` execute via `cargo test -p alp-desktop`.
+Unit tests across `display.rs`, `commands.rs`, and `state.rs` execute via `cargo test -p alp-desktop`.
 
 ## Known limits
 
