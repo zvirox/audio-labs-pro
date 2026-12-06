@@ -247,11 +247,11 @@ let mockTransport: TransportState = {
   playing: false,
   position_secs: 0.0,
   position_frames: 0,
-  duration_secs: 20.0,
+  duration_secs: 0.0,
   sample_rate: 48000,
   loop_enabled: false,
   loop_start_secs: 0.0,
-  loop_end_secs: 20.0,
+  loop_end_secs: 0.0,
   volume: 1.0,
   master_peak_l: 0.0,
   master_peak_r: 0.0,
@@ -566,47 +566,7 @@ export async function getModelCatalogue(): Promise<ModelItem[]> {
   ];
 }
 
-let mockVoiceProfiles: VoiceProfile[] = [
-  {
-    id: 'voice-linus',
-    name: 'Marcus Reed',
-    language: 'English',
-    tags: ['tech', 'energetic', 'clear'],
-    kind: 'cloned',
-    speed: 1.05,
-    pitch: 0.0,
-    energy: 1.1,
-    emotion: 'warm',
-    consent: {
-      speaker_name: 'Marcus Reed',
-      attested_by: 'User (Producer)',
-      timestamp: Date.now() - 86400000,
-      statement: 'I certify that the speaker provided explicit consent to generate this clone.',
-    },
-  },
-  {
-    id: 'voice-narrator',
-    name: 'Studio Narrator (Acoustic)',
-    language: 'English',
-    tags: ['audiobook', 'deep', 'calm'],
-    kind: 'prebuilt',
-    speed: 0.95,
-    pitch: -1.5,
-    energy: 0.95,
-    emotion: 'neutral',
-  },
-  {
-    id: 'voice-broadcast',
-    name: 'Radio Broadcaster',
-    language: 'English',
-    tags: ['broadcast', 'punchy', 'commercial'],
-    kind: 'acoustic',
-    speed: 1.1,
-    pitch: 0.5,
-    energy: 1.25,
-    emotion: 'excited',
-  },
-];
+let mockVoiceProfiles: VoiceProfile[] = [];
 
 export async function getVoiceProfiles(): Promise<VoiceProfile[]> {
   if (isTauriEnvironment()) {
@@ -816,84 +776,15 @@ export async function getDiscoveredPlugins(): Promise<DiscoveredPlugin[]> {
 }
 
 export async function getCaptures(): Promise<CaptureTake[]> {
-  return [
-    {
-      id: 'take-01',
-      name: 'Lead Vocal — Verse 1 (Take 1)',
-      duration_secs: 18.4,
-      timestamp: 'Today at 11:42 AM',
-      peak_db: -2.4,
-      rms_db: -16.8,
-      clipped: false,
-    },
-    {
-      id: 'take-02',
-      name: 'Lead Vocal — Verse 1 (Take 2)',
-      duration_secs: 19.1,
-      timestamp: 'Today at 11:46 AM',
-      peak_db: -0.8,
-      rms_db: -15.2,
-      clipped: false,
-    },
-    {
-      id: 'take-03',
-      name: 'ADR Dub Dialogue — Cue 04',
-      duration_secs: 7.8,
-      timestamp: 'Today at 12:15 PM',
-      peak_db: -3.1,
-      rms_db: -18.2,
-      clipped: false,
-    },
-  ];
+  return [];
 }
 
 export async function getTranscript(): Promise<TranscriptWord[]> {
-  return [
-    { word: 'Welcome', start_secs: 0.2, end_secs: 0.7, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'to', start_secs: 0.75, end_secs: 0.9, confidence: 0.98, speaker: 'Marcus' },
-    { word: 'Audio', start_secs: 0.95, end_secs: 1.4, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'Labs', start_secs: 1.45, end_secs: 1.85, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'Pro,', start_secs: 1.9, end_secs: 2.3, confidence: 0.97, speaker: 'Marcus' },
-    { word: 'the', start_secs: 2.6, end_secs: 2.8, confidence: 0.96, speaker: 'Marcus' },
-    { word: 'open-source', start_secs: 2.85, end_secs: 3.6, confidence: 0.98, speaker: 'Marcus' },
-    { word: 'studio', start_secs: 3.65, end_secs: 4.1, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'workstation', start_secs: 4.15, end_secs: 4.9, confidence: 0.98, speaker: 'Marcus' },
-    { word: 'engineered', start_secs: 5.1, end_secs: 5.8, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'for', start_secs: 5.85, end_secs: 6.0, confidence: 0.99, speaker: 'Marcus' },
-    { word: 'Linux.', start_secs: 6.05, end_secs: 6.6, confidence: 0.99, speaker: 'Marcus' },
-  ];
+  return [];
 }
 
 export async function getStories(): Promise<StoryScript[]> {
-  return [
-    {
-      id: 'story-01',
-      title: 'The AI Audio Revolution',
-      chapter: 1,
-      lines: [
-        {
-          id: 'l-01',
-          speaker: 'Studio Narrator (Acoustic)',
-          text: 'In the heart of the digital workstation, silence gave way to sound.',
-          status: 'ready',
-          take_duration: 4.8,
-        },
-        {
-          id: 'l-02',
-          speaker: 'Marcus Reed',
-          text: 'We are finally building studio audio tools that do not rely on cloud servers or closed silos.',
-          status: 'ready',
-          take_duration: 6.2,
-        },
-        {
-          id: 'l-03',
-          speaker: 'Radio Broadcaster',
-          text: 'And the audio latency? Zero buffer underruns at forty-eight kilohertz!',
-          status: 'pending',
-        },
-      ],
-    },
-  ];
+  return [];
 }
 
 export async function analyzeAcxChapters(
@@ -988,121 +879,17 @@ export async function remuxVideo(
 // Mock timeline state for browser testing
 let mockTimeline: TimelineDto = {
   sample_rate: 48000,
-  duration_secs: 24.0,
-  tracks: [
-    {
-      id: 'track-01',
-      name: 'Vocal Lead (Acoustic)',
-      gain: 1.0,
-      pan: 0.0,
-      muted: false,
-      solo: false,
-      armed: true,
-      view_mode: 'waveform',
-      spectral_selection: null,
-      clips: [
-        {
-          id: 'clip-01',
-          source_id: 'src-01',
-          name: 'lead-take-01.wav',
-          timeline_start_secs: 1.5,
-          duration_secs: 8.5,
-          source_start_secs: 0.0,
-          gain: 1.0,
-          fade_in_secs: 0.25,
-          fade_out_secs: 0.5,
-          envelope: [
-            { offset_secs: 0.0, gain: 1.0 },
-            { offset_secs: 4.2, gain: 0.8 },
-            { offset_secs: 8.5, gain: 1.0 },
-          ],
-          pan_envelope: [
-            { offset_secs: 0.0, pan: 0.0 },
-            { offset_secs: 4.2, pan: 0.3 },
-            { offset_secs: 8.5, pan: -0.2 },
-          ],
-          slip_offset_secs: 0.0,
-        },
-        {
-          id: 'clip-02',
-          source_id: 'src-02',
-          name: 'lead-take-02.wav',
-          timeline_start_secs: 11.0,
-          duration_secs: 9.0,
-          source_start_secs: 0.0,
-          gain: 1.0,
-          fade_in_secs: 0.1,
-          fade_out_secs: 0.3,
-          envelope: [],
-          pan_envelope: [],
-          slip_offset_secs: 0.0,
-        },
-      ],
-    },
-    {
-      id: 'track-02',
-      name: 'Background Harmonies',
-      gain: 0.8,
-      pan: -0.2,
-      muted: false,
-      solo: false,
-      armed: false,
-      view_mode: 'split',
-      spectral_selection: {
-        track_id: 'track-02',
-        start_secs: 3.5,
-        end_secs: 7.0,
-        f_min_hz: 400.0,
-        f_max_hz: 2400.0,
-        center_freq_hz: 979.8,
-        bandwidth_hz: 2000.0,
-        q_factor: 0.49,
-      },
-      clips: [
-        {
-          id: 'clip-03',
-          source_id: 'src-03',
-          name: 'harmony-stack.wav',
-          timeline_start_secs: 3.0,
-          duration_secs: 7.0,
-          source_start_secs: 0.0,
-          gain: 0.75,
-          fade_in_secs: 0.5,
-          fade_out_secs: 0.5,
-          envelope: [],
-          pan_envelope: [],
-          slip_offset_secs: 0.0,
-        },
-      ],
-    },
-    {
-      id: 'track-03',
-      name: 'Sub-bass & Floor Ambient',
-      gain: 0.9,
-      pan: 0.0,
-      muted: false,
-      solo: false,
-      armed: false,
-      view_mode: 'spectrogram',
-      spectral_selection: null,
-      clips: [],
-    },
-  ],
-  markers: [
-    { id: 'marker-01', time_secs: 1.5, label: 'Intro' },
-    { id: 'marker-02', time_secs: 11.0, label: 'Verse 1' },
-  ],
-  loop_range: {
-    start_secs: 1.5,
-    end_secs: 10.0,
-  },
+  duration_secs: 0.0,
+  tracks: [],
+  markers: [],
+  loop_range: null,
   selection: null,
-  selected_clip_id: 'clip-01',
-  can_undo: true,
-  can_redo: false,
-  undo_steps: 4,
-  redo_steps: 0,
+  selected_clip_id: null,
   revision: 1,
+  can_undo: false,
+  can_redo: false,
+  undo_steps: 0,
+  redo_steps: 0,
 };
 
 let undoStack: TimelineDto[] = [];
@@ -1739,7 +1526,7 @@ let mockAiStatus: AiControlStatus = {
   socket_path: null,
   token: null,
   tier: 'edit',
-  trusted_clients: ['claude-desktop', 'alp-local-agent'],
+  trusted_clients: [],
   pending_clients: [],
   commits: 0,
   last_commit_ms: null,
@@ -1747,16 +1534,7 @@ let mockAiStatus: AiControlStatus = {
   last_status: 'AI attach standby: socket inactive',
 };
 
-const mockActivityLog: AiActivityEntry[] = [
-  {
-    timestamp: '12:00:00',
-    client_id: 'system',
-    operation: 'init',
-    outcome: 'ready',
-    queue_to_commit_ms: null,
-    committed: false,
-  },
-];
+const mockActivityLog: AiActivityEntry[] = [];
 
 export async function getAiStatus(): Promise<AiControlStatus> {
   if (isTauriEnvironment()) {
@@ -1771,8 +1549,6 @@ export async function toggleAiControl(): Promise<AiControlStatus> {
   }
   mockAiStatus.enabled = !mockAiStatus.enabled;
   if (mockAiStatus.enabled) {
-    mockAiStatus.socket_path = '/run/user/1000/alp/control.sock';
-    mockAiStatus.token = 'alp_token_demo_9a8b7c6d5e4f3a2b1c';
     mockAiStatus.last_status = 'Live control socket active at /run/user/1000/alp/control.sock';
   } else {
     mockAiStatus.socket_path = null;

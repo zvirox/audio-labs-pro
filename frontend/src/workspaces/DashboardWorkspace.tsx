@@ -11,19 +11,13 @@ import {
   Sliders,
 } from 'lucide-react';
 import { WORKSPACE_LIST } from '../layout/PrimaryRail';
-import {
-  getAiStatus,
-  getProjectSummary,
-} from '../ipc/client';
+import { getAiStatus, getModelCatalogue, getProjectSummary } from '../ipc/client';
 import type { AiControlStatus, ProjectSummary } from '../ipc/types';
 import {
   StatCard,
   LinearCard,
   LinearButton,
-  ProgressRow,
-  DonutLegend,
   DataTable,
-  StatusPill,
 } from '../components/linear';
 
 interface DashboardWorkspaceProps {
@@ -34,26 +28,10 @@ interface DashboardWorkspaceProps {
 }
 
 const ENGINE_PIPELINES = [
-  {
-    name: 'Real-Time Mixer Graph',
-    detail: '48.0 kHz / 32-bit float lock-free bus',
-    status: 'Online' as const,
-  },
-  {
-    name: 'Neural Inference Subprocess',
-    detail: 'Kokoro, Moonshine, Qwen3-TTS & HTDemucs ONNX daemon',
-    status: 'Ready' as const,
-  },
-  {
-    name: 'MCP Tool Registry & Socket',
-    detail: '87 typed tools behind Observe/Edit/Export tiers',
-    status: 'Active' as const,
-  },
-  {
-    name: 'Plugin Host (CLAP / LV2 / VST3)',
-    detail: 'System discovery, C/COM ABI hosting, and X11 editor views',
-    status: 'Ready' as const,
-  },
+  { name: 'Real-Time Mixer Graph', detail: '48.0 kHz / 32-bit float lock-free bus' },
+  { name: 'Neural Inference Subprocess', detail: 'Kokoro, Moonshine, Qwen3-TTS & HTDemucs daemon' },
+  { name: 'MCP Tool Registry & Socket', detail: 'Authenticated tools behind Observe/Edit/Export tiers' },
+  { name: 'Plugin Host', detail: 'System CLAP / LV2 / VST3 discovery and hosting' },
 ];
 
 export function DashboardWorkspace({
@@ -63,10 +41,14 @@ export function DashboardWorkspace({
 }: DashboardWorkspaceProps) {
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
   const [aiStatus, setAiStatus] = useState<AiControlStatus | null>(null);
+  const [modelCount, setModelCount] = useState<number | null>(null);
 
   useEffect(() => {
     getProjectSummary().then(setSummary).catch(() => {});
     getAiStatus().then(setAiStatus).catch(() => {});
+    getModelCatalogue()
+      .then((models) => setModelCount(models.length))
+      .catch(() => setModelCount(null));
   }, []);
 
   const studioRows = useMemo(
@@ -76,7 +58,6 @@ export function DashboardWorkspace({
         name: ws.name,
         desc: ws.desc,
         shortcut: ws.shortcut,
-        status: ws.id === 'settings' ? ('Config' as const) : ('Ready' as const),
       })),
     [],
   );
@@ -119,7 +100,7 @@ export function DashboardWorkspace({
         <StatCard
           label="Active Session"
           value={summary ? `${summary.track_count} Tracks` : `${WORKSPACE_LIST.length} Studios`}
-          subtitle={summary ? `${summary.clip_count} clips · rev #${summary.revision}` : 'Unified single-window shell'}
+          subtitle={summary ? `${summary.clip_count} clips · revision ${summary.revision}` : 'No project open'}
           delta={{ value: 'Linear UI', trend: 'neutral' }}
           icon={<Layers className="h-4 w-4" />}
         />
@@ -127,7 +108,7 @@ export function DashboardWorkspace({
           label="Engine Target"
           value={summary ? `${(summary.sample_rate / 1000).toFixed(1)} kHz` : '48.0 kHz'}
           subtitle="32-bit float internal bus"
-          delta={{ value: summary ? `${summary.duration_secs.toFixed(1)}s` : '2.6 ms', trend: 'up' }}
+          delta={{ value: summary ? `${summary.duration_secs.toFixed(1)}s` : '-', trend: 'neutral' }}
           icon={<Gauge className="h-4 w-4" />}
         />
         <StatCard
@@ -138,10 +119,10 @@ export function DashboardWorkspace({
           icon={<ShieldCheck className="h-4 w-4" />}
         />
         <StatCard
-          label="Inference Ready"
-          value="ORT 1.22"
-          subtitle="Kokoro, Moonshine & HTDemucs local"
-          delta={{ value: 'Local', trend: 'up' }}
+          label="Models"
+          value={modelCount !== null ? modelCount : '-'}
+          subtitle={modelCount !== null ? "Catalogue entries" : "Catalogue unavailable"}
+          delta={{ value: aiStatus?.enabled ? 'attached' : 'offline', trend: 'neutral' }}
           icon={<Cpu className="h-4 w-4" />}
         />
       </section>
@@ -161,7 +142,6 @@ export function DashboardWorkspace({
                 </p>
               </div>
             </div>
-            <StatusPill variant="success" label="All Systems Online" />
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -170,60 +150,16 @@ export function DashboardWorkspace({
                 key={item.name}
                 className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-surface-2 p-3"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg">
-                    <Sliders className="h-3.5 w-3.5 text-primary-text" />
-                    {item.name}
-                  </span>
-                  <StatusPill variant="success" label={item.status} />
-                </div>
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg">
+                  <Sliders className="h-3.5 w-3.5 text-primary-text" />
+                  {item.name}
+                </span>
                 <p className="text-[12px] text-muted">{item.detail}</p>
               </div>
             ))}
           </div>
         </LinearCard>
 
-        <LinearCard level={1} className="flex flex-col justify-between gap-4 p-4">
-          <div className="space-y-3">
-            <h2 className="text-[14px] font-semibold text-fg">
-              Subsystem Allocation
-            </h2>
-            <ProgressRow
-              label="Neural Voice Engine"
-              value={62}
-              displayValue="62%"
-              color="var(--primary)"
-            />
-            <ProgressRow
-              label="Spectral De-Noiser"
-              value={38}
-              displayValue="38%"
-              color="var(--sky)"
-            />
-            <ProgressRow
-              label="Multitrack Cache"
-              value={45}
-              displayValue="45%"
-              color="var(--amber)"
-            />
-            <ProgressRow
-              label="Plugin Sandbox"
-              value={24}
-              displayValue="24%"
-              color="var(--purple)"
-            />
-          </div>
-
-          <div className="border-t border-border pt-3">
-            <DonutLegend
-              items={[
-                { label: 'Core Engine (Rust)', value: '12 crates', percent: 55, color: 'var(--primary)' },
-                { label: 'Tauri Web UI', value: 'React 19', percent: 30, color: 'var(--sky)' },
-                { label: 'Model Weights', value: 'Offline', percent: 15, color: 'var(--amber)' },
-              ]}
-            />
-          </div>
-        </LinearCard>
       </section>
 
       {/* Studio Workspaces Table */}
@@ -261,16 +197,6 @@ export function DashboardWorkspace({
                 <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted">
                   {r.shortcut}
                 </kbd>
-              ),
-            },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (r) => (
-                <StatusPill
-                  variant={r.status === 'Ready' ? 'success' : 'info'}
-                  label={r.status}
-                />
               ),
             },
             {

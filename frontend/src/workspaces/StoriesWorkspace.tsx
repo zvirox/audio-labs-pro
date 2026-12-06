@@ -47,7 +47,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
   const [activeStoryId, setActiveStoryId] = useState<string>('story-01');
   const [newLineText, setNewLineText] = useState<string>('');
-  const [newLineSpeaker, setNewLineSpeaker] = useState<string>('Studio Narrator (Acoustic)');
+  const [newLineSpeaker, setNewLineSpeaker] = useState<string>('');
   const [isRenderingAll, setIsRenderingAll] = useState<boolean>(false);
   const [stitchNotice, setStitchNotice] = useState<string | null>(null);
 

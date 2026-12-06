@@ -48,9 +48,7 @@ export interface GenerateWorkspaceProps {
 export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   const [profiles, setProfiles] = useState<VoiceProfile[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
-  const [promptText, setPromptText] = useState<string>(
-    'Welcome to Audio Labs Pro, the local speech studio engineered for Linux workstations.'
-  );
+  const [promptText, setPromptText] = useState<string>('');
   const [speed, setSpeed] = useState<number>(1.0);
   const [pitch, setPitch] = useState<number>(0.0);
   const [isRendering, setIsRendering] = useState<boolean>(false);
@@ -59,20 +57,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   const [playingTakeId, setPlayingTakeId] = useState<string | null>(null);
 
   // Batch Takes Queue state
-  const [batchQueue, setBatchQueue] = useState<BatchItem[]>([
-    {
-      id: 'b-1',
-      voiceId: 'builtin-narrator',
-      text: 'Chapter one opens in a quiet local studio.',
-      status: 'pending',
-    },
-    {
-      id: 'b-2',
-      voiceId: 'builtin-narrator',
-      text: 'All audio synthesis stays strictly offline.',
-      status: 'pending',
-    },
-  ]);
+  const [batchQueue, setBatchQueue] = useState<BatchItem[]>([]);
   const [batchText, setBatchText] = useState('');
   const [batchRunning, setBatchRunning] = useState(false);
 

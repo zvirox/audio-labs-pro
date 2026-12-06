@@ -544,7 +544,7 @@ export function SettingsWorkspace({
               <div>
                 <span className="text-[var(--color-fg-muted)] block text-[10px]">Active Project</span>
                 <span className="text-[var(--color-fg)]">
-                  {summary?.name || 'Voice Studio Demo'} (Revision #{summary?.revision || 1})
+                  {summary ? `${summary.name} (revision ${summary.revision})` : 'No project open'}
                 </span>
               </div>
               <div>
