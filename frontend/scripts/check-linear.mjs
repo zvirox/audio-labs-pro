@@ -28,7 +28,7 @@ const TOKEN_FILES = new Set([
 ]);
 
 const EXPECTED_THEME_SHA256 =
-  "0664db2a627ceb536b10a47256c55896dd15504377df59af6228ecc85d024d03";
+  "492c584515f30fb95da164d39a0e61ccce882382a3280648793a76b17bc6447d";
 
 const EXPECTED_APP_ACCENT = `/* src/styles/app-accent.css : Audio Labs Pro (Magenta). The only styling file that differs between apps. */
 :root, [data-theme="light"] {

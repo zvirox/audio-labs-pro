@@ -205,11 +205,11 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
   }));
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
+          <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
             {subtab === 'characters' ? (
               <Users className="w-4 h-4 text-[var(--color-accent)]" />
             ) : subtab === 'acx_qa' ? (

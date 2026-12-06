@@ -142,10 +142,10 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
 
   if (subtab === 'batch') {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+      <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
+            <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
               <Layers className="w-4 h-4 text-[var(--color-accent)]" />
               Batch Speech Takes Queue
             </h2>
@@ -258,9 +258,9 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-[var(--color-accent)]" />
           Speech Generation &amp; Take History
         </h2>

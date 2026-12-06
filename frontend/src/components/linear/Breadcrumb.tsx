@@ -105,17 +105,20 @@ export function Breadcrumb({
               title="Open Timeline Panel"
             >
               <Activity className="h-3.5 w-3.5" />
-            </LinearButton>
-            <LinearButton
-              size="sm"
-              variant="ghost"
-              onClick={onResetLayout}
-              title="Reset Panel Layout"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="sr-only">Open timeline panel</span>
             </LinearButton>
           </>
         )}
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+        <LinearButton
+          size="sm"
+          variant="ghost"
+          onClick={onResetLayout}
+          title="Reset Panel Layout"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span className="sr-only">Reset panel layout</span>
+        </LinearButton>
         <LinearButton
           size="sm"
           variant={isInspectorOpen ? 'primary' : 'secondary'}

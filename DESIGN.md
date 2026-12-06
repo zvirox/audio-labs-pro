@@ -43,7 +43,7 @@
 | `--text` | `#FFFFFF` | `#111827` | Headings, KPI numbers, active tab, current breadcrumb |
 | `--text-secondary` | `#CBCBCB` | `#111827` | Body text, labels, table rows, ghost buttons, nav items |
 | `--text-muted` | `#B4B4B4` | `#5B6370` | Units, timestamps, table headers, version tag text, unselected tabs |
-| `--text-faint` | `#939393` | `#818998` | Hints, expand icons, idle status dot |
+| `--text-faint` | `#939393` | `#667080` | Hints, expand icons, idle status dot |
 | `--blue` | `#346AFE` | `#2563EB` | Plain series / accent option |
 | `--sky` | `#2FADFF` | `#0284C7` | Positive: healthy, online, done, up; waveform on clips; Solo active; Meter low segments |
 | `--sky-text` | `#2FADFF` | `#0369A1` | Positive delta text, positive icon/chip text |

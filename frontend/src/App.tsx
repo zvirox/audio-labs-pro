@@ -18,6 +18,7 @@ import {
   type CanvasBounds,
 } from './layout/panelLayout';
 import { PanelContainer } from './panels/PanelContainer';
+import { PageShell } from './layout/PageShell';
 import { TimelineWaveformPanel } from './panels/TimelineWaveformPanel';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -402,24 +403,35 @@ export default function App() {
           {/* Main Canvas Surface */}
           <main className="flex-1 relative overflow-hidden">
             {viewMode === 'workspace' ? (
-              <div
-                className={`h-full w-full overflow-hidden ${
-                  activeWorkspace === 'multitrack' && activeSubtab === 'arranger'
-                    ? ''
-                    : 'overflow-y-auto p-4'
-                }`}
-              >
-                {renderActiveWorkspace(
-                  activeWorkspace,
-                  activeSubtab,
-                  isNative,
-                  theme,
-                  handleToggleTheme,
-                  reduceMotion,
-                  () => setReduceMotion(!reduceMotion),
-                  handleResetLayout,
-                  transport,
-                  handleSelectFeature
+              <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+                {activeWorkspace === 'multitrack' && activeSubtab === 'arranger' ? (
+                  renderActiveWorkspace(
+                    activeWorkspace,
+                    activeSubtab,
+                    isNative,
+                    theme,
+                    handleToggleTheme,
+                    reduceMotion,
+                    () => setReduceMotion(!reduceMotion),
+                    handleResetLayout,
+                    transport,
+                    handleSelectFeature
+                  )
+                ) : (
+                  <PageShell>
+                    {renderActiveWorkspace(
+                      activeWorkspace,
+                      activeSubtab,
+                      isNative,
+                      theme,
+                      handleToggleTheme,
+                      reduceMotion,
+                      () => setReduceMotion(!reduceMotion),
+                      handleResetLayout,
+                      transport,
+                      handleSelectFeature
+                    )}
+                  </PageShell>
                 )}
               </div>
             ) : (

@@ -47,10 +47,10 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+          <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
             <Sliders className="w-4 h-4 text-primary-text" />
             Console Mixer
           </h2>
@@ -189,9 +189,9 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <MapPin className="w-4 h-4 text-primary-text" />
           Cue Markers &amp; Loop Regions
         </h2>
@@ -338,9 +338,9 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
   }, [clip?.id, clip?.fade_in_secs, clip?.fade_out_secs, clip?.envelope, clip?.pan_envelope]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <Activity className="w-4 h-4 text-primary-text" />
           Clip Envelopes, Fades &amp; Stereo Pan Automation
         </h2>
