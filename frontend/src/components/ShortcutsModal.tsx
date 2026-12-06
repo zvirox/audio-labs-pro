@@ -12,7 +12,9 @@ export const SHORTCUT_GROUPS = [
     items: [
       { keys: 'Ctrl + K', desc: 'Open Command Palette' },
       { keys: 'Ctrl + 0', desc: 'Dashboard Overview' },
-      { keys: 'Ctrl + 1..7', desc: 'Switch Studio Workspace' },
+      { keys: 'Ctrl + 1..6', desc: 'Switch Studio Workspace' },
+      { keys: 'Ctrl + 7', desc: 'Open Preferences' },
+      { keys: 'Ctrl + 8', desc: 'Open System Health' },
       { keys: 'Ctrl + D', desc: 'Toggle Dark / Light Theme' },
       { keys: '?', desc: 'Open Keyboard Shortcuts' },
     ],

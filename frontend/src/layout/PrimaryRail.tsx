@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Activity,
   BookOpen,
   Film,
   Home,
@@ -37,6 +38,15 @@ export const WORKSPACE_LIST: WorkspaceItem[] = [
   { id: 'settings', name: 'Preferences', icon: Settings, shortcut: 'Ctrl+7', desc: 'Audio hardware devices, buffer sizes, MCP agents, and window preferences' },
 ];
 
+/** Bottom-of-sidebar utility entry: live engine/automation status. */
+export const SYSTEM_HEALTH_ITEM: WorkspaceItem = {
+  id: 'system_health',
+  name: 'System Health',
+  icon: Activity,
+  shortcut: 'Ctrl+8',
+  desc: 'Live engine, automation and host status',
+};
+
 interface PrimaryRailProps {
   activeWorkspace: string;
   onSelectWorkspace: (id: string) => void;
@@ -63,7 +73,7 @@ export function PrimaryRail({
   onToggleCollapse = () => {},
 }: PrimaryRailProps) {
   const studioItems = WORKSPACE_LIST.filter((w) => w.id !== 'settings').map(toSidebarItem);
-  const utilityItems = WORKSPACE_LIST.filter((w) => w.id === 'settings').map(toSidebarItem);
+  const utilityItems = [toSidebarItem(SYSTEM_HEALTH_ITEM), toSidebarItem(WORKSPACE_LIST[WORKSPACE_LIST.length - 1])];
 
   return (
     <Sidebar

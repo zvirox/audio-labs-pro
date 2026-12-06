@@ -43,6 +43,7 @@ import {
   MultitrackWorkspace,
   DashboardWorkspace,
   DubbingWorkspace,
+  SystemHealthWorkspace,
 } from './workspaces';
 
 import {
@@ -378,9 +379,6 @@ export default function App() {
           <Breadcrumb
             workspaceName={currentWsObj.name}
             subtabLabel={activeSubtabObj?.label}
-            isNative={isNative}
-            revision={projectSummary?.revision}
-            isDirty={projectSummary?.is_dirty}
             isLoading={isLoading}
             onSync={fetchInitialState}
             isInspectorOpen={isInspectorOpen}
@@ -414,6 +412,7 @@ export default function App() {
                 {renderActiveWorkspace(
                   activeWorkspace,
                   activeSubtab,
+                  isNative,
                   theme,
                   handleToggleTheme,
                   reduceMotion,
@@ -502,6 +501,7 @@ export default function App() {
 function renderActiveWorkspace(
   workspace: string,
   subtab: string,
+  isNative: boolean,
   theme: 'dark' | 'light',
   onToggleTheme: () => void,
   reduceMotion: boolean,
@@ -515,6 +515,9 @@ function renderActiveWorkspace(
       return (
         <DashboardWorkspace theme={theme} onOpenFeature={onOpenFeature} />
       );
+
+    case 'system_health':
+      return <SystemHealthWorkspace isNative={isNative} />;
 
     case 'settings':
       if (subtab === 'models_cat') {

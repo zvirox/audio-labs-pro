@@ -15,3 +15,4 @@ export * from './StoriesWorkspace';
 export * from './MultitrackWorkspace';
 export * from './DashboardWorkspace';
 export * from './DubbingWorkspace';
+export * from './SystemHealthWorkspace';

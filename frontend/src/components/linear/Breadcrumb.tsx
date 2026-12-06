@@ -8,16 +8,12 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { StatusPill } from './StatusPill';
 import { LinearButton } from './LinearButton';
 import type { PanelKind } from '../../ipc/types';
 
 export interface BreadcrumbProps {
   workspaceName: string;
   subtabLabel?: string;
-  isNative: boolean;
-  revision?: number;
-  isDirty?: boolean;
   isLoading?: boolean;
   onSync: () => void;
   isInspectorOpen: boolean;
@@ -33,9 +29,6 @@ export interface BreadcrumbProps {
 export function Breadcrumb({
   workspaceName,
   subtabLabel,
-  isNative,
-  revision,
-  isDirty,
   isLoading,
   onSync,
   isInspectorOpen,
@@ -65,23 +58,6 @@ export function Breadcrumb({
             </span>
           </>
         )}
-        <div className="ml-2 hidden shrink-0 items-center gap-1.5 xl:flex">
-          <StatusPill
-            variant={isNative ? 'success' : 'neutral'}
-            label={isNative ? 'Native' : 'Preview'}
-            className="whitespace-nowrap"
-          />
-          {revision !== undefined && (
-            <span className="whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-muted tabular-nums">
-              rev {revision}
-            </span>
-          )}
-          {isDirty && (
-            <span className="whitespace-nowrap rounded border border-amber bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium text-amber">
-              Unsaved
-            </span>
-          )}
-        </div>
       </div>
 
       {/* Right: Studio Controls */}

@@ -18,6 +18,7 @@ const WORKSPACE_KEYS: Record<string, string> = {
   '5': 'tools',
   '6': 'effects',
   '7': 'settings',
+  '8': 'system_health',
 };
 
 export function useKeyboardShortcuts({
@@ -78,7 +79,7 @@ export function useKeyboardShortcuts({
           return;
         }
 
-        // Ctrl+1..7: Workspace Navigation
+        // Ctrl+1..8: Workspace Navigation
         if (WORKSPACE_KEYS[e.key]) {
           e.preventDefault();
           onSelectWorkspace(WORKSPACE_KEYS[e.key]);

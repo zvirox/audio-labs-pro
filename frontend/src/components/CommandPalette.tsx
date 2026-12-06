@@ -10,7 +10,7 @@ import {
   Sun,
   Terminal,
 } from 'lucide-react';
-import { DASHBOARD_ITEM, WORKSPACE_LIST } from '../layout/PrimaryRail';
+import { DASHBOARD_ITEM, SYSTEM_HEALTH_ITEM, WORKSPACE_LIST } from '../layout/PrimaryRail';
 import type { PanelKind } from '../ipc/types';
 
 interface CommandPaletteProps {
@@ -99,7 +99,7 @@ export function CommandPalette({
               heading="Workspaces"
               className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
             >
-              {[DASHBOARD_ITEM, ...WORKSPACE_LIST].map((ws) => {
+              {[DASHBOARD_ITEM, ...WORKSPACE_LIST.filter((w) => w.id !== 'settings'), SYSTEM_HEALTH_ITEM, WORKSPACE_LIST.filter((w) => w.id === 'settings')[0]].map((ws) => {
                 const Icon = ws.icon;
                 return (
                   <Command.Item
