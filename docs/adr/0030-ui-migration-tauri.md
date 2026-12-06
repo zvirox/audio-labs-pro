@@ -1,12 +1,38 @@
-# 0013 — UI migration from iced to Tauri 2 and React
+# 0030 — UI migration from iced to Tauri 2 and React
 
-- **Status:** Accepted (M0 feasibility spike passed 2026-11-23; see [docs/spikes/PHASE-M0-RESULTS.md](../spikes/PHASE-M0-RESULTS.md))
+- **Status:** Accepted and implemented (M0–M8 shipped in `v0.1.0-beta.4`;
+  amended 2026-12-06 to record the deviations from the original plan).
+  Renumbered from 0013 on 2026-12-06 to free 0013 for the Phase 3
+  recording-and-editing decision.
 - **Date:** 2026-11-23
 - **Decider:** Antigravity Engineering Team
 - **Supersedes:** Supersedes the UI parts of ADR 0003 and ADR 0012
+  (rendering layer only)
 - **Reference Plan:** [`docs/architecture/UI_MIGRATION.md`](../architecture/UI_MIGRATION.md)
 
-## Context
+## What was actually built
+
+- Tauri 2 + React 19 + TypeScript (strict) + Tailwind CSS v4 frontend, with
+  the permanent **Linear-style solid matte UI** locked in
+  `docs/architecture/UI_MIGRATION.md`, `frontend/src/styles/linear-theme.css`
+  and `frontend/src/styles/app-accent.css`.
+- The window is fully **opaque**: `decorations: false`, `transparent: false`,
+  `shadow: true`, and **zero compositor blur**. No glass/tint fallback was ever
+  shipped.
+- `alp-session` was extracted as the headless session core; `alp-ui` and
+  `alp-ui-kit` were deleted in M8.
+- Packaging ships exclusively via `packaging/nfpm.yaml`
+  (`.deb` / `.rpm` / `.pkg.tar.zst` + `SHA256SUMS`). **Flatpak was dropped**;
+  no Flatpak manifest is built or shipped.
+- `crates/alp-desktop/src/display.rs` (renumbered from `glass.rs` on
+  2026-12-06) only *inspects* the window session/display handles through safe
+  `raw-window-handle`; it never requests blur.
+- Dashboard charts (`echarts`) were removed; waveforms, level meters,
+  spectrograms and the timeline are rendered with native Canvas 2D / DOM tokens.
+
+## Historical context
+
+### Context
 
 Audio Labs Pro's desktop shell and component kit were initially built using iced 0.14 (`alp-ui`, `alp-ui-kit`), winit, and wgpu. This foundation established early feasibility, proof of non-destructive single-track editing, and compositor integration (ADR 0003 and ADR 0012).
 
@@ -17,11 +43,11 @@ However, as the application expands into a comprehensive voice studio and multit
 
 The core domains—`alp-engine` (real-time audio), `alp-core` (project model and commands), `alp-dsp` (effects and spectral processing), `alp-media` (audio I/O and peak pyramids), `alp-voice` (profiles and synthesis protocols), `alp-infer` (isolated ONNX/Candle worker), `alp-plugin` (CLAP/LV2 host), and `alp-mcp` (agent tools)—are strictly headless, real-time safe, and high-performance. They do not depend on the GUI toolkit.
 
-## Decision
+### Decision
 
 Migrate the desktop UI presentation layer from iced 0.14 to **Tauri 2** with a **React + TypeScript (strict) + Tailwind CSS** frontend, executed across phased milestones M0 through M8.
 
-### Key Architectural Tenets:
+#### Key Architectural Tenets (as decided):
 
 1. **Decouple Session State (`alp-session`):**
    - Extract all non-rendering session logic out of `alp-ui` into a new headless crate `alp-session`.
@@ -41,48 +67,54 @@ Migrate the desktop UI presentation layer from iced 0.14 to **Tauri 2** with a *
    - Command palette powered by `cmdk`.
 
 4. **Strict IPC Boundary:**
-   - TS $\to$ Rust: `invoke` commands for user actions (`DeleteRange`, `PasteClips`, transport, export, import).
-   - Rust $\to$ TS: typed Events for revision updates, job progress, model download notifications, and AI attach status.
-   - Rust $\to$ TS: batched `Channel` streaming for high-rate metering (~30 Hz) and dictation partials.
+   - TS → Rust: `invoke` commands for user actions (`DeleteRange`, `PasteClips`, transport, export, import).
+   - Rust → TS: typed Events for revision updates, job progress, model download notifications, and AI attach status.
+   - Rust → TS: batched `Channel` streaming for high-rate metering (~30 Hz) and dictation partials.
    - Playhead position interpolated in the frontend via `requestAnimationFrame` anchored on transport state changes rather than per-frame IPC.
    - Types generated deterministically using a Rust-to-TypeScript type generator (`tauri-specta` or `ts-rs`).
 
 5. **Superseding Prior ADRs (Rendering Layer Only):**
    - Once accepted upon completion of the M0 feasibility spike, this decision supersedes the UI-specific parts of **ADR 0003** (window blur and iced winit handle exposure) and **ADR 0012** (Phase 2 iced shell architecture and widget constraints) strictly for the rendering layer.
-   - All other glass invariants from ADR 0012 are preserved unchanged:
+   - All other glass invariants from ADR 0012 were preserved unchanged at the time of this decision:
      - The session/desktop matrix remains identical.
      - KWin/X11 blur through `_KDE_NET_WM_BLUR_BEHIND_REGION` via safe `x11rb`.
-     - Translucent tint fallback (alpha $\ge$ 0.70) on Wayland (GNOME, niri, KDE/Wayland).
+     - Translucent tint fallback (alpha ≥ 0.70) on Wayland (GNOME, niri, KDE/Wayland).
      - `ALP_FORCE_TINT=1` overrides compositor blur for testing and accessibility.
      - Wayland `ext_background_effect_v1` remains out of scope due to unsafe foreign display requirements.
      - Motion is decorative and never encodes audio state.
    - The glass module moves from `alp-ui::glass` to `alp-desktop::glass`.
    - CSS `backdrop-filter` is documented as an inner-panel effect only, since WebKitGTK blurs webview DOM content rather than desktop windows.
 
-## Considered Alternatives
+   *Amended 2026-12-06: every glass/tint bullet above was later dropped when the
+   Linear-style opaque surface was locked; see "What was actually built".*
 
-### 1. Stay on iced 0.14 (Status Quo)
+6. **Packaging (as decided):** Flatpak moves at Phase M8 to a runtime that ships WebKitGTK.
+
+   *Amended 2026-12-06: Flatpak was dropped entirely; shipping is nfpm-only.*
+
+### Considered Alternatives
+
+#### 1. Stay on iced 0.14 (Status Quo)
 - **Pros:** 100% pure Rust stack; lightweight static executable; zero webview dependencies.
 - **Cons:** High cost of authoring custom UI controls, lack of production-ready accessible component libraries, high maintenance for complex docking/tab systems and multi-track canvas editing; slow design iteration velocity compared to modern CSS/component frameworks.
 - **Outcome:** Rejected due to long-term ergonomic and design polish ceilings.
 
-### 2. Electron
+#### 2. Electron
 - **Pros:** Mature desktop web wrapper; access to full Chromium and Node.js ecosystems; extensive cross-platform tooling.
 - **Cons:** Large binary size (+150MB overhead), high idle memory footprint (typically 150–250MB RSS vs Tauri's 40–80MB), bundled Node runtime security attack surface, and slower IPC serialization compared to Tauri's direct Rust native bindings.
 - **Outcome:** Rejected. Tauri 2 delivers webview UI fidelity while retaining minimal memory footprint, fast startup, and native Rust IPC performance.
 
-## Consequences
+## Consequences (as shipped)
 
 ### Positive
 - Rapid UI feature velocity using modern React component libraries and Tailwind design tokens.
 - Complete separation between view presentation and audio/project session state.
 - Clean headless testing of `alp-session` independent of any graphical display server.
-- Significantly richer visual feedback (radar charts, interactive spectrogram heatmaps, drag-and-drop arranger, floating inspect drawers).
+- The locked Linear UI is deterministic, testable (`npm --prefix frontend run check:linear`) and free of charts and blur.
 
 ### Neutral / Trade-offs
-- **Linux Distro Dependencies:** WebKitGTK (`webkit2gtk-4.1` / `javascriptcoregtk-4.1`) becomes a required shared system library on target distributions.
-- **Packaging:** Flatpak runtime moves at Phase M8 to a runtime that ships WebKitGTK (GNOME runtime family). Runtime version: verify the currently supported GNOME runtime and that it provides `webkit2gtk-4.1` at M8 time (do not hardcode a specific GNOME runtime version ahead of time). An early de-risk spike in Phase M2 will build a throwaway Flatpak manifest with the Tauri skeleton to confirm audio (PipeWire/ALSA), file access, and model-directory access with exit criterion "manifest builds and plays a test tone". The current Freedesktop 24.08 runtime remains active for the iced application until M8.
-- **Compiler Invariants (`unsafe_code = "deny"`):** Keep the workspace-wide deny invariant intact. In Phase M2, verify whether Tauri 2's generated code actually trips `#![deny(unsafe_code)]`. If it does not trip, no exception exists. If it does trip, any exception is strictly scoped to `alp-desktop` only and applied at the narrowest possible level (the specific macro-generated item, never crate-wide). Hand-written code in `alp-desktop` must contain zero `unsafe` (glass and window code use safe APIs only: `x11rb` and `raw-window-handle`). Every required exception must be cataloged in ADR 0013 with the reason, exact item, and Tauri version, and re-audited on each Tauri upgrade. A planned guard (`check-deps.sh` or a dedicated check script) will enforce that `unsafe` never appears in hand-written `alp-desktop` source.
-  - *M2 Verification Finding (2026-11-23):* Tauri 2 (v2.12.7) macros compile cleanly under `#![deny(unsafe_code)]`. No exception was required or created. Hand-written code in `alp-desktop` contains 0 lines of `unsafe`. `check-deps.sh` enforces zero `unsafe` across all `alp-desktop` source files.
-  - *M2 Early Flatpak De-Risk Finding (2026-11-23):* Throwaway Flatpak manifest (`packaging/flatpak/throwaway-tauri-derisk.yaml`) verified against GNOME Platform 48 with WebKitGTK 4.1, audio socket permissions, model directory access, and 48kHz test tone playback. All de-risk exit criteria met.
-- **Dual Maintenance:** The existing iced application remains the stable shipping product throughout phases M0–M7. `alp-ui` and `alp-ui-kit` are removed only at Phase M8 after achieving full functional parity.
+- **Linux Distro Dependencies:** WebKitGTK (`webkit2gtk-4.1` / `javascriptcoregtk-4.1`) is a required shared system library on target distributions (pinned `ort` keeps the release compatible with Ubuntu 22.04 `glibc`).
+- **Packaging:** Flatpak was dropped after the M2 de-risk spike; distribution is nfpm-only (`.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS`) built by `.github/workflows/release.yml` and verified locally by `scripts/phase19-release-check.sh`.
+- **Glass dropped:** the desktop shell ships an opaque window with no blur, tint fallback or translucency. The glass invariants of ADR 0003 / ADR 0012 no longer apply to the shipping product; `alp-desktop::display` keeps only safe window/display *inspection* for diagnostics.
+- **Compiler Invariants (`unsafe_code = "deny"`):** the workspace-wide deny invariant is intact. *M2 Verification Finding (2026-11-23):* Tauri 2 (v2.12.7) macros compile cleanly under `#![deny(unsafe_code)]`; no exception exists. `check-deps.sh` enforces zero `unsafe` across all `alp-desktop` source files.
+- **Dual Maintenance (completed):** `alp-ui` / `alp-ui-kit` were removed in Phase M8 once full functional parity was reached.

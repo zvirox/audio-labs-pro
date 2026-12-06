@@ -2,17 +2,22 @@
 
 ## Purpose
 
-Encapsulates all timeline, clip, track and marker editing operations as undoable
-commands routed through the command stack.
+Track, selection, clipboard, history and `timeline_dto` operations for
+`EditSession`, executed as undoable commands through the command stack. Clip
+editing, markers/loop and id-addressed clip tools live in sibling modules.
 
 ## Public API
 
 Extends `EditSession` with:
 - Track controls: `track_count`, `tracks`, `master_gain`, `set_master_gain`, `set_track_gain`, `set_track_pan`, `toggle_track_mute`, `toggle_track_solo`, `toggle_track_arm`.
-- Clip moves and crossfades: `move_selected_clip_to_next_track`, `move_selected_clip_to_prev_track`, `crossfade_selected`.
-- Selection and editing: `select_clip`, `set_selection`, `copy`, `cut`, `paste`, `delete`, `silence`, `dip_selection`, `reset_envelope`, `trim`, `split`, `duplicate`, `normalize`, `toggle_reverse`, `toggle_invert`, `set_gain`, `set_fades`.
-- Markers and loop range: `set_loop_range`, `clear_loop_range`, `loop_range`, `markers`, `add_marker`, `remove_marker`.
+- Track controls: `add_track`.
+- Selection and editing: `select_clip`, `set_selection`, `copy`, `cut`, `paste`, `delete`, `delete_range`, `silence`.
+- Timeline DTO: `timeline_dto`.
 - History controls: `undo`, `redo`.
+
+Split 2026-12-06 to clear the file-length guard; the clip edit methods moved to
+[`session/clips`](clips.md), markers/loop to [`session/markers`](markers.md)
+and the id-addressed clip tools to [`session/clip_tools`](clip_tools.md).
 
 ## Data flow
 

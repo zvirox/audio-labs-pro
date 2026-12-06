@@ -52,7 +52,7 @@ export function TimelineWaveformPanel({
     <div className="flex flex-col gap-3 text-[var(--text)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="rounded border border-[var(--border)] bg-[var(--bg-surface-2)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums">
+          <span className="rounded border border-[var(--border)] bg-[var(--bg-surface-2)] px-2 py-0.5 font-mono text-[12px] font-medium tabular-nums">
             {formatTimecode(currentTime)} / {formatTimecode(duration)}
           </span>
           <Button

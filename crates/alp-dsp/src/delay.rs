@@ -3,6 +3,12 @@
 //! All three processors use integer delay lines, allocate only in `prepare`,
 //! and touch no locks, files, or logs inside `process`. They are suitable for
 //! both the real-time insert rack and offline renders.
+//!
+//! Delay and Echo slew-limit their tap time to one buffer step per frame
+//! (`MAX_SLEW_SAMPLES_PER_FRAME`), so dragging `delay_ms` never moves the read
+//! index by more than one sample between frames — a varispeed ramp instead of
+//! a click. `prepare` and `reset` start the smoothed tap at the configured
+//! length, so static configurations behave exactly as before.
 
 use alp_core::CoreError;
 
@@ -14,6 +20,13 @@ const MAX_DELAY_MS: f32 = 2_000.0;
 const MAX_ECHO_DELAY_MS: f32 = MAX_DELAY_MS / 3.0;
 /// Feedback above this would grow without bound.
 const MAX_FEEDBACK: f32 = 0.95;
+/// Maximum change of the smoothed tap length per processed frame, in samples.
+///
+/// Clicking when a user drags `delay_ms` comes from the read index jumping
+/// between frames. Slew-limiting the smoothed tap time to one buffer step per
+/// frame turns every change into a short varispeed ramp: adjacent frames read
+/// adjacent buffer positions, so no sample-to-sample jump is introduced.
+const MAX_SLEW_SAMPLES_PER_FRAME: f32 = 1.0;
 
 /// Per-channel circular buffer shared by the time-based effects.
 struct DelayLine {
@@ -83,6 +96,9 @@ pub struct Delay {
     sample_rate: u32,
     channels: u16,
     line: DelayLine,
+    /// Smoothed tap length in samples, advanced in `process` (see
+    /// `MAX_SLEW_SAMPLES_PER_FRAME`).
+    smoothed_delay_samples: f32,
 }
 
 impl Delay {
@@ -110,6 +126,7 @@ impl Delay {
             sample_rate: 0,
             channels: 0,
             line: DelayLine::new(),
+            smoothed_delay_samples: 0.0,
         })
     }
 
@@ -140,10 +157,18 @@ impl Delay {
         }
     }
 
-    fn delay_samples(&self) -> usize {
-        ((self.delay_ms / 1000.0) * self.sample_rate as f32)
-            .round()
-            .max(0.0) as usize
+    fn target_delay_samples(&self) -> f32 {
+        ((self.delay_ms / 1000.0) * self.sample_rate as f32).max(0.0)
+    }
+
+    /// Advance the smoothed tap length toward the target, one buffer step per
+    /// frame at most, and return the integer read offset.
+    fn advance_smoothed_delay(&mut self) -> usize {
+        let target = self.target_delay_samples();
+        let step = (target - self.smoothed_delay_samples)
+            .clamp(-MAX_SLEW_SAMPLES_PER_FRAME, MAX_SLEW_SAMPLES_PER_FRAME);
+        self.smoothed_delay_samples = (self.smoothed_delay_samples + step).max(0.0);
+        self.smoothed_delay_samples.round().max(0.0) as usize
     }
 }
 
@@ -157,6 +182,9 @@ impl Effect for Delay {
         self.channels = channels.max(1);
         let max_samples = ((sample_rate as f32) * (MAX_DELAY_MS / 1000.0)).ceil() as usize + 1;
         self.line.prepare(usize::from(self.channels), max_samples);
+        // A fresh stream starts at the configured tap time; smoothing only
+        // absorbs changes made while processing.
+        self.smoothed_delay_samples = self.target_delay_samples();
     }
 
     fn process(&mut self, buffer: &mut [f32]) {
@@ -164,7 +192,7 @@ impl Effect for Delay {
         if channels == 0 || self.sample_rate == 0 {
             return;
         }
-        let delay = self.delay_samples();
+        let delay = self.advance_smoothed_delay();
         if delay == 0 {
             return;
         }
@@ -184,10 +212,14 @@ impl Effect for Delay {
 
     fn reset(&mut self) {
         self.line.clear();
+        self.smoothed_delay_samples = self.target_delay_samples();
     }
 }
 
 /// Multi-tap echo: three repeats at 1x, 2x, and 3x the base time.
+///
+/// The base tap time is slew-smoothed like `Delay` (one buffer step per frame),
+/// so dragging the echo time never clicks; see `MAX_SLEW_SAMPLES_PER_FRAME`.
 pub struct Echo {
     delay_ms: f32,
     feedback: f32,
@@ -195,6 +227,7 @@ pub struct Echo {
     sample_rate: u32,
     channels: u16,
     line: DelayLine,
+    smoothed_base_samples: f32,
 }
 
 impl Echo {
@@ -218,6 +251,7 @@ impl Echo {
             sample_rate: 0,
             channels: 0,
             line: DelayLine::new(),
+            smoothed_base_samples: 0.0,
         })
     }
 
@@ -242,10 +276,18 @@ impl Echo {
         }
     }
 
-    fn base_samples(&self) -> usize {
-        ((self.delay_ms / 1000.0) * self.sample_rate as f32)
-            .round()
-            .max(0.0) as usize
+    fn target_base_samples(&self) -> f32 {
+        ((self.delay_ms / 1000.0) * self.sample_rate as f32).max(0.0)
+    }
+
+    /// Advance the smoothed base tap length toward the target, one buffer step
+    /// per frame at most, and return the integer read offset.
+    fn advance_smoothed_base(&mut self) -> usize {
+        let target = self.target_base_samples();
+        let step = (target - self.smoothed_base_samples)
+            .clamp(-MAX_SLEW_SAMPLES_PER_FRAME, MAX_SLEW_SAMPLES_PER_FRAME);
+        self.smoothed_base_samples = (self.smoothed_base_samples + step).max(0.0);
+        self.smoothed_base_samples.round().max(0.0) as usize
     }
 }
 
@@ -259,6 +301,7 @@ impl Effect for Echo {
         self.channels = channels.max(1);
         let max_samples = ((sample_rate as f32) * (MAX_DELAY_MS / 1000.0)).ceil() as usize + 1;
         self.line.prepare(usize::from(self.channels), max_samples);
+        self.smoothed_base_samples = self.target_base_samples();
     }
 
     fn process(&mut self, buffer: &mut [f32]) {
@@ -266,7 +309,7 @@ impl Effect for Echo {
         if channels == 0 || self.sample_rate == 0 {
             return;
         }
-        let base = self.base_samples();
+        let base = self.advance_smoothed_base();
         if base == 0 {
             return;
         }
@@ -291,6 +334,7 @@ impl Effect for Echo {
 
     fn reset(&mut self) {
         self.line.clear();
+        self.smoothed_base_samples = self.target_base_samples();
     }
 }
 
@@ -597,5 +641,66 @@ mod tests {
         assert_eq!(Delay::new(10.0, 0.0, 0.5).expect("delay").name(), "delay");
         assert_eq!(Echo::new(10.0, 0.0, 0.5).expect("echo").name(), "echo");
         assert_eq!(Reverb::new(0.5, 0.5, 0.5).expect("reverb").name(), "reverb");
+    }
+
+    /// Samples of slow ramp before the step (enough to fill any tap length).
+    const RAMP_HEAD: usize = 4 * 480;
+    /// Samples after the step that the test inspects for jumps.
+    const RAMP_TAIL: usize = 4 * 480;
+
+    /// The ramp slope itself, in value per sample (1 unit per 480 samples).
+    const RAMP_SLOPE: f32 = 1.0 / 480.0;
+
+    /// Render a pure-wet effect over a slow ramp, step its tap time at sample
+    /// `RAMP_HEAD`, and return the worst sample-to-sample jump afterwards.
+    ///
+    /// A read-index jump of `k` samples moves the output by `k * RAMP_SLOPE`;
+    /// slew limiting caps `k` at 1 per frame, so the thresholds are small
+    /// multiples of the natural ramp slope.
+    fn worst_jump_after_step<E, F>(mut effect: E, mut step_to: F) -> f32
+    where
+        E: Effect,
+        F: FnMut(&mut E),
+    {
+        effect.prepare(48_000, 1);
+        let total = RAMP_HEAD + RAMP_TAIL;
+        let mut output = Vec::with_capacity(total);
+        for index in 0..total {
+            if index == RAMP_HEAD {
+                step_to(&mut effect);
+            }
+            let mut frame = [index as f32 / 480.0];
+            effect.process(&mut frame);
+            output.push(frame[0]);
+        }
+        output
+            .windows(2)
+            .skip(RAMP_HEAD)
+            .map(|w| (w[0] - w[1]).abs())
+            .fold(0.0_f32, f32::max)
+    }
+
+    #[test]
+    fn delay_time_step_is_slew_limited_and_click_free() {
+        let jump = worst_jump_after_step(Delay::new(100.0, 0.0, 1.0).expect("delay"), |delay| {
+            delay.set_delay_ms(800.0)
+        });
+        assert!(
+            jump <= 4.0 * RAMP_SLOPE,
+            "delay-time step jumped {jump}, above the 4*slope click threshold"
+        );
+    }
+
+    #[test]
+    fn echo_time_step_is_slew_limited_and_click_free() {
+        // Echo reads three taps at 1x/2x/3x the base, so the bound is three
+        // ramp steps: 6 * RAMP_SLOPE.
+        let jump = worst_jump_after_step(Echo::new(100.0, 0.0, 1.0).expect("echo"), |echo| {
+            echo.set_delay_ms(600.0)
+        });
+        assert!(
+            jump <= 6.0 * RAMP_SLOPE,
+            "echo-time step jumped {jump}, above the 6*slope click threshold"
+        );
     }
 }

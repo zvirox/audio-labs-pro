@@ -187,13 +187,13 @@ export function DockedPlayer({
             className="w-28"
           />
           {isClipping && (
-            <span className="rounded border border-red bg-chip-red px-1.5 py-0.5 text-[10px] font-semibold text-red-text">
+            <span className="rounded border border-red bg-chip-red px-1.5 py-0.5 text-[12px] font-semibold text-red-text">
               CLIP
             </span>
           )}
         </div>
 
-        <span className="rounded border border-border bg-surface-2 px-2 py-1 text-[11px] font-medium text-muted tabular-nums">
+        <span className="rounded border border-border bg-surface-2 px-2 py-1 text-[12px] font-medium text-muted tabular-nums">
           {(sampleRate / 1000).toFixed(1)} kHz
         </span>
 

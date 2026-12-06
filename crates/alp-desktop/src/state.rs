@@ -1,13 +1,13 @@
 //! Desktop application state container.
 //!
 //! Owns the live [`EditSession`], the persisted [`PersistedWorkspace`], and
-//! the [`GlassReport`]. Access is synchronized via standard [`std::sync::Mutex`].
+//! the [`DisplayReport`]. Access is synchronized via standard [`std::sync::Mutex`].
 
 use std::sync::{Arc, Mutex};
 
 use alp_session::{AiControlManager, EditSession, PersistedWorkspace, Size, TransportController};
 
-use crate::glass::GlassReport;
+use crate::display::DisplayReport;
 use crate::plugin_window::PluginWindowRegistry;
 
 /// Shared application state passed to Tauri command handlers.
@@ -15,7 +15,7 @@ use crate::plugin_window::PluginWindowRegistry;
 pub struct AppState {
     pub session: Arc<Mutex<EditSession>>,
     pub workspace: Arc<Mutex<PersistedWorkspace>>,
-    pub glass: Arc<Mutex<GlassReport>>,
+    pub display: Arc<Mutex<DisplayReport>>,
     pub transport: Arc<Mutex<TransportController>>,
     pub ai: Arc<Mutex<AiControlManager>>,
     pub plugin_windows: Arc<Mutex<PluginWindowRegistry>>,
@@ -33,7 +33,7 @@ impl AppState {
         Self {
             session: Arc::new(Mutex::new(session)),
             workspace: Arc::new(Mutex::new(workspace)),
-            glass: Arc::new(Mutex::new(GlassReport::pending())),
+            display: Arc::new(Mutex::new(DisplayReport::pending())),
             transport: Arc::new(Mutex::new(TransportController::new(duration, sample_rate))),
             ai: Arc::new(Mutex::new(AiControlManager::default())),
             plugin_windows: Arc::new(Mutex::new(PluginWindowRegistry::new())),

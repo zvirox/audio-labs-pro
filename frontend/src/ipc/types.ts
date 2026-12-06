@@ -70,12 +70,10 @@ export interface WorkspaceState {
   first_run_completed: boolean;
 }
 
-export interface GlassReport {
+export interface DisplayReport {
   session: string;
   desktop: string;
   handle: string;
-  mode: 'compositor_blur' | 'tint_fallback';
-  blur_available: boolean;
   detail: string;
 }
 
@@ -257,6 +255,18 @@ export interface TimeStretchRequestDto {
 export interface TimeStretchReport {
   path: string;
   ratio: number;
+  duration_secs: number;
+}
+
+export interface PitchShiftRequestDto {
+  input_path: string;
+  output_path: string;
+  semitones: number;
+}
+
+export interface PitchShiftReport {
+  path: string;
+  semitones: number;
   duration_secs: number;
 }
 

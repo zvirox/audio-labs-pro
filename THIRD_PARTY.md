@@ -74,7 +74,7 @@ editing, **P4-P8** used by multitrack, DSP, TTS, dictation, and voice profiles,
 
 | Package | Version | License | Status | Purpose |
 |---|---|---|---|---|
-| @tauri-apps/api | ^2.12.5 | MIT OR Apache-2.0 | M2 | Tauri frontend IPC client bindings and channel listener |
+| @tauri-apps/api | ^2.12.5 (2.12.5) | Apache-2.0 OR MIT | M2 | Tauri frontend IPC client bindings and channel listener |
 | react | ^19.3.1 | MIT | M2 | Studio component tree and reactive state model |
 | react-dom | ^19.3.1 | MIT | M2 | Web DOM rendering |
 | cmdk | ^1.1.1 | MIT | M3 | Accessible, unstyled command palette primitive (`Ctrl+K`) |
@@ -85,6 +85,17 @@ editing, **P4-P8** used by multitrack, DSP, TTS, dictation, and voice profiles,
 | vite | ^8.3.8 | MIT | M2 | Fast ESM frontend bundler and development server |
 | @vitejs/plugin-react | ^6.3.0 | MIT | M2 | Babel/Fast Refresh React plugin for Vite |
 | esbuild | ^0.28.2 | MIT | M2 | Fast TypeScript test runner bundler |
+| zustand | ^5.0.3 (5.1.0) | MIT | M2 | View state store named in ADR 0030; no imports in `frontend/src` yet (kept, not wired) |
+| @types/node | ^26.6.6 | MIT | M2 | Type definitions for the Node toolchain used by build scripts |
+| @types/react | ^19.3.0 | MIT | M2 | Type definitions for React 19 |
+| @types/react-dom | ^19.3.0 | MIT | M2 | Type definitions for React DOM 19 |
+
+Removed 2026-12-06 after the beta.7 review: `@ui-sdk/core` and
+`@ui-sdk/react` (Apache-2.0, `0.1.0-beta.16`, agent UI SDK — never imported by
+`frontend/src`), and `framer-motion` / `motion` (MIT, `12.43.0` — neither is
+imported anywhere in `frontend/src`; one library was planned, neither was ever
+wired in). Versions and licences above are read from `frontend/package-lock.json`
+and `frontend/node_modules`, not from memory.
 
 Rejected: `mp3lame-encoder`/LAME (LGPL-3.0), espeak-ng (GPL-3.0),
 `espeak-rs` bindings (would link GPL code), Qwen3-TTS-Rust example (no license),

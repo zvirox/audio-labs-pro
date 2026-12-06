@@ -4,17 +4,27 @@ This document defines mandatory invariants for contributors and coding agents wo
 
 ---
 
-## 1. Locked Linear Design System (Final — Magenta Primary)
+## 1. Linear Design System (Palette Locked — Layout Governed by `DESIGN.md` Section 4)
 
-The **Linear-Style Solid Matte UI** is **FINAL and LOCKED**. Do not alter layout, spacing, rounding, or re-introduce glass/blur/charts.
+The owner authorized a UI clean-up pass on 2026-12-06. The contract below is
+split in two: the **palette and surface rules stay LOCKED**, while **layout,
+spacing, the type scale, copy rules and navigation are now governed by the new
+`DESIGN.md` Section 4 (Layout, Typography & Copy Spec)** and may change.
 
+**STILL LOCKED (do not change):**
 - **Surfaces:** Flat, solid, opaque surfaces with `1px` hairline borders (`--bg-app`, `--bg-sidebar`, `--bg-surface`, `--bg-surface-2`, `--bg-active`, `--bg-hover`, `--bg-track`, `--border`, `--border-strong`). Card elevation uses `--shadow-card` (`.shadow-card`) only.
 - **Primary Accent (Magenta) & Status Roles:** Magenta primary (`--primary` `#C026D3` dark / `#A21CAF` light, `--primary-text` `#E879F9` dark / `#A21CAF` light, `--primary-fg` `#FFFFFF`, `--primary-tint` `#331D36` dark / `#F8EFF9` light) lives strictly in `frontend/src/styles/app-accent.css`. Green and teal are banned everywhere; positive/healthy/online/done/up states and clip waveforms use `--sky`, `--sky-text`, and `--chip-sky`; warnings/Mute use `--amber`; errors/Playhead/Record-Arm use `--red`, `--red-text`, and `--chip-red`.
 - **No Charts:** Audio Labs Pro does not include dashboard charts or `echarts` (`echarts-linear-theme.ts` and `echarts` must remain absent). Keep waveforms, level meters, spectrograms, and the timeline ruler/playhead rendered via native Canvas 2D / DOM tokens.
 - **Strictly Forbidden:** `backdrop-filter`, `blur()`, `backdrop-blur-*`, translucent surface fills (`bg-white/*`, `bg-black/*`), arbitrary `rgba(...)`/`hsla(...)` (permitted *only* in `--scrim`, `--chart-fade-up`, `--chart-fade-down`, and `--shadow-card` inside `frontend/src/styles/linear-theme.css`), glow effects, inset highlights, arbitrary `box-shadow` outside `var(--shadow-card)`, surface gradients, raw hex/rgb/hsl or Tailwind palette classes outside `frontend/src/styles/linear-theme.css` and `frontend/src/styles/app-accent.css`, retired palette hexes, green hues (75°–170°), foreign app primaries, and pill-shaped cards/chips.
 - **Window & Title Bar:** Wide 16:10 window (`1280×800` default, `1024×640` minimum, `decorations: false`, `transparent: false`, `shadow: true`). Identical `40px` `TitleBar` reading version from `crates/alp-desktop/tauri.conf.json`, with right-side theme toggle (`ui-theme` in `localStorage`), minimize, maximize/restore, and `#E5484D` (`--close-hover`) hover close.
 - **Typography:** Self-hosted `InterVariable.ttf` only for UI text (`tabular-nums` for stats/tables). Keep `html { font-size: 16px; }`.
-- **Required Gate:** Run `npm --prefix frontend run check:linear && npm --prefix frontend run build` before any UI change is considered complete.
+- **Required Gate:** Run `npm --prefix frontend run check:linear && npm --prefix frontend run build` before any UI change is considered complete. The gate now also fails any font size below `12px`.
+
+**NOW GOVERNED BY `DESIGN.md` SECTION 4 (may change):**
+- Page layout (single shell, content max-width `1120px`, page padding `24px`, card padding `16px`, `16px` gaps), the type scale, copy rules (titles, tabs, buttons, card descriptions), the header stack (tabs → title → content), navigation structure (sidebar entries and routes), and which content lives on which page.
+- Icon tiles may use the new `--tile-*` tint tokens defined in the two token files; no other colour may be introduced.
+
+Nothing in the forbidden-pattern list above may be relaxed by the new spec.
 
 ---
 

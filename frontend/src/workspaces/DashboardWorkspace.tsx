@@ -1,215 +1,180 @@
-import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
+  AudioWaveform,
   ArrowRight,
-  Command as CommandIcon,
-  Cpu,
-  Gauge,
-  HelpCircle,
-  Layers,
-  ShieldCheck,
+  BookOpen,
+  Film,
+  Mic,
   Sliders,
+  Sparkles,
+  Speech,
+  Wand2,
 } from 'lucide-react';
-import { WORKSPACE_LIST } from '../layout/PrimaryRail';
-import { getAiStatus, getModelCatalogue, getProjectSummary } from '../ipc/client';
-import type { AiControlStatus, ProjectSummary } from '../ipc/types';
-import {
-  StatCard,
-  LinearCard,
-  LinearButton,
-  DataTable,
-} from '../components/linear';
+
+import type { ComponentType } from 'react';
 
 interface DashboardWorkspaceProps {
   theme: 'dark' | 'light';
-  onOpenWorkspace: (id: string) => void;
-  onOpenPalette: () => void;
-  onOpenShortcuts: () => void;
+  onOpenFeature: (id: string, subtab?: string) => void;
 }
 
-const ENGINE_PIPELINES = [
-  { name: 'Real-Time Mixer Graph', detail: '48.0 kHz / 32-bit float lock-free bus' },
-  { name: 'Neural Inference Subprocess', detail: 'Kokoro, Moonshine, Qwen3-TTS & HTDemucs daemon' },
-  { name: 'MCP Tool Registry & Socket', detail: 'Authenticated tools behind Observe/Edit/Export tiers' },
-  { name: 'Plugin Host', detail: 'System CLAP / LV2 / VST3 discovery and hosting' },
+interface FeatureCard {
+  id: number;
+  title: string;
+  description: string;
+  workspace: string;
+  subtab: string;
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  /** Flat tint token from DESIGN.md §4.4 (never green). */
+  tile: string;
+  /** Series text token used for the icon colour. */
+  tint: string;
+}
+
+/** Nine launchers, each pointing at a subtab that exists in App.tsx. */
+const FEATURES: FeatureCard[] = [
+  {
+    id: 1,
+    title: 'Clone Voice',
+    description: 'Clone a voice from a short sample',
+    workspace: 'voice',
+    subtab: 'cloning',
+    icon: Mic,
+    tile: 'var(--tile-primary)',
+    tint: 'var(--primary-text)',
+  },
+  {
+    id: 2,
+    title: 'Speech',
+    description: 'Turn text into natural speech',
+    workspace: 'voice',
+    subtab: 'tts',
+    icon: Speech,
+    tile: 'var(--tile-sky)',
+    tint: 'var(--sky-text)',
+  },
+  {
+    id: 3,
+    title: 'Multitrack',
+    description: 'Arrange and mix many tracks',
+    workspace: 'multitrack',
+    subtab: 'arranger',
+    icon: AudioWaveform,
+    tile: 'var(--tile-amber)',
+    tint: 'var(--amber)',
+  },
+  {
+    id: 4,
+    title: 'Audiobook',
+    description: 'Master long-form audiobooks',
+    workspace: 'audiobook',
+    subtab: 'script',
+    icon: BookOpen,
+    tile: 'var(--tile-purple)',
+    tint: 'var(--purple)',
+  },
+  {
+    id: 5,
+    title: 'Dubbing',
+    description: 'Sync and dub video audio',
+    workspace: 'dubbing',
+    subtab: 'video_sync',
+    icon: Film,
+    tile: 'var(--tile-pink)',
+    tint: 'var(--pink)',
+  },
+  {
+    id: 6,
+    title: 'Transcribe',
+    description: 'Turn recordings into text',
+    workspace: 'tools',
+    subtab: 'captures',
+    icon: Speech,
+    tile: 'var(--tile-sky)',
+    tint: 'var(--sky-text)',
+  },
+  {
+    id: 7,
+    title: 'Effects',
+    description: 'EQ, dynamics and plugin chains',
+    workspace: 'effects',
+    subtab: 'eq',
+    icon: Sliders,
+    tile: 'var(--tile-primary)',
+    tint: 'var(--primary-text)',
+  },
+  {
+    id: 8,
+    title: 'Repair',
+    description: 'Remove noise and clicks',
+    workspace: 'tools',
+    subtab: 'denoise',
+    icon: Wand2,
+    tile: 'var(--tile-amber)',
+    tint: 'var(--amber)',
+  },
+  {
+    id: 9,
+    title: 'Models',
+    description: 'Manage local model weights',
+    workspace: 'voice',
+    subtab: 'models',
+    icon: Sparkles,
+    tile: 'var(--tile-purple)',
+    tint: 'var(--purple)',
+  },
 ];
 
 export function DashboardWorkspace({
-  onOpenWorkspace,
-  onOpenPalette,
-  onOpenShortcuts,
+  onOpenFeature,
 }: DashboardWorkspaceProps) {
-  const [summary, setSummary] = useState<ProjectSummary | null>(null);
-  const [aiStatus, setAiStatus] = useState<AiControlStatus | null>(null);
-  const [modelCount, setModelCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    getProjectSummary().then(setSummary).catch(() => {});
-    getAiStatus().then(setAiStatus).catch(() => {});
-    getModelCatalogue()
-      .then((models) => setModelCount(models.length))
-      .catch(() => setModelCount(null));
-  }, []);
-
-  const studioRows = useMemo(
-    () =>
-      WORKSPACE_LIST.map((ws) => ({
-        id: ws.id,
-        name: ws.name,
-        desc: ws.desc,
-        shortcut: ws.shortcut,
-      })),
-    [],
-  );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-      {/* Header Row */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-fg">
-            Studio Overview
-          </h1>
-          <p className="mt-1 text-[13px] text-muted">
-            Local neural synthesis, non-linear multitrack editing, and real-time DSP workstation.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <LinearButton
-            variant="secondary"
-            size="sm"
-            onClick={onOpenPalette}
-            className="gap-2"
-          >
-            <CommandIcon className="h-3.5 w-3.5" />
-            <span>Command Palette</span>
-            <kbd className="rounded border border-border bg-surface px-1 font-mono text-[10px] text-muted">
-              Ctrl+K
-            </kbd>
-          </LinearButton>
-          <LinearButton variant="ghost" size="sm" onClick={onOpenShortcuts}>
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span>Shortcuts</span>
-          </LinearButton>
-        </div>
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 p-6">
+      <header>
+        <h1 className="text-[20px] font-semibold leading-7 text-fg">Studio</h1>
+        <p className="mt-1 text-[13px] text-muted">
+          Everything runs locally on this machine.
+        </p>
       </header>
 
-      {/* Primary KPI Stat Row (no charts/sparklines) */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Active Session"
-          value={summary ? `${summary.track_count} Tracks` : `${WORKSPACE_LIST.length} Studios`}
-          subtitle={summary ? `${summary.clip_count} clips · revision ${summary.revision}` : 'No project open'}
-          delta={{ value: 'Linear UI', trend: 'neutral' }}
-          icon={<Layers className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Engine Target"
-          value={summary ? `${(summary.sample_rate / 1000).toFixed(1)} kHz` : '48.0 kHz'}
-          subtitle="32-bit float internal bus"
-          delta={{ value: summary ? `${summary.duration_secs.toFixed(1)}s` : '-', trend: 'neutral' }}
-          icon={<Gauge className="h-4 w-4" />}
-        />
-        <StatCard
-          label="MCP Capabilities"
-          value={87}
-          subtitle={aiStatus?.enabled ? `Host active (${aiStatus.tier})` : 'Authenticated local tools'}
-          delta={{ value: '3 Tiers', trend: 'neutral' }}
-          icon={<ShieldCheck className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Models"
-          value={modelCount !== null ? modelCount : '-'}
-          subtitle={modelCount !== null ? "Catalogue entries" : "Catalogue unavailable"}
-          delta={{ value: aiStatus?.enabled ? 'attached' : 'offline', trend: 'neutral' }}
-          icon={<Cpu className="h-4 w-4" />}
-        />
-      </section>
+      <nav
+        aria-label="Feature launcher"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {FEATURES.map((feature) => (
+          <button
+            key={feature.id}
+            type="button"
+            onClick={() => onOpenFeature(feature.workspace, feature.subtab)}
+            title={`Open ${feature.title}`}
+            className="group flex items-start gap-3 rounded-lg border border-border bg-surface p-4 text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-text"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+              style={{ backgroundColor: feature.tile, color: feature.tint }}
+            >
+              <feature.icon className="h-4.5 w-4.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5">
+                <span className="text-[14px] font-semibold text-fg">{feature.title}</span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100"
+                />
+              </span>
+              <span className="mt-0.5 block truncate text-[12px] text-muted">
+                {feature.description}
+              </span>
+            </span>
+          </button>
+        ))}
+      </nav>
 
-      {/* Audio Engine & Pipeline Status (chart-free per ALP plan) */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <LinearCard level={1} className="flex flex-col gap-3 p-4 lg:col-span-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-primary-text" />
-              <div>
-                <h2 className="text-[14px] font-semibold text-fg">
-                  Audio Engine &amp; Subsystems
-                </h2>
-                <p className="text-[12px] text-muted">
-                  Real-time DSP graph, local inference, and MCP readiness
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {ENGINE_PIPELINES.map((item) => (
-              <div
-                key={item.name}
-                className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-surface-2 p-3"
-              >
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg">
-                  <Sliders className="h-3.5 w-3.5 text-primary-text" />
-                  {item.name}
-                </span>
-                <p className="text-[12px] text-muted">{item.detail}</p>
-              </div>
-            ))}
-          </div>
-        </LinearCard>
-
-      </section>
-
-      {/* Studio Workspaces Table */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-fg">Workspaces</h2>
-          <span className="text-[12px] text-muted">
-            Click any studio row to launch immediately
-          </span>
-        </div>
-
-        <DataTable
-          rows={studioRows}
-          rowKey={(r) => r.id}
-          onRowClick={(r) => onOpenWorkspace(r.id)}
-          columns={[
-            {
-              key: 'name',
-              header: 'Workspace',
-              render: (r) => (
-                <span className="font-semibold text-fg">{r.name}</span>
-              ),
-            },
-            {
-              key: 'desc',
-              header: 'Capabilities',
-              render: (r) => (
-                <span className="text-muted">{r.desc}</span>
-              ),
-            },
-            {
-              key: 'shortcut',
-              header: 'Shortcut',
-              render: (r) => (
-                <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted">
-                  {r.shortcut}
-                </kbd>
-              ),
-            },
-            {
-              key: 'action',
-              header: '',
-              align: 'right',
-              render: () => (
-                <ArrowRight className="ml-auto h-3.5 w-3.5 text-muted" />
-              ),
-            },
-          ]}
-        />
-      </section>
+      {/* Recent projects are shown only when the backend exposes real
+          project history; there is no such data source yet, so the row is
+          omitted rather than fabricated. */}
     </div>
   );
 }

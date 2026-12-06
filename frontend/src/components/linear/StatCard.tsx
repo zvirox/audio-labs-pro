@@ -47,7 +47,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         </span>
         {delta && (
           <span
-            className={`inline-flex shrink-0 whitespace-nowrap items-center rounded border border-border px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${deltaStyle}`}
+            className={`inline-flex shrink-0 whitespace-nowrap items-center rounded border border-border px-1.5 py-0.5 text-[12px] font-medium leading-none tabular-nums ${deltaStyle}`}
           >
             {delta.value}
           </span>

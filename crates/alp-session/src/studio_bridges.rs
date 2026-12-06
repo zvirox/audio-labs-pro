@@ -7,8 +7,9 @@
 use std::path::{Path, PathBuf};
 
 use alp_api::{
-    ApiSession, AuditLogger, PermissionTier, SpectralRepairReport, SpectralRepairRequestDto,
-    TimeStretchReport, TimeStretchRequestDto, TranscriptionReport, WorkspaceSandbox,
+    ApiSession, AuditLogger, PermissionTier, PitchShiftReport, PitchShiftRequestDto,
+    SpectralRepairReport, SpectralRepairRequestDto, TimeStretchReport, TimeStretchRequestDto,
+    TranscriptionReport, WorkspaceSandbox,
 };
 use alp_core::{Project, ProjectPaths};
 use alp_dsp::{measure_lufs, measure_true_peak_dbfs};
@@ -377,6 +378,17 @@ pub fn desktop_time_stretch_file(
     let mut session =
         temp_desktop_api_session(parent_roots(&[&request.input_path, &request.output_path]))?;
     session.dsp_time_stretch(request).map_err(|e| e.to_string())
+}
+
+/// Run offline resample+WSOLA pitch shift on an audio file, preserving duration.
+pub fn desktop_pitch_shift_file(
+    request: &PitchShiftRequestDto,
+) -> Result<PitchShiftReport, String> {
+    let mut session =
+        temp_desktop_api_session(parent_roots(&[&request.input_path, &request.output_path]))?;
+    session
+        .dsp_pitch_shift(request)
+        .map_err(|error| error.to_string())
 }
 
 /// Measure integrated LUFS, sample peak, and true peak of a local audio file.

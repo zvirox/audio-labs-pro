@@ -30,11 +30,8 @@ import type {
 import { FrequencyResponseCanvas } from '../components/FrequencyResponseCanvas';
 import {
   Wand2,
-  Sliders,
   RefreshCw,
   Power,
-  Activity,
-  Check,
   Plug,
   Gauge,
 } from 'lucide-react';
@@ -81,6 +78,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
   useEffect(() => {
     if (subtab === 'eq') setActiveStageId('parametric_eq');
     else if (subtab === 'dynamics') setActiveStageId('compressor');
+    else if (subtab === 'time') setActiveStageId('delay');
   }, [subtab]);
 
   const toggleStage = (id: string) => {
@@ -113,7 +111,6 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
   };
 
   const activeStage = stages.find((s) => s.id === activeStageId) || stages[0];
-  const enabledCount = stages.filter((s) => s.enabled).length;
 
   const bandsForStage = (stage: EffectStage | undefined): BiquadBandDto[] => {
     if (!stage) return [];
@@ -169,9 +166,43 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
     );
   };
 
+  /** Plain-word labels for effect parameters (no raw camelCase on screen). */
+  const paramLabel = (name: string): string => {
+    const known: Record<string, string> = {
+      lowGain: 'Low',
+      midGain: 'Mid',
+      highGain: 'High',
+      highFreq: 'High freq',
+      delay_ms: 'Delay time',
+      feedback: 'Feedback',
+      mix: 'Mix',
+      room_size: 'Room size',
+      damping: 'Damping',
+      frequency: 'Frequency',
+      gain: 'Gain',
+      threshold: 'Threshold',
+      ratio: 'Ratio',
+      reduction: 'Reduction',
+    };
+    if (known[name]) return known[name];
+    return name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
+  };
+
   const sliderFor = (name: string) => {
     if (name.toLowerCase().includes('freq')) {
       return { min: 20, max: 20_000, step: 10, unit: 'Hz' };
+    }
+    if (name === 'delay_ms') {
+      return { min: 0, max: 2_000, step: 10, unit: 'ms' };
+    }
+    if (name === 'feedback') {
+      return { min: 0, max: 0.95, step: 0.05, unit: '' };
+    }
+    if (name === 'mix') {
+      return { min: 0, max: 1, step: 0.05, unit: '' };
+    }
+    if (name === 'room_size' || name === 'damping') {
+      return { min: 0, max: 1, step: 0.05, unit: '' };
     }
     if (name.toLowerCase().includes('sensitivity') || name.toLowerCase().includes('ratio')) {
       return { min: 0, max: 12, step: 0.1, unit: '' };
@@ -190,10 +221,12 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
     ['de_esser', 'compressor', 'peak_limiter'].includes(s.id)
   );
 
+  const timeStages = stages.filter((s) => ['delay', 'echo', 'reverb'].includes(s.id));
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           {subtab === 'vst' ? (
             <Plug className="w-4 h-4 text-[var(--color-accent)]" />
           ) : subtab === 'dynamics' ? (
@@ -201,59 +234,35 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
           ) : (
             <Wand2 className="w-4 h-4 text-[var(--color-accent)]" />
           )}
-          {subtab === 'eq' && 'Parametric EQ & Filter Response'}
-          {subtab === 'dynamics' && 'Multiband Compressor, De-Esser & Limiter'}
-          {subtab === 'spatial' && '6-Stage Vocal Cleanup Chain & Batch Macros'}
-          {subtab === 'vst' && 'Hosted Linux Plugins (CLAP / LV2 / VST3)'}
+          {subtab === 'eq' && 'Parametric EQ'}
+          {subtab === 'time' && 'Time Effects'}
+          {subtab === 'dynamics' && 'Dynamics'}
+          {subtab === 'spatial' && 'Cleanup & Macros'}
+          {subtab === 'vst' && 'Plugins'}
         </h2>
-        <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-          {subtab === 'eq' && 'Shape tonal balance and inspect live BiquadChain magnitude and phase response.'}
-          {subtab === 'dynamics' && 'Control dynamic range, sibilance suppression, and broadcast true-peak ceilings.'}
-          {subtab === 'spatial' && 'Configure the 6-stage signal path and dispatch directory-wide DSP macro chains.'}
-          {subtab === 'vst' && 'Real system scan across Linux CLAP, LV2, and COM-hosted VST3 plugins.'}
+        <p className="text-[13px] text-secondary mt-1">
+          {subtab === 'eq' && 'Tonal balance and live response curve.'}
+          {subtab === 'dynamics' && 'Range, sibilance and peak ceiling.'}
+          {subtab === 'spatial' && 'Signal path and directory-wide macros.'}
+          {subtab === 'time' && 'Delay, echo and reverb sends.'}
+          {subtab === 'vst' && 'System CLAP, LV2 and VST3 scan.'}
         </p>
       </div>
 
       {/* Subtab 1: Parametric EQ */}
       {subtab === 'eq' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-4">
-            <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
-              <div>
-                <div className="text-[11px] text-muted font-medium">Active Cleanup Stages</div>
-                <div className="text-lg font-medium font-sans text-primary-text mt-0.5 tabular-nums">
-                  {enabledCount} / {stages.length} Active
-                </div>
-              </div>
-              <Activity className="w-6 h-6 text-primary-text" />
-            </div>
-            <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
-              <div>
-                <div className="text-[11px] text-muted font-medium">EQ Architecture</div>
-                <div className="text-lg font-medium font-sans text-fg mt-0.5 tabular-nums">f64 BiquadChain</div>
-              </div>
-              <Sliders className="w-6 h-6 text-muted" />
-            </div>
-            <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
-              <div>
-                <div className="text-[11px] text-muted font-medium">Sample Grid</div>
-                <div className="text-lg font-medium font-sans text-fg mt-0.5 tabular-nums">48.0 kHz</div>
-              </div>
-              <Check className="w-6 h-6 text-sky" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5">
               {activeStage && (
-                <Card title={`${activeStage.name} Parameters`} subtitle={`Stage Category: ${activeStage.category}`}>
+                <Card title={`${activeStage.name}`} subtitle="Live parameters">
                   <div className="space-y-4 text-xs">
                     {Object.entries(activeStage.params).map(([paramName, paramVal]) => {
                       const config = sliderFor(paramName);
                       return (
                         <Slider
                           key={paramName}
-                          label={paramName}
+                          label={paramLabel(paramName)}
                           min={config.min}
                           max={config.max}
                           step={config.step}
@@ -264,7 +273,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                       );
                     })}
                     <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-muted">
+                      <span className="text-[12px] font-mono text-muted">
                         {activeStage.enabled ? 'In Signal Path' : 'Bypassed'}
                       </span>
                       <Button variant="secondary" size="xs" onClick={() => toggleStage(activeStage.id)}>
@@ -277,10 +286,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
             </div>
 
             <div className="lg:col-span-7">
-              <Card
-                title="Frequency Response"
-                subtitle="Computed directly from alp-dsp BiquadChain coefficients"
-              >
+              <Card title="Frequency Response" subtitle="Magnitude and phase">
                 <FrequencyResponseCanvas response={response} />
               </Card>
             </div>
@@ -295,7 +301,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
             <Card
               key={stage.id}
               title={stage.name}
-              subtitle={`${stage.category} · ${stage.enabled ? 'ONLINE' : 'BYPASSED'}`}
+              subtitle={stage.enabled ? 'Online' : 'Bypassed'}
             >
               <div className="space-y-4 text-xs">
                 {Object.entries(stage.params).map(([paramName, paramVal]) => {
@@ -303,7 +309,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                   return (
                     <Slider
                       key={paramName}
-                      label={paramName}
+                      label={paramLabel(paramName)}
                       min={config.min}
                       max={config.max}
                       step={config.step}
@@ -314,7 +320,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                   );
                 })}
                 <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
-                  <span className="font-mono text-[10px] text-muted">
+                  <span className="font-mono text-[12px] text-muted">
                     True Peak Guard: -1.0 dBFS
                   </span>
                   <Button
@@ -335,7 +341,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
       {subtab === 'spatial' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6">
-            <Card title="Vocal Cleanup Signal Chain" subtitle="Toggle and inspect all 6 broadcast stages">
+            <Card title="Vocal Cleanup Signal Chain" subtitle="Six broadcast stages">
               <div className="space-y-2 text-xs">
                 {stages.map((stage, idx) => (
                   <div
@@ -346,7 +352,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                       <span className="font-mono text-muted w-4">{idx + 1}</span>
                       <div>
                         <div className="font-medium text-fg">{stage.name}</div>
-                        <div className="text-[10px] font-mono text-muted">{stage.category}</div>
+                        <div className="text-[12px] font-mono text-muted">{stage.category}</div>
                       </div>
                     </div>
                     <button
@@ -367,7 +373,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
           </div>
 
           <div className="lg:col-span-6">
-            <Card title="Batch DSP Macros" subtitle="Directory queue runner with cancellable jobs">
+            <Card title="Batch DSP Macros" subtitle="Directory queue runner">
               <div className="space-y-3 text-xs">
                 <PathField label="Input directory" value={macroInput} onChange={setMacroInput} kind="directory" />
                 <PathField label="Output directory" value={macroOutput} onChange={setMacroOutput} kind="directory" />
@@ -380,11 +386,11 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                 <Button variant="primary" size="xs" onClick={handleMacro} disabled={macroBusy}>
                   {macroBusy ? 'Running...' : 'Run Macro Batch'}
                 </Button>
-                {macroNotice && <div className="text-[11px] text-amber">{macroNotice}</div>}
+                {macroNotice && <div className="text-[12px] text-amber">{macroNotice}</div>}
                 {macroReport && (
-                  <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[10px] text-[var(--color-fg-muted)] space-y-1">
+                  <div className="pt-2 border-t border-[var(--color-border)] font-mono text-[12px] text-[var(--color-fg-muted)] space-y-1">
                     <div>
-                      Processed {macroReport.report.succeeded}/{macroReport.report.processed} files (job {macroReport.job_id})
+                      Processed {macroReport.report.succeeded}/{macroReport.report.processed} files
                     </div>
                   </div>
                 )}
@@ -394,11 +400,51 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
         </div>
       )}
 
+      {/* Subtab: Time-based effects (Delay, Multi-Tap Echo, Reverb) */}
+      {subtab === 'time' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {timeStages.map((stage) => (
+            <Card
+              key={stage.id}
+              title={stage.name}
+              subtitle={stage.enabled ? 'Online' : 'Bypassed'}
+            >
+              <div className="space-y-4 text-xs">
+                {Object.entries(stage.params).map(([paramName, paramVal]) => {
+                  const config = sliderFor(paramName);
+                  return (
+                    <Slider
+                      key={paramName}
+                      label={paramLabel(paramName)}
+                      min={config.min}
+                      max={config.max}
+                      step={config.step}
+                      value={paramVal}
+                      onChange={(value) => setStageParam(stage.id, paramName, value)}
+                      unit={config.unit}
+                    />
+                  );
+                })}
+                <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between">
+                  <Button
+                    variant={stage.enabled ? 'primary' : 'secondary'}
+                    size="xs"
+                    onClick={() => toggleStage(stage.id)}
+                  >
+                    {stage.enabled ? 'Active' : 'Bypass'}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
       {/* Subtab 4: Hosted CLAP / LV2 / VST3 Plugins */}
       {subtab === 'vst' && (
         <Card
           title="System Audio Plugins (CLAP / LV2 / VST3)"
-          subtitle={`${visiblePlugins.length} plugin(s) discovered from host OS paths`}
+          subtitle={`${visiblePlugins.length} found in system paths`}
         >
           <div className="space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -428,8 +474,8 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
             {visiblePlugins.length === 0 ? (
               <div className="p-8 text-center rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] text-muted space-y-1">
                 <div className="font-medium text-fg">No {formatFilter === 'ALL' ? '' : `${formatFilter} `}plugins found on system</div>
-                <div className="text-[11px] font-mono">
-                  Scanned standard Linux paths: ~/.clap, /usr/lib/clap, ~/.lv2, /usr/lib/lv2, ~/.vst3, /usr/lib/vst3
+                <div className="text-[12px] font-mono">
+                  Scanned: ~/.clap, /usr/lib/clap, ~/.lv2, ~/.vst3
                 </div>
               </div>
             ) : (
@@ -441,12 +487,12 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
                   >
                     <div className="min-w-0">
                       <div className="font-medium text-[var(--color-fg)]">{plugin.name}</div>
-                      <div className="text-[10px] font-mono text-[var(--color-fg-muted)] truncate">
+                      <div className="text-[12px] font-mono text-[var(--color-fg-muted)] truncate">
                         {plugin.vendor} · {plugin.category}
                         {plugin.path ? ` · ${plugin.path}` : ''}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded font-mono text-[10px] font-medium bg-primary-tint text-primary-text border border-border-strong shrink-0">
+                    <span className="px-2 py-0.5 rounded font-mono text-[12px] font-medium bg-primary-tint text-primary-text border border-border-strong shrink-0">
                       {plugin.format}
                     </span>
                   </div>

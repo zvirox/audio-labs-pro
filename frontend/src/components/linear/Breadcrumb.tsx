@@ -1,6 +1,5 @@
 import {
   Activity,
-  ChevronRight,
   Columns2,
   FolderSync,
   LayoutGrid,
@@ -8,16 +7,11 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { StatusPill } from './StatusPill';
 import { LinearButton } from './LinearButton';
 import type { PanelKind } from '../../ipc/types';
 
 export interface BreadcrumbProps {
   workspaceName: string;
-  subtabLabel?: string;
-  isNative: boolean;
-  revision?: number;
-  isDirty?: boolean;
   isLoading?: boolean;
   onSync: () => void;
   isInspectorOpen: boolean;
@@ -32,10 +26,6 @@ export interface BreadcrumbProps {
 
 export function Breadcrumb({
   workspaceName,
-  subtabLabel,
-  isNative,
-  revision,
-  isDirty,
   isLoading,
   onSync,
   isInspectorOpen,
@@ -52,36 +42,9 @@ export function Breadcrumb({
       data-testid="linear-breadcrumb"
       className="flex h-11 shrink-0 items-center justify-between gap-4 border-b border-border bg-app px-4"
     >
-      {/* Left: Linear Breadcrumb Path + Session State */}
+      {/* Location is shown by the sidebar and subtab tabs; this bar is actions only. */}
       <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="shrink-0 font-medium text-muted">Audio Labs Pro</span>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-faint" />
-        <span className="truncate font-semibold text-fg">{workspaceName}</span>
-        {subtabLabel && (
-          <>
-            <ChevronRight className="hidden md:inline h-3.5 w-3.5 shrink-0 text-faint" />
-            <span className="hidden md:inline truncate font-medium text-muted">
-              {subtabLabel}
-            </span>
-          </>
-        )}
-        <div className="ml-2 hidden shrink-0 items-center gap-1.5 xl:flex">
-          <StatusPill
-            variant={isNative ? 'success' : 'neutral'}
-            label={isNative ? 'Native' : 'Preview'}
-            className="whitespace-nowrap"
-          />
-          {revision !== undefined && (
-            <span className="whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted tabular-nums">
-              rev {revision}
-            </span>
-          )}
-          {isDirty && (
-            <span className="whitespace-nowrap rounded border border-amber bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-amber">
-              Unsaved
-            </span>
-          )}
-        </div>
+        <span className="truncate font-medium text-fg">{workspaceName}</span>
       </div>
 
       {/* Right: Studio Controls */}
@@ -129,17 +92,20 @@ export function Breadcrumb({
               title="Open Timeline Panel"
             >
               <Activity className="h-3.5 w-3.5" />
-            </LinearButton>
-            <LinearButton
-              size="sm"
-              variant="ghost"
-              onClick={onResetLayout}
-              title="Reset Panel Layout"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="sr-only">Open timeline panel</span>
             </LinearButton>
           </>
         )}
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+        <LinearButton
+          size="sm"
+          variant="ghost"
+          onClick={onResetLayout}
+          title="Reset Panel Layout"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span className="sr-only">Reset panel layout</span>
+        </LinearButton>
         <LinearButton
           size="sm"
           variant={isInspectorOpen ? 'primary' : 'secondary'}

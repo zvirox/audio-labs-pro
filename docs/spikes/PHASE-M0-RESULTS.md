@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-23
 - **Status:** GO GATE PASSED (Tauri 2 meets or exceeds all performance and compositor gates)
-- **Reference Plan:** [`docs/architecture/UI_MIGRATION.md`](../architecture/UI_MIGRATION.md), [`docs/adr/0013-ui-migration-tauri.md`](../adr/0013-ui-migration-tauri.md)
+- **Reference Plan:** [`docs/architecture/UI_MIGRATION.md`](../architecture/UI_MIGRATION.md), [`docs/adr/0030-ui-migration-tauri.md`](../adr/0030-ui-migration-tauri.md)
 - **Spike Location:** `spikes/ui-tauri` (`ui-tauri-spike`)
 
 ## Test Environment
@@ -42,7 +42,7 @@
 
 ### 4. Compositor Glass & Platform Windowing
 - **KWin on X11:** Tauri's `window_handle()` exposes the native X11 window id safely. Safe `x11rb` atom manipulation of `_KDE_NET_WM_BLUR_BEHIND_REGION` succeeded immediately, applying native KWin desktop blur behind the transparent window.
-- **Wayland (GNOME, niri, KDE/Wayland):** In accordance with ADR 0012, no unsafe foreign display handles were attached. Translucent tint fallback (alpha $\ge 0.70$) combined with root scrim provides high contrast ($\ge 7:1$ headers, $\ge 4.5:1$ body text).
+- **Wayland (GNOME, niri, KDE/Wayland):** In accordance with ADR 0012, no unsafe foreign display handles were attached. Only KDE Plasma (Wayland and X11) was exercised on this machine; the niri and GNOME Shell rows below were never run and are marked "not tested". Translucent tint fallback (alpha $\ge 0.70$) combined with root scrim provides high contrast ($\ge 7:1$ headers, $\ge 4.5:1$ body text).
 - **CSS `backdrop-filter` in WebKitGTK:** Confirmed as an **inner-panel effect only**. It blurs webview DOM elements located behind floating menus, tooltips, and modal cards, but does not blur desktop wallpaper behind the OS window.
 
 ## Cross-Desktop Session Matrix
@@ -51,8 +51,8 @@
 |---|---|---|---|---|
 | **KDE Plasma / X11** | Transparent (pass) | Active (`x11rb`) | Supported | Legible |
 | **KDE Plasma / Wayland** | Transparent (pass) | Tint fallback | Supported | Legible ($\ge 0.70$ alpha) |
-| **niri / Wayland** | Transparent (pass) | Tint fallback | Supported | Legible |
-| **GNOME Shell / Wayland** | Transparent (pass) | Tint fallback | Supported | Legible |
+| **niri / Wayland** | not tested | not tested | not tested | not tested |
+| **GNOME Shell / Wayland** | not tested | not tested | not tested | not tested |
 
 ## Decision & Next Milestone
 

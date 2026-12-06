@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
+  Activity,
+  Cpu,
+  FolderOpen,
   Mic,
   Play,
   Info,
   DownloadCloud,
+  Sparkles,
 } from 'lucide-react';
 
 import { PrimaryRail, WORKSPACE_LIST, DASHBOARD_ITEM } from './layout/PrimaryRail';
@@ -18,6 +22,7 @@ import {
   type CanvasBounds,
 } from './layout/panelLayout';
 import { PanelContainer } from './panels/PanelContainer';
+import { PageShell } from './layout/PageShell';
 import { TimelineWaveformPanel } from './panels/TimelineWaveformPanel';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -29,7 +34,6 @@ import { useTransport } from './hooks/useTransport';
 
 import { Button } from './kit/Button';
 import { Slider } from './kit/Slider';
-import { Toggle } from './kit/Toggle';
 import { Meter } from './kit/Meter';
 
 import {
@@ -43,6 +47,7 @@ import {
   MultitrackWorkspace,
   DashboardWorkspace,
   DubbingWorkspace,
+  SystemHealthWorkspace,
 } from './workspaces';
 
 import {
@@ -64,48 +69,50 @@ import type {
 // Workspace contextual subtabs
 const WORKSPACE_SUBTABS: Record<string, { id: string; label: string }[]> = {
   voice: [
-    { id: 'cloning', label: 'Voice Profiles & Cloning' },
-    { id: 'tts', label: 'Speech Generation' },
-    { id: 'models', label: 'Neural Models' },
-    { id: 'lexicon', label: 'Pronunciation Lexicon' },
-    { id: 'batch', label: 'Batch Takes' },
+    { id: 'cloning', label: 'Cloning' },
+    { id: 'tts', label: 'Speech' },
+    { id: 'models', label: 'Models' },
+    { id: 'lexicon', label: 'Lexicon' },
+    { id: 'batch', label: 'Takes' },
   ],
   multitrack: [
-    { id: 'arranger', label: 'Timeline Arranger' },
-    { id: 'mixer', label: 'Console Mixer' },
-    { id: 'markers', label: 'Cue Markers' },
+    { id: 'arranger', label: 'Arranger' },
+    { id: 'mixer', label: 'Mixer' },
+    { id: 'markers', label: 'Markers' },
     { id: 'automation', label: 'Envelopes' },
   ],
   audiobook: [
-    { id: 'script', label: 'Chapter Script & Cast' },
-    { id: 'characters', label: 'Cast & Voices' },
-    { id: 'acx_qa', label: 'ACX Compliance QA' },
-    { id: 'm4b_export', label: 'M4B Package' },
+    { id: 'script', label: 'Script' },
+    { id: 'characters', label: 'Cast' },
+    { id: 'acx_qa', label: 'ACX QA' },
+    { id: 'm4b_export', label: 'M4B' },
   ],
   dubbing: [
-    { id: 'video_sync', label: 'Video Player & Sync' },
-    { id: 'stem_sep', label: 'Stem Isolation' },
-    { id: 'adr', label: 'ADR Dialog Fitting' },
-    { id: 'burn_in', label: 'Subtitles & Remux' },
+    { id: 'video_sync', label: 'Video' },
+    { id: 'stem_sep', label: 'Stems' },
+    { id: 'adr', label: 'ADR' },
+    { id: 'burn_in', label: 'Remux' },
   ],
   tools: [
-    { id: 'captures', label: 'Voice Captures & VAD' },
-    { id: 'denoise', label: 'Spectral De-Noise' },
-    { id: 'clicks', label: 'Click & Pop Removal' },
-    { id: 'loudness', label: 'LUFS Normalizer' },
+    { id: 'captures', label: 'Captures' },
+    { id: 'denoise', label: 'De-Noise' },
+    { id: 'clicks', label: 'Clicks' },
+    { id: 'loudness', label: 'Normalize' },
+    { id: 'tempo_pitch', label: 'Tempo & Pitch' },
   ],
   effects: [
-    { id: 'eq', label: 'Parametric EQ' },
-    { id: 'dynamics', label: 'Multiband Compressor' },
-    { id: 'spatial', label: 'Acoustics & Cleanup Chain' },
-    { id: 'vst', label: 'Hosted CLAP / LV2 / VST3' },
+    { id: 'eq', label: 'EQ' },
+    { id: 'dynamics', label: 'Dynamics' },
+    { id: 'spatial', label: 'Cleanup' },
+    { id: 'time', label: 'Time' },
+    { id: 'vst', label: 'Plugins' },
   ],
   settings: [
-    { id: 'audio_dev', label: 'Audio Hardware & ALSA' },
-    { id: 'models_cat', label: 'Model Catalogue' },
-    { id: 'mcp_agents', label: 'MCP Agents & Tiers' },
-    { id: 'appearance', label: 'Window & Surface' },
-    { id: 'shortcuts', label: 'Shortcuts Parity' },
+    { id: 'audio_dev', label: 'Audio' },
+    { id: 'models_cat', label: 'Models' },
+    { id: 'mcp_agents', label: 'MCP' },
+    { id: 'appearance', label: 'Window' },
+    { id: 'shortcuts', label: 'Shortcuts' },
   ],
 };
 
@@ -221,6 +228,14 @@ export default function App() {
     }
     setViewMode('workspace');
   }, []);
+
+  // Handle a dashboard feature card: enter a specific workspace subtab.
+  const handleSelectFeature = useCallback((id: string, subtab?: string) => {
+    handleSelectWorkspace(id);
+    if (subtab) {
+      setActiveSubtab(subtab);
+    }
+  }, [handleSelectWorkspace]);
 
   // Update a single panel's geometry/state and persist
   const handleUpdatePanel = useCallback(
@@ -346,7 +361,6 @@ export default function App() {
   });
 
   const subtabs = WORKSPACE_SUBTABS[activeWorkspace] || [];
-  const activeSubtabObj = subtabs.find((s) => s.id === activeSubtab);
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--bg-app)] text-[var(--text)] font-sans antialiased overflow-hidden select-none">
@@ -369,10 +383,6 @@ export default function App() {
         <div className="flex-1 flex flex-col overflow-hidden relative bg-[var(--bg-app)]">
           <Breadcrumb
             workspaceName={currentWsObj.name}
-            subtabLabel={activeSubtabObj?.label}
-            isNative={isNative}
-            revision={projectSummary?.revision}
-            isDirty={projectSummary?.is_dirty}
             isLoading={isLoading}
             onSync={fetchInitialState}
             isInspectorOpen={isInspectorOpen}
@@ -396,25 +406,35 @@ export default function App() {
           {/* Main Canvas Surface */}
           <main className="flex-1 relative overflow-hidden">
             {viewMode === 'workspace' ? (
-              <div
-                className={`h-full w-full overflow-hidden ${
-                  activeWorkspace === 'multitrack' && activeSubtab === 'arranger'
-                    ? ''
-                    : 'overflow-y-auto p-4'
-                }`}
-              >
-                {renderActiveWorkspace(
-                  activeWorkspace,
-                  activeSubtab,
-                  theme,
-                  handleToggleTheme,
-                  reduceMotion,
-                  () => setReduceMotion(!reduceMotion),
-                  handleResetLayout,
-                  transport,
-                  handleSelectWorkspace,
-                  () => setIsPaletteOpen(true),
-                  () => setIsShortcutsOpen(true)
+              <div className="h-full w-full overflow-y-auto overflow-x-hidden">
+                {activeWorkspace === 'multitrack' && activeSubtab === 'arranger' ? (
+                  renderActiveWorkspace(
+                    activeWorkspace,
+                    activeSubtab,
+                    isNative,
+                    theme,
+                    handleToggleTheme,
+                    reduceMotion,
+                    () => setReduceMotion(!reduceMotion),
+                    handleResetLayout,
+                    transport,
+                    handleSelectFeature
+                  )
+                ) : (
+                  <PageShell>
+                    {renderActiveWorkspace(
+                      activeWorkspace,
+                      activeSubtab,
+                      isNative,
+                      theme,
+                      handleToggleTheme,
+                      reduceMotion,
+                      () => setReduceMotion(!reduceMotion),
+                      handleResetLayout,
+                      transport,
+                      handleSelectFeature
+                    )}
+                  </PageShell>
                 )}
               </div>
             ) : (
@@ -496,26 +516,23 @@ export default function App() {
 function renderActiveWorkspace(
   workspace: string,
   subtab: string,
+  isNative: boolean,
   theme: 'dark' | 'light',
   onToggleTheme: () => void,
   reduceMotion: boolean,
   onToggleReduceMotion: () => void,
   onResetLayout: () => void,
   transport: ReturnType<typeof useTransport>,
-  onOpenWorkspace: (id: string) => void,
-  onOpenPalette: () => void,
-  onOpenShortcuts: () => void
+  onOpenFeature: (id: string, subtab?: string) => void,
 ) {
   switch (workspace) {
     case 'dashboard':
       return (
-        <DashboardWorkspace
-          theme={theme}
-          onOpenWorkspace={onOpenWorkspace}
-          onOpenPalette={onOpenPalette}
-          onOpenShortcuts={onOpenShortcuts}
-        />
+        <DashboardWorkspace theme={theme} onOpenFeature={onOpenFeature} />
       );
+
+    case 'system_health':
+      return <SystemHealthWorkspace isNative={isNative} />;
 
     case 'settings':
       if (subtab === 'models_cat') {
@@ -529,7 +546,6 @@ function renderActiveWorkspace(
           reduceMotion={reduceMotion}
           onToggleReduceMotion={onToggleReduceMotion}
           onResetLayout={onResetLayout}
-          onOpenShortcuts={onOpenShortcuts}
         />
       );
 
@@ -594,17 +610,22 @@ function renderPanelContent(
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-2">
-              <div className="text-[11px] font-medium text-[var(--color-accent)]">Track 1</div>
-              <Slider label="Fader" value={-2.5} min={-36} max={12} onChange={() => {}} unit="dB" />
+              <div className="text-[12px] font-medium text-[var(--color-accent)]">Master</div>
+              <Slider
+                label="Volume"
+                value={transport.volume * 100}
+                min={0}
+                max={150}
+                onChange={(value) => transport.setVolume(value / 100)}
+                unit="%"
+              />
               <div className="h-14 flex justify-center">
-                <Meter leftLevel={0.72} rightLevel={0.68} orientation="vertical" showLabels={false} />
-              </div>
-            </div>
-            <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-2">
-              <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">Master</div>
-              <Slider label="Fader" value={0.0} min={-36} max={12} onChange={() => {}} unit="dB" />
-              <div className="h-14 flex justify-center">
-                <Meter leftLevel={0.84} rightLevel={0.82} orientation="vertical" showLabels={false} />
+                <Meter
+                  leftLevel={transport.peakL}
+                  rightLevel={transport.peakR}
+                  orientation="vertical"
+                  showLabels={false}
+                />
               </div>
             </div>
           </div>
@@ -636,77 +657,56 @@ function renderPanelContent(
 
     case 'voice_lab':
       return (
-        <div className="space-y-3">
-          <div className="text-xs font-medium text-[var(--color-fg)]">
-            Zero-Shot Voice Cloning
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-2">
-            <div className="flex items-center gap-2 text-xs">
-              <Mic className="w-4 h-4 text-[var(--color-fg-muted)]" />
-              <span>Reference Sample: <code>host_reference.wav</code></span>
-            </div>
-            <div className="text-[11px] text-[var(--color-fg-muted)]">
-              Quality Score: <span className="text-[var(--color-fg-muted)] font-medium">94/100 (Clean)</span>
-            </div>
-            <Button variant="primary" size="xs" className="w-full">
-              Generate Neural Embedding
-            </Button>
-          </div>
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <Mic className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
+          <p className="text-[12px] font-medium text-[var(--color-fg)]">No reference sample</p>
+          <p className="max-w-[220px] text-[12px] text-[var(--color-fg-muted)]">
+            Cloning starts from the Voice Studio workspace, with consent.
+          </p>
         </div>
       );
 
     case 'effects':
       return (
-        <div className="space-y-2">
-          {['Parametric 8-Band EQ', 'Multiband Dynamics', 'Convolution Reverb'].map((fx) => (
-            <div
-              key={fx}
-              className="p-2.5 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between"
-            >
-              <span className="font-medium text-xs">{fx}</span>
-              <Toggle checked={true} onChange={() => {}} size="sm" />
-            </div>
-          ))}
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <Sparkles className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
+          <p className="text-[12px] font-medium text-[var(--color-fg)]">No stages</p>
+          <p className="max-w-[220px] text-[12px] text-[var(--color-fg-muted)]">
+            Build the effect chain in DSP & Effects.
+          </p>
         </div>
       );
 
     case 'models':
       return (
-        <div className="space-y-2">
-          <div className="p-2.5 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">Matcha-TTS Voice Model</div>
-              <div className="text-[11px] text-[var(--color-fg-subtle)] font-mono">ONNX Runtime &bull; 85 MB</div>
-            </div>
-            <span className="text-[10px] text-[var(--color-fg-muted)] font-medium">Active</span>
-          </div>
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <Cpu className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
+          <p className="text-[12px] font-medium text-[var(--color-fg)]">No models listed</p>
+          <p className="max-w-[220px] text-[12px] text-[var(--color-fg-muted)]">
+            The catalogue lives in Voice Studio.
+          </p>
         </div>
       );
 
     case 'media_bin':
       return (
-        <div className="space-y-1.5 font-mono text-[11px]">
-          {['take-01-lead.wav', 'intro-acoustic.wav', 'voice-cloned-take.wav'].map((f) => (
-            <div
-              key={f}
-              className="p-2 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between"
-            >
-              <span>{f}</span>
-              <span className="text-[var(--color-fg-subtle)]">48kHz &bull; 32f</span>
-            </div>
-          ))}
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <FolderOpen className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
+          <p className="text-[12px] font-medium text-[var(--color-fg)]">Media bin empty</p>
+          <p className="max-w-[220px] text-[12px] text-[var(--color-fg-muted)]">
+            Imported takes appear here.
+          </p>
         </div>
       );
 
     case 'ai_activity':
       return (
-        <div className="space-y-2 font-mono text-[11px]">
-          <div className="p-2 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-fg-muted)]">
-            [MCP Attached]: Edit tier authenticated
-          </div>
-          <div className="p-2 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-fg-muted)]">
-            Listening for socket commands on /tmp/alp.sock...
-          </div>
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <Activity className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
+          <p className="text-[12px] font-medium text-[var(--color-fg)]">No agent activity</p>
+          <p className="max-w-[220px] text-[12px] text-[var(--color-fg-muted)]">
+            Activity appears once AI control is attached.
+          </p>
         </div>
       );
 
@@ -715,7 +715,7 @@ function renderPanelContent(
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <Info className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
           <p className="text-xs font-medium text-[var(--color-fg)]">No clip selected</p>
-          <p className="text-[11px] text-[var(--color-fg-muted)] max-w-[220px]">
+          <p className="text-[12px] text-[var(--color-fg-muted)] max-w-[220px]">
             Select a clip on the timeline to inspect its gain, fades and source here.
           </p>
         </div>
@@ -726,7 +726,7 @@ function renderPanelContent(
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
           <DownloadCloud className="w-5 h-5 text-[var(--color-fg-subtle)]" aria-hidden="true" />
           <p className="text-xs font-medium text-[var(--color-fg)]">No renders queued</p>
-          <p className="text-[11px] text-[var(--color-fg-muted)] max-w-[220px]">
+          <p className="text-[12px] text-[var(--color-fg-muted)] max-w-[220px]">
             Exported masters and stems will appear here with their progress.
           </p>
         </div>

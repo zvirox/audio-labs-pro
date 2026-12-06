@@ -1035,7 +1035,9 @@ pub fn tools_for_tier(tier: PermissionTier) -> Vec<McpTool> {
         tools.push(McpTool {
             name: "dsp_pitch_shift".into(),
             description:
-                "Offline pitch shift of a WAV by semitones (-24..=24) while preserving duration."
+                "Offline pitch shift of a WAV by semitones (-24..=24) while preserving duration. \
+                 Resample+WSOLA method: formants move with the pitch, so large shifts sound \
+                 coloured (\"chipmunk\"); it is not a formant-preserving shifter."
                     .into(),
             input_schema: json!({
                 "type": "object",

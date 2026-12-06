@@ -1,7 +1,7 @@
 //! Safe X11 bridge for hosting native plugin editor windows.
 //!
 //! All window operations use safe `x11rb` calls. The host window id is
-//! obtained through `raw-window-handle`, mirroring `glass::probe`, and no
+//! obtained through `raw-window-handle`, mirroring `display::probe`, and no
 //! `unsafe` block is needed in this crate.
 
 use std::collections::HashMap;

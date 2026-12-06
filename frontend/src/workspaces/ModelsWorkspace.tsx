@@ -48,10 +48,10 @@ export function ModelsWorkspace() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       {/* Workspace Header */}
       <div>
-        <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <Brain className="w-4 h-4 text-[var(--color-fg-muted)]" />
           Neural Models & Hardware Engine
         </h2>
@@ -80,13 +80,13 @@ export function ModelsWorkspace() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-[var(--text)] text-sm">{model.name}</span>
                       {model.is_builtin && (
-                        <span className="px-1.5 py-0.5 rounded bg-primary-tint text-primary-text border border-border-strong font-mono text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-primary-tint text-primary-text border border-border-strong font-mono text-[12px]">
                           Built-in
                         </span>
                       )}
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded font-mono text-[11px] font-medium border ${
+                      className={`px-2 py-0.5 rounded font-mono text-[12px] font-medium border ${
                         model.status === 'verified'
                           ? 'bg-chip-sky text-sky-text border-border-strong'
                           : model.status === 'installed'
@@ -100,7 +100,7 @@ export function ModelsWorkspace() {
 
                   <p className="text-[var(--color-fg-muted)] text-xs">{model.description}</p>
 
-                  <div className="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--color-fg-muted)]">
+                  <div className="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-[var(--color-fg-muted)]">
                     <div className="flex items-center gap-3">
                       <span>Size: {model.size_mb} MB</span>
                       <span>License: {model.spdx}</span>
@@ -138,7 +138,7 @@ export function ModelsWorkspace() {
               <div className="flex items-center justify-between py-1">
                 <div>
                   <div className="font-medium text-[var(--color-fg)]">Offline Enforcement</div>
-                  <div className="text-[var(--color-fg-muted)] text-[11px]">Strictly zero outbound web traffic</div>
+                  <div className="text-[var(--color-fg-muted)] text-[12px]">Strictly zero outbound web traffic</div>
                 </div>
                 <Toggle checked={offlineOnly} onChange={setOfflineOnly} label="" />
               </div>
@@ -148,7 +148,7 @@ export function ModelsWorkspace() {
                   <Shield className="w-4 h-4 text-[var(--color-fg-muted)]" />
                   <span>Integrity Safeguards</span>
                 </div>
-                <p className="text-[var(--color-fg-muted)] text-[11px] leading-relaxed">
+                <p className="text-[var(--color-fg-muted)] text-[12px] leading-relaxed">
                   Audio Labs Pro does not fetch neural weights silently. Models must be explicitly placed in the storage folder and audited with SHA-256 hashes via <code className="text-[var(--color-accent)]">alp-cli model verify</code>.
                 </p>
               </div>
@@ -186,7 +186,7 @@ export function ModelsWorkspace() {
                 </span>
               </div>
               {hardware?.gpu_description && (
-                <div className="pt-2 border-t border-[var(--color-border)] text-[10px] text-[var(--color-fg-muted)] truncate" title={hardware.gpu_description}>
+                <div className="pt-2 border-t border-[var(--color-border)] text-[12px] text-[var(--color-fg-muted)] truncate" title={hardware.gpu_description}>
                   GPU: {hardware.gpu_description}
                 </div>
               )}

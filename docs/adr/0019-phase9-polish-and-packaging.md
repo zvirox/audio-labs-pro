@@ -24,8 +24,9 @@ Phase 9 transitions Audio Labs Pro from feature-complete releases into a product
 
 ### 3. Packaging Pipelines
 - **AppImage:** Authored standalone assembly script `scripts/build-appimage.sh` producing self-contained `AppDir` with `AppRun` dynamic launcher script and bundled metadata.
+  - *Superseded 2026-12-06:* the AppImage deliverable was dropped with the nfpm-only packaging lock; `scripts/build-appimage.sh` was deleted (it referenced the removed `packaging/desktop/` layout). Shipping packages are `.deb` / `.rpm` / `.pkg.tar.zst` + `SHA256SUMS`.
 - **Flatpak:** Authored modern Flatpak manifest `packaging/flatpak/io.github.zvirox.AudioLabsPro.yaml` targeting `org.freedesktop.Platform` 24.08 runtime with permissions for Wayland, fallback X11, PipeWire, ALSA devices, and DRI GPU acceleration.  
-  *(UI migration note: The current Freedesktop 24.08 runtime stays for the iced build until Phase M8 cutover; see ADR 0013 and `docs/architecture/UI_MIGRATION.md`.)*
+  *(UI migration note: The current Freedesktop 24.08 runtime stays for the iced build until Phase M8 cutover; see ADR 0030 and `docs/architecture/UI_MIGRATION.md`.)*
 - **Debian:** Authored Debian package control specification in `packaging/deb/control`.
 
 ### 4. Reliability, Fuzzing, and Crash Recovery

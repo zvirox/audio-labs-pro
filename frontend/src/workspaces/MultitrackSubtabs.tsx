@@ -47,15 +47,15 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+          <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
             <Sliders className="w-4 h-4 text-primary-text" />
-            Console Mixer
+            Session Mixer
           </h2>
-          <p className="text-xs text-muted mt-1">
-            Per-track faders, stereo pan, mute/solo/record arm, and Master Bus trim backed by undoable session commands.
+          <p className="text-[13px] leading-5 text-muted mt-1">
+            Faders, pan, mute, solo and master trim.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -64,7 +64,7 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
             value={newTrackName}
             onChange={(e) => setNewTrackName(e.target.value)}
             placeholder="New track name..."
-            className="px-3 py-1.5 rounded-lg bg-surface border border-border text-xs text-fg focus:outline-none focus:border-border-strong"
+            className="px-3 py-1.5 rounded-lg bg-surface border border-border text-[13px] leading-5 text-fg focus:outline-none focus:border-border-strong"
           />
           <Button variant="primary" size="sm" onClick={handleAddTrack} leftIcon={<Plus className="w-4 h-4" />}>
             Add Track
@@ -74,8 +74,12 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {timeline.tracks.map((track, idx) => (
-          <Card key={track.id} title={track.name} subtitle={`${track.clips.length} clip(s) · ${track.view_mode}`}>
-            <div className="space-y-4 text-xs">
+          <Card
+            key={track.id}
+            title={track.name}
+            subtitle={`${track.clips.length} ${track.clips.length === 1 ? 'clip' : 'clips'}`}
+          >
+            <div className="space-y-4 text-[13px] leading-5">
               <div className="flex items-center justify-center h-20 py-1">
                 <Meter
                   leftLevel={track.muted ? 0 : Math.min(0.95, track.gain * 0.65)}
@@ -140,10 +144,7 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
 
         {/* Master Output Bus Strip */}
         <Card title="Master Output" subtitle={`${timeline.sample_rate} Hz stereo mix bus`}>
-          <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-center h-20 py-1">
-              <Meter leftLevel={0.78} rightLevel={0.75} orientation="vertical" showLabels={false} />
-            </div>
+          <div className="space-y-4 text-[13px] leading-5">
             <Slider
               label="Master Trim"
               min={0}
@@ -156,9 +157,14 @@ export function ConsoleMixerView({ timeline, onUpdateTimeline, onStatus }: Subta
               }}
               formatValue={(v) => `${(v * 100).toFixed(0)}%`}
             />
-            <div className="p-2.5 rounded-lg bg-surface-2 border border-border font-mono text-[10px] text-muted space-y-1">
-              <div>Tracks: {timeline.tracks.length}</div>
-              <div>Undo history: {timeline.undo_steps} steps</div>
+            <div className="p-2.5 rounded-lg bg-surface-2 border border-border space-y-1">
+              <div className="text-[12px] leading-4 text-muted">
+                Tracks <span className="font-mono tabular-nums text-fg">{timeline.tracks.length}</span>
+              </div>
+              <div className="text-[12px] leading-4 text-muted">
+                Undo history{' '}
+                <span className="font-mono tabular-nums text-fg">{timeline.undo_steps} steps</span>
+              </div>
             </div>
           </div>
         </Card>
@@ -189,21 +195,21 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <MapPin className="w-4 h-4 text-primary-text" />
           Cue Markers &amp; Loop Regions
         </h2>
-        <p className="text-xs text-muted mt-1">
-          Drop named chapter/edit cue markers, seek directly to timestamps, and configure loop playback boundaries.
+        <p className="text-[13px] leading-5 text-muted mt-1">
+          Named cues, direct seeks and loop boundaries.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-6">
-          <Card title="Insert Cue Marker" subtitle={`Current playhead: ${currentTimeSecs.toFixed(2)}s`}>
-            <div className="space-y-3 text-xs">
+          <Card title="Insert Marker" subtitle={`Playhead ${currentTimeSecs.toFixed(2)}s`}>
+            <div className="space-y-3 text-[13px] leading-5">
               <Input
                 label="Marker Label"
                 placeholder="Marker label"
@@ -223,13 +229,13 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
                 </Button>
               </div>
               <Button variant="primary" size="sm" onClick={handleAddMarker} leftIcon={<Plus className="w-4 h-4" />}>
-                Add Cue Marker
+                Add Marker
               </Button>
             </div>
           </Card>
 
           <Card title="Loop Region" subtitle={timeline.loop_range ? 'Loop active on timeline' : 'Loop disabled'}>
-            <div className="space-y-3 text-xs">
+            <div className="space-y-3 text-[13px] leading-5">
               <div className="grid grid-cols-2 gap-3">
                 <Input label="Start (s)" value={loopStart} onChange={(e) => setLoopStart(e.target.value)} />
                 <Input label="End (s)" value={loopEnd} onChange={(e) => setLoopEnd(e.target.value)} />
@@ -246,7 +252,7 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
                     onStatus(`Loop range set ${s.toFixed(2)}s - ${e.toFixed(2)}s`);
                   }}
                 >
-                  Apply Loop Range
+                  Set Loop
                 </Button>
                 <Button
                   variant="secondary"
@@ -264,10 +270,10 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
         </div>
 
         <div className="lg:col-span-7">
-          <Card title="Session Markers" subtitle={`${timeline.markers.length} marker(s) in project`}>
-            <div className="space-y-2 text-xs">
+          <Card title="Timeline Markers" subtitle={`${timeline.markers.length} markers`}>
+            <div className="space-y-2 text-[13px] leading-5">
               {timeline.markers.length === 0 ? (
-                <div className="p-6 text-center text-muted italic">No cue markers placed yet.</div>
+                <div className="p-6 text-center text-muted">No markers placed.</div>
               ) : (
                 timeline.markers.map((marker) => (
                   <div
@@ -276,7 +282,7 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
                   >
                     <div>
                       <div className="font-medium text-fg">{marker.label}</div>
-                      <div className="font-mono text-[11px] text-primary-text tabular-nums">
+                      <div className="font-mono text-[12px] text-primary-text tabular-nums">
                         {marker.time_secs.toFixed(3)}s
                       </div>
                     </div>
@@ -287,6 +293,8 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
                       <Button
                         variant="ghost"
                         size="xs"
+                        aria-label={`Remove marker ${marker.label}`}
+                        title={`Remove ${marker.label}`}
                         onClick={async () => {
                           onUpdateTimeline(await timelineRemoveMarker(marker.id));
                           onStatus(`Removed marker "${marker.label}"`);
@@ -338,30 +346,30 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
   }, [clip?.id, clip?.fade_in_secs, clip?.fade_out_secs, clip?.envelope, clip?.pan_envelope]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-medium text-fg flex items-center gap-2">
+        <h2 className="text-[20px] font-semibold leading-7 text-fg flex items-center gap-2">
           <Activity className="w-4 h-4 text-primary-text" />
-          Clip Envelopes, Fades &amp; Stereo Pan Automation
+          Clip Automation
         </h2>
-        <p className="text-xs text-muted mt-1">
-          Shape per-clip gain fades, non-destructive source slip, volume keyframes, and stereo pan breakpoints.
+        <p className="text-[13px] leading-5 text-muted mt-1">
+          Fades, source slip, gain and pan curves.
         </p>
       </div>
 
       {!clip ? (
-        <Card title="No Clips Available" subtitle="Add a clip on the Timeline Arranger first">
-          <p className="text-xs text-muted">No audio clips exist in the active timeline.</p>
+        <Card title="No Clips Available" subtitle="Timeline has no clips">
+          <p className="text-[13px] leading-5 text-muted">No audio clips exist in the active timeline.</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 space-y-6">
             <Card title="Target Clip" subtitle={`${activeEntry.trackName} · ${clip.duration_secs.toFixed(2)}s`}>
-              <div className="space-y-4 text-xs">
+              <div className="space-y-4 text-[13px] leading-5">
                 <select
                   value={clip.id}
                   onChange={(e) => setSelectedClipId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-fg font-mono text-xs"
+                  className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-[13px] leading-5 text-fg"
                 >
                   {allClips.map((entry) => (
                     <option key={entry.clip.id} value={entry.clip.id}>
@@ -426,8 +434,8 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            <Card title="Volume Envelope Keyframes" subtitle={`${gainPoints.length} automation point(s)`}>
-              <div className="space-y-3 text-xs">
+            <Card title="Gain Keyframes" subtitle={`${gainPoints.length} points`}>
+              <div className="space-y-3 text-[13px] leading-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="secondary"
@@ -446,7 +454,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                       onStatus('Added gain automation point');
                     }}
                   >
-                    Add Midpoint Keyframe
+                    Add Keyframe
                   </Button>
                   <Button
                     variant="ghost"
@@ -461,7 +469,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                   </Button>
                 </div>
                 {gainPoints.map((pt, i) => (
-                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[11px]">
+                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[12px]">
                     <span>@{pt.offset_secs.toFixed(2)}s</span>
                     <span className="text-primary-text">gain {(pt.gain * 100).toFixed(0)}%</span>
                   </div>
@@ -469,8 +477,8 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
               </div>
             </Card>
 
-            <Card title="Stereo Pan Automation" subtitle={`${panPoints.length} pan point(s)`}>
-              <div className="space-y-3 text-xs">
+            <Card title="Pan Curves" subtitle={`${panPoints.length} points`}>
+              <div className="space-y-3 text-[13px] leading-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="secondary"
@@ -486,7 +494,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                       onStatus('Applied L -> R stereo pan sweep');
                     }}
                   >
-                    Apply L→R Sweep
+                    Pan Sweep
                   </Button>
                   <Button
                     variant="ghost"
@@ -501,7 +509,7 @@ export function EnvelopesView({ timeline, onUpdateTimeline, onStatus }: SubtabPr
                   </Button>
                 </div>
                 {panPoints.map((pt, i) => (
-                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[11px]">
+                  <div key={`${pt.offset_secs}-${i}`} className="p-2 rounded bg-surface-2 border border-border flex items-center justify-between font-mono text-[12px]">
                     <span>@{pt.offset_secs.toFixed(2)}s</span>
                     <span className="text-sky-text">pan {pt.pan.toFixed(2)}</span>
                   </div>

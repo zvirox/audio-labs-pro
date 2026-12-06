@@ -7,7 +7,7 @@ Defines the Tauri `#[tauri::command]` IPC handlers bridging the React Linear UI 
 ## Public API
 
 - Session & Workspace: `get_project_summary`, `get_workspace_state`, `save_workspace_state`, `reset_workspace_layout`, `trigger_demo_edit`
-- Window Surface: `get_glass_report` (reports opaque solid Linear surface status and desktop session details)
+- Window Surface: `get_display_report` (reports the opaque solid Linear surface status and window/display session details)
 - Timeline & Waveform: `get_timeline_state`, `dispatch_timeline_command`, `get_waveform_peaks`, `get_spectrogram_data`, `apply_spectral_selection`
 - Transport & Engine: `get_transport_state`, `transport_play`, `transport_pause`, `transport_stop`, `transport_seek`, `transport_set_volume`, `transport_toggle_loop`, `get_audio_devices`
 - Voice, Capture, Models & Effects: `get_voice_profiles`, `create_voice_profile`, `synthesize_tts`, `get_stories`, `get_captures`, `get_transcript`, `get_effects_chain`, `get_discovered_plugins`, `get_model_catalogue`

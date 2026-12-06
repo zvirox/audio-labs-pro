@@ -19,7 +19,7 @@ Floating and docked panel container system for Audio Labs Pro. Enables multi-win
 ## Allowed dependencies
 
 - `frontend/src/ipc/types`
-- `frontend/src/ipc/client`
+- `frontend/src/ipc/client` (barrel over `session`, `transport`, `voice`, `effects`, `timeline`, `ai`)
 - Lucide React icons
 
 ## Threading / real-time notes

@@ -24,8 +24,11 @@ use crate::timeline::{SpectralSelectionDto, TimelinePanPointDto, TrackViewMode};
 #[cfg(test)]
 use alp_core::{Track, secs_to_frames};
 
+mod clip_tools;
+mod clips;
 mod export;
 mod import;
+mod markers;
 mod operations;
 #[cfg(test)]
 mod tests;

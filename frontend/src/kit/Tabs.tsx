@@ -52,7 +52,7 @@ export function Tabs({
               {item.icon}
               <span>{item.label}</span>
               {item.badge !== undefined && (
-                <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums text-muted">
+                <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium leading-none tabular-nums text-muted">
                   {item.badge}
                 </span>
               )}
@@ -87,7 +87,7 @@ export function Tabs({
             {item.icon}
             <span>{item.label}</span>
             {item.badge !== undefined && (
-              <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums text-muted">
+              <span className="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[12px] font-medium leading-none tabular-nums text-muted">
                 {item.badge}
               </span>
             )}

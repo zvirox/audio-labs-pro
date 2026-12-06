@@ -1,8 +1,9 @@
+/// <reference types="vite/client" />
 /**
  * Audio Labs Pro - Voices & Lexicon Workspace
  *
  * Dedicated views for:
- * - `cloning`: Voice profile library, tuning, consent-gated cloning, and synthesis preview
+ * - `cloning`: Voice profile library, acoustic tuning and consent-gated cloning
  * - `lexicon`: Pronunciation dictionary & [pause=...]/[emphasis] markup tester
  */
 
@@ -15,19 +16,33 @@ import {
   applyPronunciationLexicon,
   desktopTtsSynthesize,
   getVoiceProfiles,
+  isTauriEnvironment,
 } from '../ipc/client';
 import type { LexiconPreview, LexiconRule, VoiceProfile } from '../ipc/types';
 import { CloningConsentModal } from './CloningConsentModal';
 import {
-  Users,
-  Plus,
+  BookA,
   Play,
-  Volume2,
+  Plus,
   ShieldCheck,
   Sliders,
-  BookA,
   Trash2,
+  Users,
+  Volume2,
 } from 'lucide-react';
+
+/**
+ * Browser previews get hardcoded demo profiles from the IPC layer
+ * (`ipc/voice.ts`). They stay hidden unless fixtures are explicitly enabled, so
+ * no production build presents fabricated voices (DESIGN.md Part 6 rule).
+ */
+const FIXTURES_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ALP_DEV_FIXTURES === '1';
+
+const FIELD_CLASS =
+  'w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none';
+
+const LABEL_CLASS = 'mb-1.5 block text-[12px] font-medium text-muted';
 
 export interface VoicesWorkspaceProps {
   subtab?: string;
@@ -54,10 +69,14 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
   const [lexiconResult, setLexiconResult] = useState<LexiconPreview | null>(null);
 
   useEffect(() => {
-    getVoiceProfiles().then((profs) => {
-      setProfiles(profs);
-      if (profs.length > 0) setSelectedId(profs[0].id);
-    });
+    getVoiceProfiles()
+      .then((profs) => {
+        // Demo fixtures only render in dev; production shows the real library.
+        const visible = FIXTURES_ENABLED || isTauriEnvironment() ? profs : [];
+        setProfiles(visible);
+        if (visible.length > 0) setSelectedId(visible[0].id);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -102,45 +121,49 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
 
   if (subtab === 'lexicon') {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
-        <div>
-          <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
-            <BookA className="w-4 h-4 text-[var(--color-accent)]" />
-            Pronunciation Lexicon &amp; Speech Markup
-          </h2>
-          <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-            Define custom phonetic respellings and test inline <code>[pause=...]</code> and{' '}
-            <code>[emphasis]...[/emphasis]</code> tags through <code>alp-voice::lexicon</code>.
-          </p>
-        </div>
+      <div className="space-y-6">
+        <header className="flex items-center gap-3">
+          <span className="flex h-8 w-8 items-center justify-center rounded bg-tile-primary text-primary-text">
+            <BookA className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-[20px] font-semibold leading-7 text-fg">Dictionary</h1>
+            <p className="mt-1 text-[13px] text-muted">Respelling rules and inline markup.</p>
+          </div>
+        </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 space-y-4">
-            <Card title="Dictionary Overrides" subtitle={`${rules.length} active word rule(s)`}>
-              <div className="space-y-3 text-xs">
-                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                  {rules.map((r, idx) => (
-                    <div
-                      key={`${r.word}-${idx}`}
-                      className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between gap-2 font-mono"
-                    >
-                      <span>
-                        <strong className="text-fg">{r.word}</strong> →{' '}
-                        <span className="text-primary-text">{r.replacement}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setRules((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-red-text hover:text-fg p-1 cursor-pointer"
-                        title="Remove rule"
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <Card title="Rules" subtitle={`${rules.length} active`}>
+              <div className="space-y-3">
+                {rules.length === 0 ? (
+                  <p className="text-[13px] text-muted">No rules yet.</p>
+                ) : (
+                  <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                    {rules.map((r, idx) => (
+                      <div
+                        key={`${r.word}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded border border-border bg-surface-2 p-2.5 font-mono text-[13px]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <span className="min-w-0 truncate">
+                          <strong className="text-fg">{r.word}</strong> →{' '}
+                          <span className="text-primary-text">{r.replacement}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRules((prev) => prev.filter((_, i) => i !== idx))}
+                          className="rounded p-1 text-red-text hover:text-fg cursor-pointer"
+                          title="Remove rule"
+                          aria-label="Remove rule"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-                <div className="pt-3 border-t border-[var(--color-border)] space-y-2">
+                <div className="space-y-2 border-t border-border pt-3">
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       label="Word"
@@ -157,8 +180,8 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                   </div>
                   <Button
                     variant="secondary"
-                    size="xs"
-                    leftIcon={<Plus className="w-3.5 h-3.5" />}
+                    size="sm"
+                    leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                     onClick={() => {
                       if (!newWord.trim() || !newReplacement.trim()) return;
                       setRules((prev) => [
@@ -169,46 +192,47 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       setNewReplacement('');
                     }}
                   >
-                    Add Pronunciation Rule
+                    Add Rule
                   </Button>
                 </div>
               </div>
             </Card>
           </div>
 
-          <div className="lg:col-span-7 space-y-4">
-            <Card title="Markup Parser Preview" subtitle="Live Phonetic & Timing Tokenizer">
-              <div className="space-y-4 text-xs">
+          <div className="space-y-4 lg:col-span-7">
+            <Card title="Markup" subtitle="Live token preview">
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-[var(--color-fg-muted)] mb-1.5 font-medium">
-                    Input Script with Markup
+                  <label className={LABEL_CLASS} htmlFor="lexicon-input">
+                    Script
                   </label>
                   <textarea
+                    id="lexicon-input"
                     rows={4}
                     value={lexiconInput}
                     onChange={(e) => setLexiconInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] font-mono text-xs resize-none"
+                    className="w-full resize-none rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-[13px] text-fg focus:border-primary focus:outline-none"
                   />
                 </div>
 
                 {lexiconResult && (
                   <>
-                    <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-1">
-                      <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">
-                        Substituted Text
+                    <div className="space-y-1 rounded-md border border-border bg-surface-2 p-3">
+                      <div className="text-[12px] font-medium text-muted">Output</div>
+                      <div className="font-mono text-[13px] text-fg">
+                        {lexiconResult.output_text}
                       </div>
-                      <div className="font-mono text-fg">{lexiconResult.output_text}</div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-medium text-[var(--color-fg-muted)]">
-                        Parsed Speech Tokens ({lexiconResult.tokens.length})
+                      <div className="text-[12px] font-medium text-muted">
+                        Tokens ({lexiconResult.tokens.length})
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {lexiconResult.tokens.map((tok, i) => (
                           <span
                             key={`${tok}-${i}`}
-                            className="px-2 py-1 rounded bg-surface-2 border border-border font-mono text-[11px] text-primary-text"
+                            className="rounded border border-border bg-surface-2 px-2 py-1 font-mono text-[12px] text-primary-text"
                           >
                             {tok}
                           </span>
@@ -226,113 +250,131 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
-      {/* Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
-            <Users className="w-4 h-4 text-[var(--color-accent)]" />
-            Voice Profiles &amp; Consent-Gated Cloning
-          </h2>
-          <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-            Browse installed voice personas, tune acoustic parameters, and create cloned voices with verified speaker consent.
-          </p>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-8 w-8 items-center justify-center rounded bg-tile-primary text-primary-text">
+            <Users className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-[20px] font-semibold leading-7 text-fg">Library</h1>
+            <p className="mt-1 text-[13px] text-muted">Tune and preview installed voices.</p>
+          </div>
         </div>
 
         <Button
           variant="primary"
           size="sm"
           onClick={() => setIsModalOpen(true)}
-          leftIcon={<Plus className="w-4 h-4" />}
+          leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
         >
-          Create / Clone Voice
+          Create Voice
         </Button>
-      </div>
+      </header>
 
       {synthNotice && (
-        <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-xs font-mono text-sky-text">
+        <div className="rounded-md border border-border-strong bg-surface-2 p-3 font-mono text-[12px] text-sky-text">
           {synthNotice}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Profile Cards Library (1 col) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4">
-          <Card title="Voice Library" subtitle={`${profiles.length} available personas`}>
-            <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
-              {profiles.map((profile) => {
-                const isSelected = profile.id === selectedId;
-                const isPlaying = playingVoiceId === profile.id;
+          <Card title="Voices" subtitle={`${profiles.length} installed`}>
+            {profiles.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-surface-2 px-4 py-8 text-center">
+                <p className="text-[13px] text-muted">No voices yet.</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  Create Voice
+                </Button>
+              </div>
+            ) : (
+              <div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">
+                {profiles.map((profile) => {
+                  const isSelected = profile.id === selectedId;
+                  const isPlaying = playingVoiceId === profile.id;
 
-                return (
-                  <div
-                    key={profile.id}
-                    onClick={() => setSelectedId(profile.id)}
-                    className={`p-3 rounded-lg border transition-colors cursor-pointer space-y-2 text-xs ${
-                      isSelected
-                        ? 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
-                        : 'bg-[var(--bg-app)] border-[var(--border)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-primary-tint text-primary-text flex items-center justify-center font-medium text-xs">
-                          {profile.name.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-medium text-[var(--color-fg)]">{profile.name}</div>
-                          <div className="text-[10px] text-[var(--color-fg-muted)] font-mono capitalize">
-                            {profile.kind} · {profile.language}
+                  return (
+                    <div
+                      key={profile.id}
+                      onClick={() => setSelectedId(profile.id)}
+                      className={`cursor-pointer space-y-2 rounded-md border p-3 text-[13px] transition-colors ${
+                        isSelected
+                          ? 'border-border-strong bg-surface-2'
+                          : 'border-border bg-surface hover:border-border-strong'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-tint text-[12px] font-medium text-primary-text">
+                            {profile.name.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-fg">{profile.name}</div>
+                            <div className="truncate font-mono text-[12px] text-muted capitalize">
+                              {profile.kind} · {profile.language}
+                            </div>
                           </div>
                         </div>
+
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePreviewVoice(profile.id);
+                          }}
+                          title="Preview voice"
+                          aria-label="Preview voice"
+                        >
+                          {isPlaying ? (
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Play className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </Button>
                       </div>
 
-                      <Button
-                        variant={isPlaying ? 'primary' : 'ghost'}
-                        size="xs"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePreviewVoice(profile.id);
-                        }}
-                        aria-label="Preview voice"
-                      >
-                        {isPlaying ? <Volume2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                      </Button>
+                      {profile.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {profile.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded bg-surface-2 px-2 py-0.5 font-mono text-[12px] text-muted"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-
-                    <div className="flex flex-wrap gap-1">
-                      {profile.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-1.5 py-0.5 rounded bg-[var(--color-surface-2)] text-[10px] font-mono text-[var(--color-fg-muted)]"
-                        >
-                          #{tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </Card>
         </div>
 
-        {/* Right: Active Profile Details & Acoustic Design (2 cols) */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="space-y-4 lg:col-span-2">
           {activeProfile ? (
             <Card
               title={activeProfile.name}
-              subtitle={`${activeProfile.kind.toUpperCase()} Persona · ${activeProfile.language}`}
+              subtitle={`${activeProfile.kind} · ${activeProfile.language}`}
             >
-              <div className="space-y-6 text-xs">
+              <div className="space-y-6">
                 {activeProfile.consent && (
-                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong flex items-start gap-3">
-                    <ShieldCheck className="w-4 h-4 text-[var(--color-fg-muted)] flex-shrink-0 mt-0.5" />
-                    <div className="space-y-0.5 text-[var(--color-fg-muted)]">
-                      <div className="font-medium text-[var(--color-fg-muted)]">
-                        Verified Legal Consent Record
+                  <div className="flex items-start gap-3 rounded-md border border-border-strong bg-chip-sky p-3">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-sky" aria-hidden="true" />
+                    <div className="space-y-0.5">
+                      <div className="text-[13px] font-medium text-fg">
+                        Verified consent record
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--color-fg-muted)]">
+                      <div className="font-mono text-[12px] text-muted">
                         Speaker: {activeProfile.consent.speaker_name} · Attested by:{' '}
                         {activeProfile.consent.attested_by}
                       </div>
@@ -341,14 +383,14 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                 )}
 
                 <div className="space-y-4">
-                  <h3 className="font-medium text-[var(--color-fg)] flex items-center gap-1.5">
-                    <Sliders className="w-4 h-4 text-[var(--color-accent)]" />
-                    Acoustic Voice Tuning
-                  </h3>
+                  <h4 className="flex items-center gap-1.5 text-[14px] font-semibold text-fg">
+                    <Sliders className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                    Tuning
+                  </h4>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Slider
-                      label="Speech Cadence / Speed"
+                      label="Speed"
                       min={0.5}
                       max={1.75}
                       step={0.05}
@@ -357,7 +399,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       formatValue={(v) => `${v.toFixed(2)}x`}
                     />
                     <Slider
-                      label="Fundamental Pitch Shift"
+                      label="Pitch"
                       min={-12}
                       max={12}
                       step={0.5}
@@ -366,7 +408,7 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       unit="st"
                     />
                     <Slider
-                      label="Vocal Energy / Effort"
+                      label="Energy"
                       min={0.5}
                       max={1.5}
                       step={0.05}
@@ -375,42 +417,43 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                       formatValue={(v) => `${(v * 100).toFixed(0)}%`}
                     />
                     <div>
-                      <label className="block text-[var(--color-fg-muted)] mb-1 font-medium">
-                        Expression Tone
+                      <label className={LABEL_CLASS} htmlFor="active-emotion">
+                        Tone
                       </label>
                       <select
+                        id="active-emotion"
                         value={activeProfile.emotion}
                         onChange={(e) => updateActiveParam('emotion', e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] focus:outline-none focus:border-[var(--color-border-strong)] font-mono text-xs"
+                        className={FIELD_CLASS}
                       >
-                        <option value="neutral">Neutral (Balanced)</option>
-                        <option value="warm">Warm &amp; Conversational</option>
-                        <option value="excited">Energetic &amp; Punchy</option>
-                        <option value="whisper">Soft / Whisper</option>
+                        <option value="neutral">Neutral</option>
+                        <option value="warm">Warm</option>
+                        <option value="excited">Energetic</option>
+                        <option value="whisper">Whisper</option>
                       </select>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between">
-                  <span className="text-[var(--color-fg-muted)] font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                  <span className="font-mono text-[12px] text-muted">
                     Profile ID: {activeProfile.id}
                   </span>
                   <Button
-                    variant="primary"
+                    variant="secondary"
                     size="sm"
                     onClick={() => handlePreviewVoice(activeProfile.id)}
-                    leftIcon={<Play className="w-4 h-4" />}
+                    leftIcon={<Play className="h-4 w-4" aria-hidden="true" />}
                   >
-                    Synthesize Test Take
+                    Render Take
                   </Button>
                 </div>
               </div>
             </Card>
           ) : (
-            <div className="p-8 text-center text-[var(--text-muted)] bg-[var(--bg-surface)] rounded-lg border border-[var(--border)]">
-              Select a voice profile to view acoustic parameters.
-            </div>
+            <Card title="Tuning">
+              <p className="text-[13px] text-muted">No voice selected.</p>
+            </Card>
           )}
         </div>
       </div>

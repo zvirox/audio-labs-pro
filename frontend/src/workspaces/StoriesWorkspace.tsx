@@ -11,7 +11,6 @@
 import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
-import { PathField } from '../kit/PathField';
 import { Input } from '../kit/Input';
 import {
   analyzeAcxChapters,
@@ -29,13 +28,11 @@ import type {
   M4bExportReport,
 } from '../ipc/types';
 import {
-  BookOpen,
   Plus,
   Sparkles,
   CheckCircle2,
   ShieldCheck,
   FileAudio,
-  Users,
   Trash2,
 } from 'lucide-react';
 
@@ -51,6 +48,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
   const [newLineSpeaker, setNewLineSpeaker] = useState<string>('');
   const [isRenderingAll, setIsRenderingAll] = useState<boolean>(false);
   const [stitchNotice, setStitchNotice] = useState<string | null>(null);
+  const [projectNotice, setProjectNotice] = useState<string | null>(null);
 
   // ACX QA Batch state
   const [acxChapters, setAcxChapters] = useState<AcxChapterFileDto[]>([
@@ -81,6 +79,16 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
   }, []);
 
   const activeStory = stories.find((s) => s.id === activeStoryId) || stories[0];
+
+  /**
+   * No project-create command is exposed over IPC yet, so the empty-state
+   * action points at the real paths that create a project instead of
+   * inventing a chapter (DESIGN.md Part 6 rule: zero fabricated data).
+   */
+  const handleNewProject = () => {
+    setStitchNotice(null);
+    setProjectNotice('Start one with `alp-cli new` first.');
+  };
 
   const handleAddLine = () => {
     if (!newLineText.trim() || !activeStory) return;
@@ -205,189 +213,211 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
     lineCount: (activeStory?.lines || []).filter((l) => l.speaker === v.name).length,
   }));
 
+  const renderedSeconds = activeStory
+    ? activeStory.lines.reduce((total, line) => total + (line.take_duration || 0), 0)
+    : 0;
+
+  const notice = masterNotice || projectNotice;
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-2 pb-12 select-none">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium text-[var(--color-fg)] flex items-center gap-2">
-            {subtab === 'characters' ? (
-              <Users className="w-4 h-4 text-[var(--color-accent)]" />
-            ) : subtab === 'acx_qa' ? (
-              <ShieldCheck className="w-4 h-4 text-[var(--color-accent)]" />
-            ) : subtab === 'm4b_export' ? (
-              <FileAudio className="w-4 h-4 text-[var(--color-accent)]" />
-            ) : (
-              <BookOpen className="w-4 h-4 text-[var(--color-accent)]" />
-            )}
-            {subtab === 'script' && 'Chapter Script & Narration Queue'}
-            {subtab === 'characters' && 'Cast & Voice Assignments'}
-            {subtab === 'acx_qa' && 'ACX Broadcast & Audiobook Compliance QA'}
-            {subtab === 'm4b_export' && 'Native M4B Audiobook Packager'}
+          <h2 className="text-[20px] font-semibold leading-7 text-fg">
+            {subtab === 'script' && 'Chapter Script'}
+            {subtab === 'characters' && 'Cast & Voices'}
+            {subtab === 'acx_qa' && 'ACX QA'}
+            {subtab === 'm4b_export' && 'M4B Export'}
           </h2>
-          <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-            {subtab === 'script' && 'Edit multi-speaker chapters and synthesize spoken takes line by line.'}
-            {subtab === 'characters' && 'Assign local voice personas to narrative roles and inspect speaker coverage.'}
-            {subtab === 'acx_qa' && 'Validate chapter RMS (-23..-18 dBFS), true peak (<= -3.0 dBFS), and noise floor (<= -60 dBFS).'}
-            {subtab === 'm4b_export' && 'Encode chaptered AAC-LC M4B audiobook packages with cover artwork and ID3/MP4 tags.'}
+          <p className="mt-1 text-[13px] text-muted">
+            {subtab === 'script' && 'Synthesize spoken takes line by line.'}
+            {subtab === 'characters' && 'Assign voice personas to each narrative role.'}
+            {subtab === 'acx_qa' && 'Loudness, true peak and noise floor gates.'}
+            {subtab === 'm4b_export' && 'Chaptered AAC-LC with tags and artwork.'}
           </p>
         </div>
 
         {subtab === 'script' && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleRenderAll}
-              disabled={isRenderingAll}
-              leftIcon={<Sparkles className="w-4 h-4" />}
-            >
-              {isRenderingAll ? 'Synthesizing Takes...' : 'Render Script Takes'}
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleRenderAll}
+            disabled={isRenderingAll || !activeStory}
+            leftIcon={<Sparkles className="w-4 h-4" />}
+          >
+            {isRenderingAll ? 'Rendering…' : 'Render takes'}
+          </Button>
         )}
       </div>
 
       {stitchNotice && (
-        <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-sky-text text-xs font-mono flex items-center gap-2">
+        <div className="p-3 rounded-lg bg-surface-2 border border-strong text-sky-text text-[12px] font-mono flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
           <span>{stitchNotice}</span>
         </div>
       )}
 
-      {masterNotice && (
-        <div className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border-strong)] text-amber text-xs font-mono">
-          {masterNotice}
+      {notice && (
+        <div className="p-3 rounded-lg bg-surface-2 border border-strong text-amber text-[12px] font-mono">
+          {notice}
         </div>
       )}
 
       {/* Subtab 1: Chapter Script */}
       {subtab === 'script' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 space-y-4">
-            <Card title="Chapters & Scripts" subtitle={`${stories.length} story project(s)`}>
-              <div className="space-y-2 text-xs">
-                {stories.map((story) => (
-                  <div
-                    key={story.id}
-                    onClick={() => setActiveStoryId(story.id)}
-                    className={`p-3 rounded-lg border transition-colors cursor-pointer space-y-1 ${
-                      story.id === activeStoryId
-                        ? 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
-                        : 'bg-[var(--bg-app)] border-[var(--border)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <div className="font-medium text-[var(--color-fg)]">{story.title}</div>
-                    <div className="text-[11px] font-mono text-[var(--color-fg-muted)]">
-                      Chapter {story.chapter} · {story.lines.length} dialogue lines
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-8">
-            <Card
-              title={activeStory?.title || 'Story Script'}
-              subtitle={`Chapter ${activeStory?.chapter || 1} Dialogue Queue`}
-            >
-              <div className="space-y-4 text-xs">
-                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                  {activeStory?.lines.map((line, idx) => (
+        stories.length === 0 ? (
+          <Card title="No chapters yet">
+            <div className="flex flex-col items-center gap-4 py-6 text-center">
+              <p className="text-[13px] text-muted">Chapters you write appear here.</p>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleNewProject}
+                leftIcon={<Plus className="w-4 h-4" />}
+              >
+                New project
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-4">
+              <Card title="Chapters & Scripts" subtitle={`${stories.length} project(s)`}>
+                <div className="space-y-4">
+                  {stories.map((story) => (
                     <div
-                      key={line.id}
-                      className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-2"
+                      key={story.id}
+                      onClick={() => setActiveStoryId(story.id)}
+                      className={`p-3 rounded-lg border cursor-pointer space-y-1 ${
+                        story.id === activeStoryId
+                          ? 'bg-surface border-strong'
+                          : 'bg-app border-border hover:bg-hover'
+                      }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-muted font-medium w-4">#{idx + 1}</span>
-                          <span className="font-medium text-primary-text">{line.speaker}</span>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-medium border ${
-                            line.status === 'ready'
-                              ? 'bg-chip-sky text-sky-text border-border-strong'
-                              : line.status === 'failed'
-                              ? 'bg-chip-red text-red-text border-red'
-                              : 'bg-surface-2 text-muted border-border'
-                          }`}
-                        >
-                          {line.status}
-                        </span>
+                      <div className="font-medium text-fg text-[13px]">{story.title}</div>
+                      <div className="text-[12px] font-mono text-muted">
+                        Chapter {story.chapter} · {story.lines.length} lines
                       </div>
-                      <p className="text-[var(--color-fg)] text-xs italic pl-6 leading-relaxed">
-                        &ldquo;{line.text}&rdquo;
-                      </p>
-                      {line.take_duration && (
-                        <div className="pl-6 text-[10px] font-mono text-[var(--color-fg-muted)]">
-                          Duration: {line.take_duration}s · Synthesized WAV ready
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>
+              </Card>
+            </div>
 
-                <div className="pt-3 border-t border-[var(--color-border)] grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[11px] font-medium">
-                      Cast Speaker
-                    </label>
-                    <select
-                      value={newLineSpeaker}
-                      onChange={(e) => setNewLineSpeaker(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] font-mono text-xs"
-                    >
-                      {voices.map((v) => (
-                        <option key={v.id} value={v.name}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
+            <div className="lg:col-span-8">
+              <Card
+                title={activeStory?.title || 'Story Script'}
+                subtitle={`Chapter ${activeStory?.chapter || 1} dialogue queue`}
+              >
+                <div className="space-y-4">
+                  <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+                    {activeStory && activeStory.lines.length === 0 ? (
+                      <div className="p-6 text-center text-[13px] text-muted">No lines yet.</div>
+                    ) : (
+                      activeStory?.lines.map((line, idx) => (
+                        <div
+                          key={line.id}
+                          className="p-3 rounded-lg bg-surface border border-border space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono text-muted font-medium">#{idx + 1}</span>
+                              <span className="font-medium text-primary-text truncate">
+                                {line.speaker}
+                              </span>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded font-mono text-[12px] font-medium border shrink-0 ${
+                                line.status === 'ready'
+                                  ? 'bg-chip-sky text-sky-text border-strong'
+                                  : line.status === 'failed'
+                                  ? 'bg-chip-red text-red-text border-red'
+                                  : 'bg-surface-2 text-muted border-border'
+                              }`}
+                            >
+                              {line.status}
+                            </span>
+                          </div>
+                          <p className="text-fg text-[13px] italic pl-6 leading-relaxed">
+                            &ldquo;{line.text}&rdquo;
+                          </p>
+                          {line.take_duration && (
+                            <div className="pl-6 text-[12px] font-mono text-muted tabular-nums">
+                              Duration {line.take_duration}s · WAV ready
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[var(--color-fg-muted)] mb-1 text-[11px] font-medium">
-                      Spoken Line
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={newLineText}
-                        onChange={(e) => setNewLineText(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleAddLine()}
-                        placeholder="Enter dialog line to append..."
-                        className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-fg)] text-xs"
-                      />
-                      <Button variant="secondary" size="sm" onClick={handleAddLine} leftIcon={<Plus className="w-4 h-4" />}>
-                        Add
-                      </Button>
+
+                  <div className="pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-muted mb-1 text-[12px] font-medium">
+                        Speaker
+                      </label>
+                      <select
+                        value={newLineSpeaker}
+                        onChange={(e) => setNewLineSpeaker(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-md bg-surface-2 border border-border text-fg font-mono text-[13px]"
+                      >
+                        {voices.map((v) => (
+                          <option key={v.id} value={v.name}>
+                            {v.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-muted mb-1 text-[12px] font-medium">
+                        Line
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newLineText}
+                          onChange={(e) => setNewLineText(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleAddLine()}
+                          placeholder="Enter a dialogue line"
+                          className="flex-1 px-3 py-1.5 rounded-md bg-surface-2 border border-border text-fg text-[13px] placeholder:text-faint"
+                        />
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleAddLine}
+                          leftIcon={<Plus className="w-4 h-4" />}
+                        >
+                          Add
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            </div>
           </div>
-        </div>
+        )
       )}
 
       {/* Subtab 2: Cast & Voices */}
       {subtab === 'characters' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5">
-            <Card title="Cast Persona Roster" subtitle={`${voices.length} registered character voice(s)`}>
-              <div className="space-y-2.5 text-xs">
+            <Card title="Cast Persona Roster" subtitle={`${voices.length} registered voice(s)`}>
+              <div className="space-y-4">
                 {castSummary.map(({ voice, lineCount }) => (
                   <div
                     key={voice.id}
-                    className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between"
+                    className="p-3 rounded-lg bg-surface border border-border flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <div className="font-medium text-fg">{voice.name}</div>
-                      <div className="font-mono text-[10px] text-muted">
+                    <div className="min-w-0">
+                      <div className="font-medium text-fg text-[13px]">{voice.name}</div>
+                      <div className="font-mono text-[12px] text-muted">
                         {voice.kind} · speed {voice.speed.toFixed(2)}x · {voice.emotion}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-mono text-[11px] border border-border-strong">
+                    <span className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-mono text-[12px] border border-strong shrink-0">
                       {lineCount} line(s)
                     </span>
                   </div>
@@ -397,42 +427,51 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
           </div>
 
           <div className="lg:col-span-7">
-            <Card title="Line-to-Speaker Casting" subtitle={`Reassign voice personas inside ${activeStory?.title || 'chapter'}`}>
-              <div className="space-y-2.5 text-xs">
-                {activeStory?.lines.map((line, idx) => (
-                  <div
-                    key={line.id}
-                    className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono text-[10px] text-muted">Line #{idx + 1}</div>
-                      <div className="text-fg truncate">&ldquo;{line.text}&rdquo;</div>
-                    </div>
-                    <select
-                      value={line.speaker}
-                      onChange={(e) => {
-                        const speaker = e.target.value;
-                        setStories((prev) =>
-                          prev.map((s) =>
-                            s.id === activeStory.id
-                              ? {
-                                  ...s,
-                                  lines: s.lines.map((l) => (l.id === line.id ? { ...l, speaker } : l)),
-                                }
-                              : s
-                          )
-                        );
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] text-fg font-mono text-xs shrink-0"
+            <Card
+              title="Line-to-Speaker Casting"
+              subtitle={`Line speaker in ${activeStory?.title || 'chapter'}`}
+            >
+              <div className="space-y-4">
+                {activeStory && activeStory.lines.length === 0 ? (
+                  <div className="p-6 text-center text-[13px] text-muted">No lines yet.</div>
+                ) : (
+                  activeStory?.lines.map((line, idx) => (
+                    <div
+                      key={line.id}
+                      className="p-3 rounded-lg bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      {voices.map((v) => (
-                        <option key={v.id} value={v.name}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
+                      <div className="min-w-0">
+                        <div className="font-mono text-[12px] text-muted">Line #{idx + 1}</div>
+                        <div className="text-fg text-[13px] truncate">&ldquo;{line.text}&rdquo;</div>
+                      </div>
+                      <select
+                        value={line.speaker}
+                        onChange={(e) => {
+                          const speaker = e.target.value;
+                          setStories((prev) =>
+                            prev.map((s) =>
+                              s.id === activeStory.id
+                                ? {
+                                    ...s,
+                                    lines: s.lines.map((l) =>
+                                      l.id === line.id ? { ...l, speaker } : l
+                                    ),
+                                  }
+                                : s
+                            )
+                          );
+                        }}
+                        className="px-2.5 py-1.5 rounded-md bg-surface-2 border border-border text-fg font-mono text-[13px] shrink-0"
+                      >
+                        {voices.map((v) => (
+                          <option key={v.id} value={v.name}>
+                            {v.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))
+                )}
               </div>
             </Card>
           </div>
@@ -443,31 +482,47 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
       {subtab === 'acx_qa' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5">
-            <Card title="Chapter Batch Inputs" subtitle="ACX Targets: RMS -23..-18 dBFS · True Peak <= -3.0 dBFS · Floor <= -60 dBFS">
-              <div className="space-y-3 text-xs">
+            <Card title="Chapter Batch Inputs" subtitle="Chapter WAVs to analyze">
+              <div className="space-y-4">
                 {acxChapters.map((ch, idx) => (
-                  <div key={idx} className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] text-muted">Chapter #{idx + 1}</span>
+                  <div
+                    key={idx}
+                    className="p-3 rounded-lg bg-surface border border-border space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[12px] text-muted">Chapter #{idx + 1}</span>
                       {acxChapters.length > 1 && (
                         <button
                           type="button"
                           onClick={() => setAcxChapters((prev) => prev.filter((_, i) => i !== idx))}
+                          aria-label="Remove chapter"
+                          title="Remove chapter"
                           className="text-red-text cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
-                    <PathField
-                      label="Audio WAV path"
-                      value={ch.audio_path}
-                      onChange={(path) =>
+                    <Input
+                      label="Title"
+                      value={ch.title}
+                      onChange={(e) =>
                         setAcxChapters((prev) =>
-                          prev.map((item, i) => (i === idx ? { ...item, audio_path: path } : item))
+                          prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
                         )
                       }
-                      kind="audio-in"
+                    />
+                    <Input
+                      label="Chapter WAV"
+                      placeholder="Audio file to read"
+                      value={ch.audio_path}
+                      onChange={(e) =>
+                        setAcxChapters((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, audio_path: e.target.value } : item
+                          )
+                        )
+                      }
                     />
                   </div>
                 ))}
@@ -484,7 +539,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                       ])
                     }
                   >
-                    Add Chapter
+                    Add chapter
                   </Button>
                   <Button
                     variant="primary"
@@ -493,7 +548,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                     disabled={isChecking}
                     leftIcon={<ShieldCheck className="w-4 h-4" />}
                   >
-                    {isChecking ? 'Analyzing...' : 'Run ACX Compliance Check'}
+                    {isChecking ? 'Checking…' : 'Run check'}
                   </Button>
                 </div>
               </div>
@@ -502,41 +557,41 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
 
           <div className="lg:col-span-7">
             <Card
-              title="ACX QA Inspection Results"
+              title="Inspection Results"
               subtitle={
                 acxReport
-                  ? `${acxReport.compliant_count}/${acxReport.total_count} chapters passed all ACX gates`
-                  : 'Run an inspection to compute RMS, quarter-sample true peak, and noise floor'
+                  ? `${acxReport.compliant_count}/${acxReport.total_count} chapters passed`
+                  : 'No report yet'
               }
             >
               {!acxReport ? (
-                <div className="p-8 text-center text-xs text-muted italic">
-                  Add rendered chapter WAV files and click &ldquo;Run ACX Compliance Check&rdquo;.
+                <div className="p-8 text-center text-[13px] text-muted">
+                  No chapters checked yet.
                 </div>
               ) : (
-                <div className="space-y-2.5 text-xs">
+                <div className="space-y-4">
                   {acxReport.chapters.map((chapter) => (
                     <div
                       key={chapter.title}
-                      className="p-3 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] space-y-1.5"
+                      className="p-3 rounded-lg bg-surface-2 border border-border space-y-1.5"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-[var(--color-fg)]">{chapter.title}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-fg text-[13px]">{chapter.title}</span>
                         <span
                           className={
                             chapter.compliant
-                              ? 'px-2 py-0.5 rounded bg-chip-sky text-sky-text font-mono text-[10px]'
-                              : 'px-2 py-0.5 rounded bg-chip-red text-red-text font-mono text-[10px]'
+                              ? 'px-2 py-0.5 rounded bg-chip-sky text-sky-text font-mono text-[12px]'
+                              : 'px-2 py-0.5 rounded bg-chip-red text-red-text font-mono text-[12px]'
                           }
                         >
                           {chapter.compliant ? 'ACX PASS' : 'NEEDS FIX'}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-[var(--color-fg-muted)] tabular-nums">
-                        RMS: {chapter.rms_dbfs.toFixed(1)} dBFS · True Peak: {chapter.true_peak_dbfs.toFixed(1)} dBFS · Noise Floor: {chapter.noise_floor_dbfs.toFixed(1)} dBFS
+                      <div className="font-mono text-[12px] text-muted tabular-nums">
+                        RMS {chapter.rms_dbfs.toFixed(1)} dBFS · Peak {chapter.true_peak_dbfs.toFixed(1)} dBFS · Floor {chapter.noise_floor_dbfs.toFixed(1)} dBFS
                       </div>
                       {chapter.failures.map((f) => (
-                        <div key={f} className="text-[11px] text-amber">
+                        <div key={f} className="text-[12px] text-amber">
                           • {f}
                         </div>
                       ))}
@@ -553,12 +608,27 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
       {subtab === 'm4b_export' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6">
-            <Card title="M4B Container & Metadata" subtitle="Pure-Rust AAC-LC + chpl chapter atoms">
-              <div className="space-y-3 text-xs">
-                <PathField label="Rendered master WAV" value={masterPath} onChange={setMasterPath} kind="save" saveExtension="wav" />
-                <PathField label="Output .m4b path (optional)" value={outputM4bPath} onChange={setOutputM4bPath} kind="save" saveExtension="m4b" />
-                <PathField label="Cover artwork JPEG / PNG (optional)" value={coverPath} onChange={setCoverPath} kind="image-in" />
-                <div className="grid grid-cols-2 gap-3">
+            <Card title="Container & Metadata" subtitle="Master, cover and tag metadata">
+              <div className="space-y-4">
+                <Input
+                  label="Rendered master WAV"
+                  placeholder="File to write"
+                  value={masterPath}
+                  onChange={(e) => setMasterPath(e.target.value)}
+                />
+                <Input
+                  label="Output .m4b path (optional)"
+                  placeholder="File to write"
+                  value={outputM4bPath}
+                  onChange={(e) => setOutputM4bPath(e.target.value)}
+                />
+                <Input
+                  label="Cover artwork JPEG / PNG (optional)"
+                  placeholder="Cover image"
+                  value={coverPath}
+                  onChange={(e) => setCoverPath(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-4">
                   <Input
                     label="Narrator"
                     placeholder="Narrator name"
@@ -579,29 +649,33 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                   disabled={isExporting}
                   leftIcon={<FileAudio className="w-4 h-4" />}
                 >
-                  {isExporting ? 'Muxing .m4b...' : 'Build Chaptered M4B Package'}
+                  {isExporting ? 'Muxing…' : 'Build M4B'}
                 </Button>
               </div>
             </Card>
           </div>
 
           <div className="lg:col-span-6">
-            <Card title="Chapter Map & Output Report" subtitle={`${bookChapters().length} chapter marker(s)`}>
-              <div className="space-y-3 text-xs">
+            <Card
+              title="Chapter Map"
+              subtitle={`${bookChapters().length} chapter marker(s)`}
+            >
+              <div className="space-y-4">
                 {bookChapters().map((ch) => (
                   <div
                     key={ch.title}
-                    className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-between font-mono text-[11px]"
+                    className="p-2.5 rounded-lg bg-surface border border-border flex items-center justify-between gap-2 font-mono text-[12px]"
                   >
-                    <span className="text-fg">{ch.title}</span>
-                    <span className="text-muted">
+                    <span className="text-fg truncate">{ch.title}</span>
+                    <span className="text-muted shrink-0">
                       start {ch.start_secs.toFixed(1)}s · len {ch.duration_secs.toFixed(1)}s
+                      {renderedSeconds === 0 ? ' est.' : ''}
                     </span>
                   </div>
                 ))}
 
                 {m4bReport && (
-                  <div className="p-3 rounded-lg bg-chip-sky border border-border-strong font-mono text-[11px] text-sky-text space-y-1">
+                  <div className="p-3 rounded-lg bg-chip-sky border border-strong font-mono text-[12px] text-sky-text space-y-1">
                     <div>
                       Exported {m4bReport.chapter_count} chapter(s) · {m4bReport.frames} AAC frames ·{' '}
                       {m4bReport.duration_secs.toFixed(1)}s

@@ -22,7 +22,7 @@
 
 ## 2. Packaging Build Verification
 
-- **AppImage Assembly (`scripts/build-appimage.sh`):**
+- **AppImage Assembly (`scripts/build-appimage.sh`, removed 2026-12-06):**
   - Generated complete `AppDir` tree with binaries `audio-labs-pro`, `alp-cli`, and `alp-infer`.
   - Created standalone executable `AppRun` launcher with dynamic library and XDG path routing.
   - Successfully verified structure and launcher execution.

@@ -5,8 +5,9 @@
 use alp_session::{
     AudioDeviceDto, DesktopTtsReportDto, DesktopVoiceProfileDto, DiscoveredPluginDto,
     FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto,
-    SpectralRepairReport, SpectralRepairRequestDto, TimeStretchReport, TimeStretchRequestDto,
-    TimelineDto, TranscriptionReport, analyze_file_loudness, desktop_spectral_repair_file,
+    PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport, SpectralRepairRequestDto,
+    TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
+    analyze_file_loudness, desktop_pitch_shift_file, desktop_spectral_repair_file,
     desktop_time_stretch_file, desktop_transcribe_audio as bridge_transcribe_audio,
     discover_system_plugins, list_audio_devices, list_model_catalogue, list_voice_profiles,
     preview_lexicon_markup, probe_hardware_profile, synthesize_tts_preview, verify_model_integrity,
@@ -204,6 +205,12 @@ pub fn dsp_spectral_repair_file(
 #[tauri::command]
 pub fn dsp_time_stretch_file(request: TimeStretchRequestDto) -> Result<TimeStretchReport, String> {
     desktop_time_stretch_file(&request)
+}
+
+/// Run an offline resample+WSOLA pitch shift, preserving duration.
+#[tauri::command]
+pub fn dsp_pitch_shift_file(request: PitchShiftRequestDto) -> Result<PitchShiftReport, String> {
+    desktop_pitch_shift_file(&request)
 }
 
 /// Measure integrated LUFS, sample peak, and true peak of an audio file.

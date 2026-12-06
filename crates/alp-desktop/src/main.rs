@@ -4,7 +4,7 @@
 //! Tauri 2, `raw-window-handle 0.6`, and `x11rb`.
 
 mod commands;
-mod glass;
+mod display;
 mod plugin_window;
 mod state;
 mod studio_commands;
@@ -16,7 +16,7 @@ use crate::commands::{
     SessionRevisionPayload, audiobook_acx_analyze, audiobook_export_m4b, dsp_macro_batch,
     dubbing_fit_rate, dubbing_remux, dubbing_separate_stems, effects_get_response,
     get_ai_activity_log, get_ai_status, get_benchmark_1hour_peaks, get_clip_spectrogram,
-    get_glass_report, get_project_summary, get_timeline_state, get_transport_state,
+    get_display_report, get_project_summary, get_timeline_state, get_transport_state,
     get_waveform_peaks, get_workspace_state, pause_transport, play_transport, plugin_editor_close,
     plugin_editor_list, plugin_editor_open, reset_workspace_layout, respond_ai_approval,
     save_workspace_state, seek_transport, set_ai_permission_tier, set_transport_loop,
@@ -28,15 +28,15 @@ use crate::commands::{
     timeline_slip_clip, timeline_split_clip, timeline_trim_clip, timeline_undo, toggle_ai_control,
     trigger_demo_edit, undo_ai_change,
 };
-use crate::glass::probe;
+use crate::display::probe;
 use crate::state::AppState;
 use crate::studio_commands::{
     analyze_audio_file_loudness, apply_pronunciation_lexicon, desktop_transcribe_audio,
-    desktop_tts_synthesize, dsp_spectral_repair_file, dsp_time_stretch_file, get_audio_devices,
-    get_discovered_plugins, get_hardware_profile, get_model_catalogue, get_voice_profiles,
-    timeline_add_track, timeline_set_master_gain, timeline_set_track_gain, timeline_set_track_pan,
-    timeline_toggle_track_arm, timeline_toggle_track_mute, timeline_toggle_track_solo,
-    verify_model_integrity_cmd,
+    desktop_tts_synthesize, dsp_pitch_shift_file, dsp_spectral_repair_file, dsp_time_stretch_file,
+    get_audio_devices, get_discovered_plugins, get_hardware_profile, get_model_catalogue,
+    get_voice_profiles, timeline_add_track, timeline_set_master_gain, timeline_set_track_gain,
+    timeline_set_track_pan, timeline_toggle_track_arm, timeline_toggle_track_mute,
+    timeline_toggle_track_solo, verify_model_integrity_cmd,
 };
 
 fn main() {
@@ -54,9 +54,9 @@ fn main() {
         .setup(move |app| {
             if let Some(window) = app.get_webview_window("main") {
                 let report = probe(&window);
-                tracing::info!("Compositor glass report: {}", report);
-                if let Ok(mut glass) = state_for_setup.glass.lock() {
-                    *glass = report;
+                tracing::info!("Window display report: {}", report);
+                if let Ok(mut display) = state_for_setup.display.lock() {
+                    *display = report;
                 }
                 match crate::plugin_window::host_window_id(&window) {
                     Ok(xid) => {
@@ -123,7 +123,7 @@ fn main() {
             get_workspace_state,
             save_workspace_state,
             reset_workspace_layout,
-            get_glass_report,
+            get_display_report,
             trigger_demo_edit,
             play_transport,
             pause_transport,
@@ -188,6 +188,7 @@ fn main() {
             get_voice_profiles,
             desktop_tts_synthesize,
             apply_pronunciation_lexicon,
+            dsp_pitch_shift_file,
             dsp_spectral_repair_file,
             dsp_time_stretch_file,
             analyze_audio_file_loudness,

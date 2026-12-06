@@ -86,7 +86,7 @@ export function Menu({ trigger, items, align = 'left' }: MenuProps) {
                   <span>{item.label}</span>
                 </span>
                 {item.shortcut && (
-                  <kbd className="rounded border border-border bg-surface-2 px-1 py-0.5 font-mono text-[10px] text-muted">
+                  <kbd className="rounded border border-border bg-surface-2 px-1 py-0.5 font-mono text-[12px] text-muted">
                     {item.shortcut}
                   </kbd>
                 )}
