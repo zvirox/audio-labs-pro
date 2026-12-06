@@ -11,6 +11,14 @@ Time-based effects for `alp-engine` insert racks and offline renders: single-tap
 - `Reverb`: `new(room_size, damping, mix)`, `set_room_size`, `set_damping`, `set_mix`. Four parallel combs (1116/1188/1277/1356 samples at 44.1 kHz) into two series all-passes (556/441 samples), scaled to the session sample rate.
 - All three implement `alp_dsp::Effect` (`name`, `prepare`, `process`, `reset`).
 
+## Smoothing
+
+Delay and Echo slew-limit tap-time changes to one buffer step per frame
+(`MAX_SLEW_SAMPLES_PER_FRAME` = 1 sample). A user drag of `delay_ms` therefore
+ramps the read index instead of jumping it, which removes the click. `prepare`
+and `reset` initialize the smoothed tap to the configured length, so
+non-changing streams are bit-identical to the unsmoothed implementation.
+
 ## Data flow
 
 1. `alp-engine::insert_rack` maps an `EffectRef` kind (`delay`, `echo`, `reverb`) and its numeric parameters to these structs.

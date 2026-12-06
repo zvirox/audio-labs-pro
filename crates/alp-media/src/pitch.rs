@@ -4,6 +4,13 @@
 //! shortens it and raises the pitch by `ratio`), reinterpreting the samples at
 //! the original rate, then restoring the original duration with WSOLA
 //! [`time_stretch`]. Everything runs offline; no audio callback is involved.
+//!
+//! **Formant caveat:** resampling shifts the spectral envelope with the pitch,
+//! so formants move too. At small shifts (a few semitones) this is inaudible on
+//! most voices; at large shifts the result is the familiar "chipmunk"/"slow
+//! voice" colouration, unlike a formant-preserving phase-vocoder shifter.
+//! `pitch_shift` keeps the resample+WSOLA method by design; consumers who need
+//! formant-preserving pitch correction should post-process with an EQ bed.
 
 use crate::error::MediaError;
 use crate::pcm::PcmBuffer;

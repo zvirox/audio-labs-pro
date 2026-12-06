@@ -658,7 +658,7 @@ function renderPanelContent(
     case 'effects':
       return (
         <div className="space-y-2">
-          {['Parametric 8-Band EQ', 'Multiband Dynamics', 'Convolution Reverb'].map((fx) => (
+          {['Parametric EQ', 'Multiband Compressor', 'Delay / Multi-Tap Echo', 'Reverb (algorithmic)'].map((fx) => (
             <div
               key={fx}
               className="p-2.5 rounded-lg bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-between"

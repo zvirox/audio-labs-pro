@@ -304,6 +304,12 @@ cancellation between segments, so `job_cancel` stops them promptly.
 | `dsp_time_stretch` (ext) | Export | `input_path`, `output_path`, `ratio` | `{ path, ratio, duration_secs }` |
 | `dsp_pitch_shift` (ext) | Export | `input_path`, `output_path`, `semitones` | `{ path, semitones, duration_secs }` |
 
+- **`dsp_pitch_shift` formant caveat:** the resample+WSOLA method moves the
+  spectral envelope with the pitch, so a `+12` semitone shift is the classic
+  "chipmunk" colour, not a formant-corrected transpose. Small shifts (±3
+  semitones) are usually fine on speech; large shifts should be auditioned
+  before use in a master.
+
 - All six are offline file-to-file operations; paths are confined to the
   workspace sandbox. They never modify the active project timeline.
 - `dubbing_separate_stems` talks to the running `alp-infer` daemon via

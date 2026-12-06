@@ -10,6 +10,14 @@ Offline pitch shifting that preserves duration. A shift resamples the buffer at 
 - Shifts are limited to `-24..=24` semitones; values within 0.01 semitones return a copy.
 - Ratio is `2^(semitones / 12)`; the intermediate resample targets `sample_rate / ratio`.
 
+## Method caveat
+
+`pitch_shift` uses resample (`rate / ratio`) plus WSOLA duration restoration.
+The spectral envelope moves with the pitch, so **formants shift with it**: at
+large shifts the result is the classic "chipmunk" colour. This is documented in
+the `dsp_pitch_shift` MCP tool description and `docs/mcp/TOOLS.md`. The method
+is kept by design; formant-preserving pitch correction is not implemented.
+
 ## Data flow
 
 1. Validate the semitone range.
