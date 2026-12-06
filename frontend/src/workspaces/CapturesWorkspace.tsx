@@ -11,6 +11,7 @@
 import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
+import { PathField } from '../kit/PathField';
 import { Input } from '../kit/Input';
 import { Toggle } from '../kit/Toggle';
 import { Meter } from '../kit/Meter';
@@ -77,7 +78,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
   // Click Removal / Batch Macro + Time Stretch state
   const [macroInDir, setMacroInDir] = useState('');
   const [macroOutDir, setMacroOutDir] = useState('');
-  const [macroEffectId, setMacroEffectId] = useState('voice_cleanup');
+  const [macroEffectId, setMacroEffectId] = useState('');
   const [macroReport, setMacroReport] = useState<MacroJobReportDto | null>(null);
   const [stretchIn, setStretchIn] = useState('');
   const [stretchOut, setStretchOut] = useState('');
@@ -218,7 +219,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
           input_dir: macroInDir.trim(),
           output_dir: macroOutDir.trim(),
           overwrite: false,
-          steps: [{ effect_id: macroEffectId.trim() || 'voice_cleanup', params: {} }],
+          steps: [{ effect_id: macroEffectId.trim(), params: {} }],
         })
       );
     } catch (err) {
@@ -366,12 +367,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
               <div className="space-y-4 text-xs">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-1 min-w-[220px]">
-                    <Input
-                      label="Audio file to transcribe"
-                      placeholder="/path/to/recording.wav"
-                      value={sttPath}
-                      onChange={(e) => setSttPath(e.target.value)}
-                    />
+                    <PathField label="Audio file to transcribe" value={sttPath} onChange={setSttPath} kind="save" saveExtension="wav" />
                   </div>
                   <Button
                     variant="primary"
@@ -450,8 +446,8 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                     </Button>
                   ))}
                 </div>
-                <Input label="Source audio path" placeholder="/path/to/noisy.wav" value={repairInput} onChange={(e) => setRepairInput(e.target.value)} />
-                <Input label="Output clean WAV" placeholder="/path/to/denoised.wav" value={repairOutput} onChange={(e) => setRepairOutput(e.target.value)} />
+                <PathField label="Source audio path" value={repairInput} onChange={setRepairInput} kind="audio-in" />
+                <PathField label="Output clean WAV" value={repairOutput} onChange={setRepairOutput} kind="save" saveExtension="wav" />
 
                 {repairMode === 'notch' ? (
                   <Input label="Notch center frequency (Hz)" value={centerHz} onChange={(e) => setCenterHz(e.target.value)} />
@@ -497,8 +493,8 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card title="Batch De-Click & Cleanup Macro" subtitle="Directory DSP pipeline via alp-engine MacroChain">
             <div className="space-y-3 text-xs">
-              <Input label="Input directory" placeholder="/path/to/raw-takes" value={macroInDir} onChange={(e) => setMacroInDir(e.target.value)} />
-              <Input label="Output directory" placeholder="/path/to/cleaned" value={macroOutDir} onChange={(e) => setMacroOutDir(e.target.value)} />
+              <PathField label="Input directory" value={macroInDir} onChange={setMacroInDir} kind="directory" />
+              <PathField label="Output directory" value={macroOutDir} onChange={setMacroOutDir} kind="directory" />
               <div>
                 <label className="block text-muted mb-1 font-medium">Cleanup Effect Preset</label>
                 <select
@@ -506,7 +502,8 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                   onChange={(e) => setMacroEffectId(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-fg font-mono text-xs"
                 >
-                  <option value="voice_cleanup">voice_cleanup (Hum + Click + De-Ess)</option>
+                  <option value="">Select an effect</option>
+                  <option value="voice_cleanup">Voice cleanup (Hum + Click + De-Ess)</option>
                   <option value="click_removal">click_removal</option>
                   <option value="hum_removal">hum_removal</option>
                   <option value="gain">gain</option>
@@ -525,8 +522,8 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
 
           <Card title="WSOLA Time-Stretch" subtitle="Pitch-preserving duration scaling">
             <div className="space-y-3 text-xs">
-              <Input label="Input audio path" placeholder="/path/to/take.wav" value={stretchIn} onChange={(e) => setStretchIn(e.target.value)} />
-              <Input label="Output WAV path" placeholder="/path/to/stretched.wav" value={stretchOut} onChange={(e) => setStretchOut(e.target.value)} />
+              <PathField label="Input audio path" value={stretchIn} onChange={setStretchIn} kind="audio-in" />
+              <PathField label="Output WAV path" value={stretchOut} onChange={setStretchOut} kind="save" saveExtension="wav" />
               <Input label="Ratio (e.g. 0.85 faster, 1.25 slower)" value={stretchRatio} onChange={(e) => setStretchRatio(e.target.value)} />
               <Button variant="secondary" size="sm" onClick={handleRunStretch} disabled={busy === 'stretch'}>
                 {busy === 'stretch' ? 'Stretching...' : 'Stretch Audio'}
@@ -547,12 +544,7 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
           <div className="lg:col-span-6">
             <Card title="EBU R128 Loudness & True-Peak Audit" subtitle="Measure integrated LUFS, sample peak, and quarter-sample true peak">
               <div className="space-y-3 text-xs">
-                <Input
-                  label="Audio file path"
-                  placeholder="/path/to/master.wav"
-                  value={loudnessPath}
-                  onChange={(e) => setLoudnessPath(e.target.value)}
-                />
+                <PathField label="Audio file path" value={loudnessPath} onChange={setLoudnessPath} kind="save" saveExtension="wav" />
                 <Button variant="primary" size="sm" onClick={handleAnalyzeLoudness} disabled={busy === 'loudness'}>
                   {busy === 'loudness' ? 'Measuring...' : 'Analyze LUFS & True Peak'}
                 </Button>
@@ -586,8 +578,8 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
           <div className="lg:col-span-6">
             <Card title="Batch Loudness Normalizer" subtitle="Normalize directory WAVs via MacroChain">
               <div className="space-y-3 text-xs">
-                <Input label="Source directory" placeholder="/path/to/chapters" value={macroInDir} onChange={(e) => setMacroInDir(e.target.value)} />
-                <Input label="Normalized output directory" placeholder="/path/to/normalized" value={macroOutDir} onChange={(e) => setMacroOutDir(e.target.value)} />
+                <PathField label="Source directory" value={macroInDir} onChange={setMacroInDir} kind="directory" />
+                <PathField label="Normalized output directory" value={macroOutDir} onChange={setMacroOutDir} kind="directory" />
                 <Button
                   variant="secondary"
                   size="sm"

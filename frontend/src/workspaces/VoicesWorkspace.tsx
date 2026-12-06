@@ -144,13 +144,13 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       label="Word"
-                      placeholder="PipeWire"
+                      placeholder="Word"
                       value={newWord}
                       onChange={(e) => setNewWord(e.target.value)}
                     />
                     <Input
                       label="Spoken Form"
-                      placeholder="pipe-wire"
+                      placeholder="Spoken form"
                       value={newReplacement}
                       onChange={(e) => setNewReplacement(e.target.value)}
                     />

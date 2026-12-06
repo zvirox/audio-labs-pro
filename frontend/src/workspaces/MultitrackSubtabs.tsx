@@ -206,7 +206,7 @@ export function CueMarkersView({ timeline, currentTimeSecs, onUpdateTimeline, on
             <div className="space-y-3 text-xs">
               <Input
                 label="Marker Label"
-                placeholder="Chapter 2 Intro"
+                placeholder="Marker label"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
               />

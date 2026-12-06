@@ -129,7 +129,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
             <Input
               value={speakerName}
               onChange={(e) => setSpeakerName(e.target.value)}
-              placeholder="e.g. Linus Sebastian"
+              placeholder="Speaker name"
             />
           </div>
 
@@ -138,7 +138,7 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
             <Input
               value={attestedBy}
               onChange={(e) => setAttestedBy(e.target.value)}
-              placeholder="e.g. Studio Lead / Producer"
+              placeholder="Your name or role"
             />
           </div>
 

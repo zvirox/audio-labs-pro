@@ -12,6 +12,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Slider } from '../kit/Slider';
+import { PathField } from '../kit/PathField';
 import { Input } from '../kit/Input';
 import {
   getEffectsChain,
@@ -51,7 +52,7 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
   const [response, setResponse] = useState<BiquadResponseDto | null>(null);
   const [macroInput, setMacroInput] = useState('');
   const [macroOutput, setMacroOutput] = useState('');
-  const [macroEffect, setMacroEffect] = useState('voice_cleanup');
+  const [macroEffect, setMacroEffect] = useState('');
   const [macroReport, setMacroReport] = useState<MacroJobReportDto | null>(null);
   const [macroBusy, setMacroBusy] = useState(false);
   const [macroNotice, setMacroNotice] = useState<string | null>(null);
@@ -368,21 +369,11 @@ export function EffectsWorkspace({ subtab = 'eq' }: EffectsWorkspaceProps) {
           <div className="lg:col-span-6">
             <Card title="Batch DSP Macros" subtitle="Directory queue runner with cancellable jobs">
               <div className="space-y-3 text-xs">
-                <Input
-                  label="Input directory"
-                  placeholder="/path/to/source-takes"
-                  value={macroInput}
-                  onChange={(event) => setMacroInput(event.target.value)}
-                />
-                <Input
-                  label="Output directory"
-                  placeholder="/path/to/processed"
-                  value={macroOutput}
-                  onChange={(event) => setMacroOutput(event.target.value)}
-                />
+                <PathField label="Input directory" value={macroInput} onChange={setMacroInput} kind="directory" />
+                <PathField label="Output directory" value={macroOutput} onChange={setMacroOutput} kind="directory" />
                 <Input
                   label="Effect id"
-                  placeholder="voice_cleanup"
+                  placeholder="Effect id"
                   value={macroEffect}
                   onChange={(event) => setMacroEffect(event.target.value)}
                 />

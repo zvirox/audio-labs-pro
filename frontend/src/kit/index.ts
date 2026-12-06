@@ -14,3 +14,4 @@ export * from './Tooltip';
 export * from './Menu';
 export * from './Meter';
 export * from './Card';
+export * from './PathField';

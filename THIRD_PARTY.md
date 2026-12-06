@@ -15,6 +15,7 @@ editing, **P4-P8** used by multitrack, DSP, TTS, dictation, and voice profiles,
 |---|---|---|---|---|
 | tauri | 2.12.7 | MIT OR Apache-2.0 | M2 | desktop application framework, IPC runtime, and WebKitGTK wrapper (`alp-desktop`) |
 | tauri-build | 2.7.6 | MIT OR Apache-2.0 | M2 | compile-time asset packager and build code generator |
+| tauri-plugin-dialog | ^2 | MIT OR Apache-2.0 | fake-data pass | native file open/save dialogs used by every path field |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 | M2 | native window handle interoperability |
 | nix | 0.30.1 | MIT | P1 | safe Linux peer credentials and effective-UID checks for the UI control socket |
 | x11rb | 0.13.2 | MIT OR Apache-2.0 | P2 | Safe X11 display inspection utilities |

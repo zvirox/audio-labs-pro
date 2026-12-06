@@ -11,6 +11,7 @@
 import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
+import { PathField } from '../kit/PathField';
 import { Input } from '../kit/Input';
 import {
   analyzeAcxChapters,
@@ -458,24 +459,15 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
                         </button>
                       )}
                     </div>
-                    <Input
-                      label="Title"
-                      value={ch.title}
-                      onChange={(e) =>
-                        setAcxChapters((prev) =>
-                          prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
-                        )
-                      }
-                    />
-                    <Input
+                    <PathField
                       label="Audio WAV path"
-                      placeholder="/path/to/chapter-01.wav"
                       value={ch.audio_path}
-                      onChange={(e) =>
+                      onChange={(path) =>
                         setAcxChapters((prev) =>
-                          prev.map((item, i) => (i === idx ? { ...item, audio_path: e.target.value } : item))
+                          prev.map((item, i) => (i === idx ? { ...item, audio_path: path } : item))
                         )
                       }
+                      kind="audio-in"
                     />
                   </div>
                 ))}
@@ -563,34 +555,19 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
           <div className="lg:col-span-6">
             <Card title="M4B Container & Metadata" subtitle="Pure-Rust AAC-LC + chpl chapter atoms">
               <div className="space-y-3 text-xs">
-                <Input
-                  label="Rendered master WAV"
-                  placeholder="/path/to/book-master.wav"
-                  value={masterPath}
-                  onChange={(e) => setMasterPath(e.target.value)}
-                />
-                <Input
-                  label="Output .m4b path (optional)"
-                  placeholder="/path/to/audiobook.m4b"
-                  value={outputM4bPath}
-                  onChange={(e) => setOutputM4bPath(e.target.value)}
-                />
-                <Input
-                  label="Cover artwork JPEG / PNG (optional)"
-                  placeholder="/path/to/cover.jpg"
-                  value={coverPath}
-                  onChange={(e) => setCoverPath(e.target.value)}
-                />
+                <PathField label="Rendered master WAV" value={masterPath} onChange={setMasterPath} kind="save" saveExtension="wav" />
+                <PathField label="Output .m4b path (optional)" value={outputM4bPath} onChange={setOutputM4bPath} kind="save" saveExtension="m4b" />
+                <PathField label="Cover artwork JPEG / PNG (optional)" value={coverPath} onChange={setCoverPath} kind="image-in" />
                 <div className="grid grid-cols-2 gap-3">
                   <Input
                     label="Narrator"
-                    placeholder="Marcus Reed"
+                    placeholder="Narrator name"
                     value={bookNarrator}
                     onChange={(e) => setBookNarrator(e.target.value)}
                   />
                   <Input
                     label="Series"
-                    placeholder="Audio Labs Originals"
+                    placeholder="Series name"
                     value={bookSeries}
                     onChange={(e) => setBookSeries(e.target.value)}
                   />

@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
-import { Input } from '../kit/Input';
+import { PathField } from '../kit/PathField';
 import { separateStems, fitRate, remuxVideo } from '../ipc/client';
 import type {
   StemSeparationReport,
@@ -27,8 +27,8 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
   const [stems, setStems] = useState<StemSeparationReport | null>(null);
 
   const [takePath, setTakePath] = useState('');
-  const [targetDuration, setTargetDuration] = useState('');
   const [fitOutput, setFitOutput] = useState('');
+  const [targetDuration, setTargetDuration] = useState('');
   const [fitReport, setFitReport] = useState<RateFitReport | null>(null);
 
   const [videoPath, setVideoPath] = useState('');
@@ -155,18 +155,8 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
         {visible('stem_sep') && (
           <Card title="Stem Isolation" subtitle="Four-stem ONNX separation">
             <div className="space-y-3 text-xs">
-              <Input
-                label="Mixed audio"
-                placeholder="/path/to/mix.wav"
-                value={mixedPath}
-                onChange={(event) => setMixedPath(event.target.value)}
-              />
-              <Input
-                label="Stem output directory"
-                placeholder="/path/to/stems"
-                value={stemDir}
-                onChange={(event) => setStemDir(event.target.value)}
-              />
+              <PathField label="Mixed audio" value={mixedPath} onChange={setMixedPath} kind="save" saveExtension="wav" />
+              <PathField label="Stem output directory" value={stemDir} onChange={setStemDir} kind="directory" />
               <Button
                 variant="secondary"
                 size="xs"
@@ -201,24 +191,19 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
         {visible('adr') && (
           <Card title="ADR Dialog Fitting" subtitle="TTS speed then WSOLA stretch">
             <div className="space-y-3 text-xs">
-              <Input
-                label="Rendered take"
-                placeholder="/path/to/take.wav"
-                value={takePath}
-                onChange={(event) => setTakePath(event.target.value)}
-              />
-              <Input
-                label="Target window (seconds)"
-                placeholder="3.2"
-                value={targetDuration}
-                onChange={(event) => setTargetDuration(event.target.value)}
-              />
-              <Input
-                label="Fitted output"
-                placeholder="/path/to/fitted.wav"
-                value={fitOutput}
-                onChange={(event) => setFitOutput(event.target.value)}
-              />
+              <PathField label="Rendered take" value={takePath} onChange={setTakePath} kind="audio-in" />
+              <div className="space-y-1.5">
+                <span className="block text-[13px] font-medium leading-5 text-secondary">Target window (seconds)</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={targetDuration}
+                  onChange={(event) => setTargetDuration(event.target.value)}
+                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-border-strong focus:outline-none"
+                />
+              </div>
+              <PathField label="Fitted output" value={fitOutput} onChange={setFitOutput} kind="save" saveExtension="wav" />
               <Button
                 variant="secondary"
                 size="xs"
@@ -249,30 +234,10 @@ export function DubbingWorkspace({ subtab }: DubbingWorkspaceProps) {
         {visible('burn_in') && (
           <Card title="Subtitles & Remux" subtitle="Stream-copy video with dubbed audio">
             <div className="space-y-3 text-xs">
-              <Input
-                label="Source video"
-                placeholder="/path/to/source.mp4"
-                value={videoPath}
-                onChange={(event) => setVideoPath(event.target.value)}
-              />
-              <Input
-                label="Dubbed audio (optional)"
-                placeholder="/path/to/dub.wav"
-                value={dubAudioPath}
-                onChange={(event) => setDubAudioPath(event.target.value)}
-              />
-              <Input
-                label="Subtitle side file (optional)"
-                placeholder="/path/to/subtitles.srt"
-                value={subtitlePath}
-                onChange={(event) => setSubtitlePath(event.target.value)}
-              />
-              <Input
-                label="Output video"
-                placeholder="/path/to/dubbed.mp4"
-                value={remuxOutput}
-                onChange={(event) => setRemuxOutput(event.target.value)}
-              />
+              <PathField label="Source video" value={videoPath} onChange={setVideoPath} kind="video-in" />
+              <PathField label="Dubbed audio (optional)" value={dubAudioPath} onChange={setDubAudioPath} kind="save" saveExtension="wav" />
+              <PathField label="Subtitle side file (optional)" value={subtitlePath} onChange={setSubtitlePath} kind="subtitle-in" />
+              <PathField label="Output video" value={remuxOutput} onChange={setRemuxOutput} kind="save" saveExtension="mp4" />
               <Button
                 variant="secondary"
                 size="xs"

@@ -50,6 +50,7 @@ fn main() {
     let state_for_setup = app_state.clone();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             if let Some(window) = app.get_webview_window("main") {
                 let report = probe(&window);
