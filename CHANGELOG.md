@@ -3,7 +3,7 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
-## [Unreleased]
+## [0.1.0-beta.7] - 2026-12-06
 
 ### Added
 
