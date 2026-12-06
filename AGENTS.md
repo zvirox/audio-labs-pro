@@ -24,7 +24,8 @@ The **Linear-Style Solid Matte UI** is **FINAL and LOCKED**. Do not alter layout
 2. **Unsafe Code & Panics Forbidden in Desktop:** `alp-desktop` enforces zero `unsafe` blocks and returns structured `IpcError` DTOs.
 3. **Consent-Gated Voice Cloning:** Zero-shot cloning requires explicit speaker attestation in `alp-voice` and `CloningConsentModal`.
 4. **Repository Guards:** `./scripts/check-deps.sh`, `./scripts/check-docs.sh`, `./scripts/check-ui.sh`, and `./scripts/check-file-length.sh` must remain green.
-5. **Locked Release Packaging:** Distribution packages are built exclusively via `packaging/nfpm.yaml` (`.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS`).
+5. **No fake data or example placeholders in shipped UI or start-up state.** The app opens an empty untitled project (no seeded demo audio); lists show real IPC data or an empty state; inputs carry no example paths/names; `./scripts/check-no-placeholders.sh` (CI-enforced) fails on sample names, times, paths or demo seeds in `frontend/src`, `frontend/dist`, or non-test `alp-session`/`alp-desktop` Rust.
+6. **Locked Release Packaging:** Distribution packages are built exclusively via `packaging/nfpm.yaml` (`.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS`).
 
 ---
 

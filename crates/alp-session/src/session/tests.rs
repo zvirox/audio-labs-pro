@@ -36,7 +36,11 @@ fn attached_undo_restores_the_path_and_audio_context_of_the_original_project() {
     let second_root = tempfile::tempdir().expect("second project");
     let mut session = EditSession::open_or_demo(first_root.path().to_path_buf());
     session.add_track("Take").expect("track");
-    session.import_buffer(super::demo_fixture_buffer(48_000, 48_000 * 4), "take.wav", "take.wav");
+    session.import_buffer(
+        super::demo_fixture_buffer(48_000, 48_000 * 4),
+        "take.wav",
+        "take.wav",
+    );
     let first_path = session.paths.clone().expect("saved project");
     let source_id = session.project.sources.first().expect("demo source").id;
     let first_samples = session

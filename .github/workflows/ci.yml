@@ -59,6 +59,9 @@ jobs:
       - name: File length guard
         run: bash scripts/check-file-length.sh
 
+      - name: Fake data / placeholder guard
+        run: bash scripts/check-no-placeholders.sh
+
       - name: Dependency direction guard
         run: bash scripts/check-deps.sh
 

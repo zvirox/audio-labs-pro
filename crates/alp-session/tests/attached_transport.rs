@@ -17,6 +17,17 @@ use alp_api::control::{
 use alp_mcp::{JsonRpcRequest, JsonRpcResponse};
 use alp_session::{AiControlManager, EditSession, PermissionTier, TransportController};
 
+/// Local test fixture: a short sine buffer so the project has real audio.
+fn fixture_buffer(sample_rate: u32, frames: u64) -> alp_media::PcmBuffer {
+    let samples: Vec<f32> = (0..frames)
+        .map(|i| {
+            let t = i as f32 / sample_rate as f32;
+            (std::f32::consts::TAU * 220.0 * t).sin() * 0.5
+        })
+        .collect();
+    alp_media::PcmBuffer::new(sample_rate, 1, samples).expect("fixture buffer")
+}
+
 fn call_mcp(
     stream: &mut UnixStream,
     rx: &Receiver<ControlResponse>,
@@ -76,7 +87,7 @@ fn attached_transport_tools_drive_the_live_controller() {
     let mut session = EditSession::open_or_demo(temp.path().join("project"));
     // Real content so the live transport has a duration to move inside.
     session.add_track("Take").expect("track");
-    session.import_buffer(alp_session::demo_fixture_buffer(48_000, 48_000 * 30), "take.wav", "take.wav");
+    session.import_buffer(fixture_buffer(48_000, 48_000 * 30), "take.wav", "take.wav");
     assert!(session.duration_secs() > 10.0, "seeded duration");
     session.mark_attached_saved();
     let initial_undo = session.undo_steps();

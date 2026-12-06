@@ -260,7 +260,6 @@ dependencies = [
  "alp-engine",
  "alp-mcp",
  "alp-media",
- "alp-session",
  "alp-voice",
  "serde",
  "serde_json",

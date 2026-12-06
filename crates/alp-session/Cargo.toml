@@ -20,11 +20,7 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 
-[features]
-test-support = []
-
 [dev-dependencies]
-alp-session = { path = ".", features = ["test-support"] }
 tempfile.workspace = true
 
 [lints]

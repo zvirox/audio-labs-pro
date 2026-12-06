@@ -14,12 +14,15 @@ use std::time::{Duration, Instant};
 
 use alp_core::{
     AddClip, AddSource, Clip, ClipFragment, ClipId, Clipboard, Command, CommandStack, FrameRange,
-    Project, ProjectPaths, PunchIn, Selection, Source, SourceId, Track, TrackId, secs_to_frames,
+    Project, ProjectPaths, PunchIn, Selection, Source, SourceId, TrackId,
 };
 use alp_engine::SourceAudio;
 use alp_media::{PcmBuffer, WavBitDepth, decode, write_wav};
 
 use crate::timeline::{SpectralSelectionDto, TimelinePanPointDto, TrackViewMode};
+
+#[cfg(test)]
+use alp_core::{Track, secs_to_frames};
 
 mod export;
 mod import;
@@ -33,7 +36,7 @@ pub use self::import::ImportedAudio;
 pub const NORMALIZE_TARGET: f32 = 0.98;
 
 /// Test fixture timeline length in seconds.
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 const DEMO_SECONDS: f64 = 20.0;
 
 /// A multitrack editing session with undoable commands.
@@ -645,12 +648,7 @@ impl EditSession {
                 if self.project.tracks.is_empty() {
                     let _ = self.add_track("Take 1");
                 } else {
-                    self.track_id = self
-                        .project
-                        .tracks
-                        .first()
-                        .expect("checked non-empty")
-                        .id;
+                    self.track_id = self.project.tracks.first().expect("checked non-empty").id;
                 }
             }
             target_tracks = vec![self.track_id];
@@ -820,17 +818,16 @@ impl Command for AttachedProjectCommand {
     }
 }
 
-
 /// Test-only fixtures. Never reachable from the desktop app: start-up uses
 /// `EditSession::empty`, so no synthetic audio is created in production.
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 impl EditSession {
     pub fn demo() -> EditSession {
         demo_inner(None)
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 fn demo_inner(paths: Option<ProjectPaths>) -> EditSession {
     let mut project = Project::new("Phase 4 demo").expect("valid default project");
     let source_id = SourceId::new();
@@ -878,7 +875,12 @@ fn demo_inner(paths: Option<ProjectPaths>) -> EditSession {
     EditSession {
         project,
         stack: CommandStack::new(),
-        selection: Selection::between(track_id, secs_to_frames(2.0, rate), secs_to_frames(4.0, rate), 1),
+        selection: Selection::between(
+            track_id,
+            secs_to_frames(2.0, rate),
+            secs_to_frames(4.0, rate),
+            1,
+        ),
         clipboard: Clipboard::default(),
         selected_clip: Some(first.id),
         track_id,
@@ -898,7 +900,7 @@ fn demo_inner(paths: Option<ProjectPaths>) -> EditSession {
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 pub fn demo_fixture_buffer(sample_rate: u32, frame_count: u64) -> PcmBuffer {
     let samples: Vec<f32> = (0..frame_count)
         .map(|frame| {
@@ -913,7 +915,6 @@ pub fn demo_fixture_buffer(sample_rate: u32, frame_count: u64) -> PcmBuffer {
         .collect();
     PcmBuffer::new(sample_rate, 1, samples).expect("fixture buffer")
 }
-
 
 fn safe_file_stem(name: &str) -> String {
     let stem: String = name

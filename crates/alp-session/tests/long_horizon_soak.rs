@@ -11,6 +11,17 @@
 
 use alp_session::{EditSession, TransportController};
 
+/// Local test fixture: a short sine buffer so the project has real audio.
+fn fixture_buffer(sample_rate: u32, frames: u64) -> alp_media::PcmBuffer {
+    let samples: Vec<f32> = (0..frames)
+        .map(|i| {
+            let t = i as f32 / sample_rate as f32;
+            (std::f32::consts::TAU * 220.0 * t).sin() * 0.5
+        })
+        .collect();
+    alp_media::PcmBuffer::new(sample_rate, 1, samples).expect("fixture buffer")
+}
+
 /// Number of one-second-equivalent monitor callbacks in 24 hours.
 const TICKS_24H: u64 = 24 * 60 * 60;
 
@@ -25,7 +36,14 @@ fn rss_kb() -> Option<u64> {
 
 fn soak(ticks: u64, max_growth_kb: u64) {
     let mut transport = TransportController::new(ticks as f64, 48_000);
-    let session = EditSession::demo();
+    // Real content: the soak needs a project with a duration to move inside.
+    let mut session = EditSession::empty(None);
+    session.add_track("Take").expect("track");
+    session.import_buffer(
+        fixture_buffer(48_000, 48_000 * ticks.clamp(1, 60)),
+        "take.wav",
+        "take.wav",
+    );
     transport.play(&session).expect("play succeeds");
 
     let rss_start = rss_kb();
