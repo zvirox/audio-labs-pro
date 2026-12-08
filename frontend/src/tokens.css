@@ -43,10 +43,12 @@
   --inspector-width: 280px;
   --player-height: 56px;
 
-  /* Radii: cards 8px, buttons/inputs 6px, chips/tags/tooltips 4px */
+  /* Radii: cards 8px, buttons/inputs 6px, chips/tags/tooltips 4px.
+     Hero dashboard cards use the larger 12px tier (DESIGN.md §4.2). */
   --radius-chip: 4px;
   --radius-control: 6px;
   --radius-card: 8px;
+  --radius-hero: 12px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;

@@ -2,7 +2,7 @@
 
 11 Linear-styled workspace components (9 top-level destinations: Studio launcher + 6 studios + System Health + Preferences) built on `LinearCard`, `Card`, `Button`, `Slider`, `Toggle`, `Tabs`, the shared `PageShell`, and Canvas 2D views (chart-free):
 
-1. **`DashboardWorkspace`:** the Studio launcher — a 3×3 grid of feature cards (tinted icon tile, title, one-line description, arrow) that deep-link into workspace subtabs; no telemetry, no fabricated data.
+1. **`DashboardWorkspace`:** the Studio launcher — six large hero cards (Clone Voice, Speech, Multitrack, Audiobook, Dubbing, Transcribe; floating `--bg-surface-2` panels with original stroke artwork and always-visible arrows) above three compact cards (Effects, Repair, Models), each deep-linking into a workspace subtab; no telemetry, no fabricated data.
 2. **`SystemHealthWorkspace`:** live session/engine/automation status from real IPC (`getProjectSummary`, `getAiStatus`, `getHardwareProfile`) with no hardcoded percentages; hosts the `Native` / `rev N` badges formerly shown in the page header.
 3. **`VoicesWorkspace` & `CloningConsentModal`:** Zero-shot cloning profile list, mandatory written speaker consent attestation dialog, voice similarity and preview player.
 4. **`GenerateWorkspace`:** Text-to-speech synthesis prompt workbench, speech speed/pitch sliders, and rendered take history.

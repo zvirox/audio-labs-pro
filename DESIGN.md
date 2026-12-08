@@ -112,6 +112,12 @@ surface/palette rules are unchanged and still enforced.
 - One page shell for all workspaces; the header stack collapses to **tabs (if any) → page title → content**. No breadcrumb, no per-page toolbar row above the title, no repeated card subtitles.
 - Inspector opens as an **overlay** on top of the page (it never squeezes or clips content). No horizontal scrollbar at `1024×640` with the Inspector open and the sidebar expanded.
 - Cards: flat, `1px` `--border`, `8px` radius, hover uses `--bg-hover` only (no shadow growth).
+- **Hero cards (Studio launcher only):** the six primary features use a larger
+  floating tier — `172px` tall, `--bg-surface-2` fill, `1px` `--border-strong`,
+  `--radius-hero` (`12px`), `--shadow-card` elevation, a 52px icon tile, one
+  original stroke artwork motif (aria-hidden, series colour), and an
+  always-visible arrow. This 6-large + 3-compact hierarchy is deliberate and
+  distinct from a uniform grid; compact cards keep the flat 8px style above.
 
 ### 4.3 Copy budget
 
