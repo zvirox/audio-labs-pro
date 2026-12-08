@@ -3,6 +3,25 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
+## [0.1.0-beta.9] - 2026-12-08
+
+### Added
+
+- **Studio launcher hero tier.** Six large floating cards (Clone Voice, Speech,
+  Multitrack, Audiobook, Dubbing, Transcribe) with original stroke artwork,
+  a 12px hero radius and `--shadow-card` elevation, above three compact cards
+  (Effects, Repair, Models) — an ALP-unique 6+3 hierarchy.
+- **Expandable sidebar sub-menus.** Every workspace expands (chevron) to its
+  sub-pages under a guide line; the active workspace auto-expands and the
+  active sub-page is marked inline. The horizontal subtab bar is retained as a
+  second, synced path (and the fallback when the rail is collapsed to icons).
+
+### Fixed
+
+- Voice-library cleanup helper now targets the real `alp` data directory
+  (`<data>/voices/<id>/profile.json`); 14 pre-isolation `Eval Voice`
+  profiles were removed from the author's library with it.
+
 ## [0.1.0-beta.8] - 2026-12-06
 
 This release merges the beta.7 review fixes and the UI clean-up pass, and
