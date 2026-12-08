@@ -110,6 +110,12 @@ surface/palette rules are unchanged and still enforced.
 - Page padding `24px`; card padding `16px`; grid/stack gap `16px`; section gap `24px`.
 - One content shell on every page: `max-width: 1120px`, centered, same padding.
 - One page shell for all workspaces; the header stack collapses to **tabs (if any) → page title → content**. No breadcrumb, no per-page toolbar row above the title, no repeated card subtitles.
+- **Sub-page navigation lives in two places, kept in sync:** the sidebar groups
+  expand (chevron) to indented sub-pages under their workspace, *and* the
+  horizontal subtab bar remains under the header. Either path selects the same
+  `activeSubtab` state. The active workspace's group auto-expands; the
+  horizontal bar is also the fallback when the sidebar is collapsed to the
+  56px icon rail (sub-pages are hidden there).
 - Inspector opens as an **overlay** on top of the page (it never squeezes or clips content). No horizontal scrollbar at `1024×640` with the Inspector open and the sidebar expanded.
 - Cards: flat, `1px` `--border`, `8px` radius, hover uses `--bg-hover` only (no shadow growth).
 - **Hero cards (Studio launcher only):** the six primary features use a larger

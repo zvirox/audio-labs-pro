@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-import { PrimaryRail, WORKSPACE_LIST, DASHBOARD_ITEM } from './layout/PrimaryRail';
+import { PrimaryRail, WORKSPACE_LIST, WORKSPACE_SUBTABS, DASHBOARD_ITEM } from './layout/PrimaryRail';
 import { SubtabTopBar } from './layout/SubtabTopBar';
 import { InspectorDrawer } from './layout/InspectorDrawer';
 import { DockedPlayer } from './layout/DockedPlayer';
@@ -66,55 +66,6 @@ import type {
   PanelKind,
 } from './ipc/types';
 
-// Workspace contextual subtabs
-const WORKSPACE_SUBTABS: Record<string, { id: string; label: string }[]> = {
-  voice: [
-    { id: 'cloning', label: 'Cloning' },
-    { id: 'tts', label: 'Speech' },
-    { id: 'models', label: 'Models' },
-    { id: 'lexicon', label: 'Lexicon' },
-    { id: 'batch', label: 'Takes' },
-  ],
-  multitrack: [
-    { id: 'arranger', label: 'Arranger' },
-    { id: 'mixer', label: 'Mixer' },
-    { id: 'markers', label: 'Markers' },
-    { id: 'automation', label: 'Envelopes' },
-  ],
-  audiobook: [
-    { id: 'script', label: 'Script' },
-    { id: 'characters', label: 'Cast' },
-    { id: 'acx_qa', label: 'ACX QA' },
-    { id: 'm4b_export', label: 'M4B' },
-  ],
-  dubbing: [
-    { id: 'video_sync', label: 'Video' },
-    { id: 'stem_sep', label: 'Stems' },
-    { id: 'adr', label: 'ADR' },
-    { id: 'burn_in', label: 'Remux' },
-  ],
-  tools: [
-    { id: 'captures', label: 'Captures' },
-    { id: 'denoise', label: 'De-Noise' },
-    { id: 'clicks', label: 'Clicks' },
-    { id: 'loudness', label: 'Normalize' },
-    { id: 'tempo_pitch', label: 'Tempo & Pitch' },
-  ],
-  effects: [
-    { id: 'eq', label: 'EQ' },
-    { id: 'dynamics', label: 'Dynamics' },
-    { id: 'spatial', label: 'Cleanup' },
-    { id: 'time', label: 'Time' },
-    { id: 'vst', label: 'Plugins' },
-  ],
-  settings: [
-    { id: 'audio_dev', label: 'Audio' },
-    { id: 'models_cat', label: 'Models' },
-    { id: 'mcp_agents', label: 'MCP' },
-    { id: 'appearance', label: 'Window' },
-    { id: 'shortcuts', label: 'Shortcuts' },
-  ],
-};
 
 export default function App() {
   const [activeWorkspace, setActiveWorkspace] = useState('dashboard');
@@ -372,7 +323,9 @@ export default function App() {
         {/* Left Collapsible Sidebar (240px / 56px) */}
         <PrimaryRail
           activeWorkspace={activeWorkspace}
+          activeSubtabId={activeSubtab}
           onSelectWorkspace={handleSelectWorkspace}
+          onSelectSubtab={handleSelectFeature}
           onOpenCommandPalette={() => setIsPaletteOpen(true)}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
           collapsed={sidebarCollapsed}
