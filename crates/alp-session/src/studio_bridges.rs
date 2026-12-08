@@ -270,6 +270,174 @@ pub fn probe_hardware_profile() -> HardwareProfileDto {
     }
 }
 
+/// Live host statistics for the System Health page (one-shot snapshot).
+///
+/// Every field is measured from the host at call time; anything the OS does
+/// not expose is `None` and the UI renders an em dash rather than a number.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SystemStatsDto {
+    pub cpu_load_percent: Option<f64>,
+    pub ram_used_percent: f64,
+    pub ram_used_gb: f64,
+    pub ram_total_gb: f64,
+    pub cpu_cores: usize,
+    pub cpu_temp_celsius: Option<f64>,
+    pub disk_free_gb: Option<f64>,
+    pub disk_total_gb: Option<f64>,
+    pub gpu_detected: bool,
+    pub gpu_description: Option<String>,
+    pub inference_ready: bool,
+}
+
+/// Previous aggregate CPU counters for the delta-based load percentage.
+static LAST_CPU: std::sync::OnceLock<std::sync::Mutex<Option<(u64, u64)>>> =
+    std::sync::OnceLock::new();
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+/// Aggregate `/proc/stat` counters as (total, idle+iowait) jiffies.
+fn read_cpu_counters() -> Option<(u64, u64)> {
+    let content = std::fs::read_to_string("/proc/stat").ok()?;
+    let line = content.lines().find(|l| l.starts_with("cpu "))?;
+    let fields: Vec<u64> = line
+        .split_whitespace()
+        .skip(1)
+        .filter_map(|f| f.parse::<u64>().ok())
+        .collect();
+    if fields.len() < 5 {
+        return None;
+    }
+    let total: u64 = fields.iter().sum();
+    Some((total, fields[3] + fields[4]))
+}
+
+/// CPU load percent from successive `/proc/stat` samples. The first sample
+/// seeds the counters and falls back to the 1-minute load average.
+fn sample_cpu_load_percent(cores: usize) -> Option<f64> {
+    let current = read_cpu_counters()?;
+    let slot = LAST_CPU.get_or_init(|| std::sync::Mutex::new(None));
+    let mut guard = slot.lock().ok()?;
+    if let Some((prev_total, prev_idle)) = *guard {
+        let total_delta = current.0.saturating_sub(prev_total);
+        let idle_delta = current.1.saturating_sub(prev_idle);
+        *guard = Some(current);
+        if total_delta > 0 {
+            let busy = total_delta.saturating_sub(idle_delta);
+            return Some(round1(busy as f64 / total_delta as f64 * 100.0));
+        }
+    } else {
+        *guard = Some(current);
+    }
+    // First sample: approximate from the 1-minute load average.
+    let loadavg = std::fs::read_to_string("/proc/loadavg").ok()?;
+    let load1: f64 = loadavg.split_whitespace().next()?.parse().ok()?;
+    let cores = cores.max(1) as f64;
+    Some(round1((load1 / cores * 100.0).clamp(0.0, 100.0)))
+}
+
+/// CPU package temperature in Celsius from hwmon (`Package id 0`), falling
+/// back to the first x86/acpi thermal zone. `None` when no sensor answers.
+fn sample_cpu_temp_celsius() -> Option<f64> {
+    let millideg =
+        |path: &Path| -> Option<i64> { std::fs::read_to_string(path).ok()?.trim().parse().ok() };
+    if let Ok(entries) = std::fs::read_dir("/sys/class/hwmon") {
+        for entry in entries.flatten() {
+            let base = entry.path();
+            let Ok(name) = std::fs::read_to_string(base.join("name")) else {
+                continue;
+            };
+            let name = name.trim();
+            if !name.contains("coretemp") && !name.contains("x86_pkg_temp") {
+                continue;
+            }
+            if let Ok(labels) = std::fs::read_dir(&base) {
+                for label in labels.flatten() {
+                    let path = label.path();
+                    let Some(file) = path.file_name().and_then(|n| n.to_str()) else {
+                        continue;
+                    };
+                    if !file.starts_with("temp") || !file.ends_with("_label") {
+                        continue;
+                    }
+                    let Ok(text) = std::fs::read_to_string(&path) else {
+                        continue;
+                    };
+                    if text.trim() != "Package id 0" {
+                        continue;
+                    }
+                    let input = base.join(file.replace("_label", "_input"));
+                    if let Some(value) = millideg(&input) {
+                        return Some(round1(value as f64 / 1000.0));
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(entries) = std::fs::read_dir("/sys/class/thermal") {
+        for entry in entries.flatten() {
+            let base = entry.path();
+            let Ok(kind) = std::fs::read_to_string(base.join("type")) else {
+                continue;
+            };
+            let kind = kind.trim();
+            if (kind.contains("x86_pkg_temp") || kind.contains("acpitz"))
+                && let Some(value) = millideg(&base.join("temp"))
+            {
+                return Some(round1(value as f64 / 1000.0));
+            }
+        }
+    }
+    None
+}
+
+/// Free/total space of the filesystem holding the app data directory.
+fn sample_disk_space() -> (Option<f64>, Option<f64>) {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| PathBuf::from(h).join(".local").join("share"))
+                .unwrap_or_else(|| PathBuf::from("/"))
+        })
+        .join("alp");
+    let gib = 1024.0 * 1024.0 * 1024.0;
+    let free = fs4::available_space(&base)
+        .ok()
+        .map(|b| round1(b as f64 / gib));
+    let total = fs4::total_space(&base).ok().map(|b| round1(b as f64 / gib));
+    (free, total)
+}
+
+/// One-shot live host snapshot for the System Health page. Cheap enough to
+/// poll at 1 Hz (a few small `/proc` + `/sys` reads and one daemon ping).
+#[must_use]
+pub fn get_system_stats() -> SystemStatsDto {
+    let hw = HardwareProfile::probe();
+    let total_gb = hw.total_ram_gb();
+    let available_gb = hw.available_ram_gb();
+    let used_gb = (total_gb - available_gb).max(0.0);
+    let (disk_free_gb, disk_total_gb) = sample_disk_space();
+    SystemStatsDto {
+        cpu_load_percent: sample_cpu_load_percent(hw.cpu_cores),
+        ram_used_percent: if total_gb > 0.0 {
+            round1(used_gb / total_gb * 100.0)
+        } else {
+            0.0
+        },
+        ram_used_gb: round1(used_gb),
+        ram_total_gb: round1(total_gb),
+        cpu_cores: hw.cpu_cores,
+        cpu_temp_celsius: sample_cpu_temp_celsius(),
+        disk_free_gb,
+        disk_total_gb,
+        gpu_detected: hw.gpu_detected,
+        gpu_description: hw.gpu_description,
+        inference_ready: alp_voice::InferClient::new().is_alive(),
+    }
+}
+
 /// Discover real CLAP, LV2, and VST3 plugins installed on Linux.
 pub fn discover_system_plugins() -> Result<Vec<DiscoveredPluginDto>, String> {
     let session = temp_desktop_api_session(Vec::new())?;
@@ -453,5 +621,19 @@ mod tests {
     #[test]
     fn empty_loudness_path_returns_error() {
         assert!(analyze_file_loudness("  ").is_err());
+    }
+
+    #[test]
+    fn system_stats_are_sane() {
+        let stats = get_system_stats();
+        assert!(stats.ram_total_gb > 0.0);
+        assert!((0.0..=100.0).contains(&stats.ram_used_percent));
+        assert!(stats.cpu_cores >= 1);
+        if let Some(load) = stats.cpu_load_percent {
+            assert!((0.0..=100.0).contains(&load), "cpu load {load}");
+        }
+        if let Some(temp) = stats.cpu_temp_celsius {
+            assert!((-50.0..=150.0).contains(&temp), "cpu temp {temp}");
+        }
     }
 }

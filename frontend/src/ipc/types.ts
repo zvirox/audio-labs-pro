@@ -210,6 +210,21 @@ export interface HardwareProfile {
   recommended_tier: string;
 }
 
+/** Live host snapshot from `get_system_stats`; nulls mean "sensor unavailable". */
+export interface SystemStats {
+  cpu_load_percent: number | null;
+  ram_used_percent: number;
+  ram_used_gb: number;
+  ram_total_gb: number;
+  cpu_cores: number;
+  cpu_temp_celsius: number | null;
+  disk_free_gb: number | null;
+  disk_total_gb: number | null;
+  gpu_detected: boolean;
+  gpu_description: string | null;
+  inference_ready: boolean;
+}
+
 export interface DesktopTtsReport {
   path: string;
   duration_secs: number;

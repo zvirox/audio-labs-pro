@@ -261,6 +261,7 @@ dependencies = [
  "alp-mcp",
  "alp-media",
  "alp-voice",
+ "fs4",
  "serde",
  "serde_json",
  "tempfile",

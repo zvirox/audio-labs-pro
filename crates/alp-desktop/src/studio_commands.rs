@@ -6,11 +6,12 @@ use alp_session::{
     AudioDeviceDto, DesktopTtsReportDto, DesktopVoiceProfileDto, DiscoveredPluginDto,
     FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto,
     PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport, SpectralRepairRequestDto,
-    TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
+    SystemStatsDto, TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
     analyze_file_loudness, desktop_pitch_shift_file, desktop_spectral_repair_file,
     desktop_time_stretch_file, desktop_transcribe_audio as bridge_transcribe_audio,
-    discover_system_plugins, list_audio_devices, list_model_catalogue, list_voice_profiles,
-    preview_lexicon_markup, probe_hardware_profile, synthesize_tts_preview, verify_model_integrity,
+    discover_system_plugins, get_system_stats as sample_system_stats, list_audio_devices,
+    list_model_catalogue, list_voice_profiles, preview_lexicon_markup, probe_hardware_profile,
+    synthesize_tts_preview, verify_model_integrity,
 };
 use tauri::{AppHandle, State};
 
@@ -160,6 +161,12 @@ pub fn verify_model_integrity_cmd(model_id: String) -> Result<ModelCatalogueItem
 #[tauri::command]
 pub fn get_hardware_profile() -> Result<HardwareProfileDto, String> {
     Ok(probe_hardware_profile())
+}
+
+/// Live host snapshot (CPU load, RAM, temperature, disk) for System Health.
+#[tauri::command]
+pub fn get_system_stats() -> Result<SystemStatsDto, String> {
+    Ok(sample_system_stats())
 }
 
 /// Scan and return real Linux CLAP, LV2, and VST3 plugins.

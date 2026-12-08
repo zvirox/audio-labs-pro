@@ -22,6 +22,7 @@ import type {
   VideoRemuxRequestDto,
   RemuxReport,
   HardwareProfile,
+  SystemStats,
   DesktopTtsReport,
   LexiconRule,
   LexiconPreview,
@@ -277,6 +278,26 @@ export async function getHardwareProfile(): Promise<HardwareProfile> {
     gpu_detected: false,
     gpu_description: null,
     recommended_tier: 'Fast (Lightweight)',
+  };
+}
+
+
+export async function getSystemStats(): Promise<SystemStats> {
+  if (isTauriEnvironment()) {
+    return await invoke<SystemStats>('get_system_stats');
+  }
+  return {
+    cpu_load_percent: null,
+    ram_used_percent: 0,
+    ram_used_gb: 0,
+    ram_total_gb: 0,
+    cpu_cores: 0,
+    cpu_temp_celsius: null,
+    disk_free_gb: null,
+    disk_total_gb: null,
+    gpu_detected: false,
+    gpu_description: null,
+    inference_ready: false,
   };
 }
 
