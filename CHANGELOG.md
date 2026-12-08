@@ -3,6 +3,16 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
+## [0.1.0-beta.10] - 2026-12-08
+
+### Added
+
+- **Live System Health telemetry.** Six colour-coded stat cards (CPU load,
+  RAM, CPU temperature, disk free, GPU, inference daemon) fed by a new
+  read-only `get_system_stats` IPC snapshot polled at 1 Hz, plus a Canvas 2D
+  15-minute CPU/RAM telemetry chart and a derived Normal/Warm/Hot status
+  pill. Unavailable sensors render an em dash — never invented values.
+
 ## [0.1.0-beta.9] - 2026-12-08
 
 ### Added
