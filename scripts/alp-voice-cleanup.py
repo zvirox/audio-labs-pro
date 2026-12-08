@@ -26,11 +26,13 @@ EVAL_NAME_PATTERNS = ("eval voice", "eval_take", "eval-take", "eval take")
 
 
 def voices_root() -> Path:
+    # Mirrors alp_core::AppDirs: the data root is ALP_DATA_HOME (used as-is)
+    # or $XDG_DATA_HOME/alp; profiles live in <data>/voices/<id>/profile.json.
     override = os.environ.get("ALP_DATA_HOME")
     if override:
         return Path(override) / "voices"
     xdg = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(xdg) / "audio-labs-pro" / "voices"
+    return Path(xdg) / "alp" / "voices"
 
 
 def is_eval_profile(profile: dict) -> bool:
@@ -53,13 +55,13 @@ def main() -> int:
         return 0
 
     matches = []
-    for entry in sorted(root.glob("*.json")):
+    for entry in sorted(root.glob("*/profile.json")):
         try:
             profile = json.loads(entry.read_text())
         except (OSError, json.JSONDecodeError):
             continue
         if isinstance(profile, dict) and is_eval_profile(profile):
-            matches.append((entry, str(profile.get("name", entry.stem))))
+            matches.append((entry.parent, str(profile.get("name", entry.parent.name))))
 
     if not matches:
         print(f"No evaluation profiles found in {root}.")
@@ -67,7 +69,7 @@ def main() -> int:
 
     print(f"{len(matches)} evaluation profile(s) in {root}:")
     for path, name in matches:
-        print(f"  - {name}  ({path.name})")
+        print(f"  - {name}  ({path.name}/)")
 
     if not args.yes:
         print("\nDry run only. Re-run with --yes to delete these profiles.")
@@ -76,10 +78,7 @@ def main() -> int:
     deleted = 0
     for path, name in matches:
         try:
-            path.unlink()
-            sidecar = path.with_suffix("")
-            if sidecar.is_dir():
-                shutil.rmtree(sidecar, ignore_errors=True)
+            shutil.rmtree(path)
             deleted += 1
         except OSError as error:
             print(f"  ! could not delete {path.name}: {error}", file=sys.stderr)
