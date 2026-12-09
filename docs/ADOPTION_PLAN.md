@@ -97,7 +97,7 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
 - [x] **P2 Models:** download (progress/cancel/resume), remove, offline and
   storage IPC with catalogue card states.
 - [x] **P3 Real recording** over the engine capture path with real meters.
-- [ ] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
+- [x] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
   import/export, built-in vs yours split, consent-stored cloning.
 - [ ] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
   first-run smoke checklist before each release tag.
@@ -124,3 +124,13 @@ with list/delete and startup recovery of forced-kill spools, Captures tab
 wired (device picker, live meter, stop auto-adds to timeline). Runtime
 bugs found+fixed along the way: empty-project import targeted a stale
 track id, and `Recording::stop` left its spool behind. P4 next.
+
+P4 landed on `feat/p4-voice-library` (2026-12-09): delete/rename
+(built-ins refused), duplicate (payloads copied, built-in copies become
+user-owned), `.alpvoice` export/import over the existing store bundling
+(imports never overwrite), Built-in/Yours split, inline rename,
+two-step delete confirm, drop-on-window import. Runtime-verified live:
+duplicate, rename, export-dialog flow. UI delete-click and dialog
+file-pick were not click-verifiable under XWayland synthetic input
+(24px icon buttons, dialog focus) — bridge paths are unit-tested.
+P5 next.
