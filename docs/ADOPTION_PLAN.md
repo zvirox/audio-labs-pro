@@ -77,3 +77,27 @@
 
 - [x] **Release Baseline Decision:** `v0.1.0-beta.10` is retained across workspace/Tauri/frontend; no `v1.0.0-rc.1` / `v1.0.0` cut is planned (decided 2026-12-02).
 - **Operational Runtime Limits:** `dubbing_separate_stems` and `demucs-4stem` download weights on demand via `ModelManager` (not bundled inside the installer) and require a running `alp-infer` daemon; X11 `IPlugView` embedding targets X11/XWayland rather than native Wayland surfaces.
+
+---
+
+## 4. Function Fix Roadmap (beta.10 review, 2026-12-09)
+
+Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
+`v0.1.0-beta.10` (`5505a16`). Order matters: P0 and P1 first.
+
+- [ ] **P0 Trust & cleanup:** wire voice cloning to a real backend command
+  (or disable it), disable fake recording in Captures/DockedPlayer, move
+  browser mocks to `frontend/src/ipc/mock/` (DEV-only), remove
+  `trigger_demo_edit` / `get_benchmark_1hour_peaks`, surface IPC errors
+  instead of silent fallbacks, extend `check-no-placeholders.sh`, persist
+  the model offline setting.
+- [ ] **P1 Core audio loop:** project lifecycle IPC (new/open/save/save-as/
+  recent/close), timeline import + export/render, backend preview player
+  with source chip + clear, voice audition through preview, persisted takes.
+- [ ] **P2 Models:** download (progress/cancel/resume), remove, offline and
+  storage IPC with catalogue card states.
+- [ ] **P3 Real recording** over the engine capture path with real meters.
+- [ ] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
+  import/export, built-in vs yours split, consent-stored cloning.
+- [ ] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
+  first-run smoke checklist before each release tag.
