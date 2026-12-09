@@ -33,7 +33,7 @@ Nothing in the forbidden-pattern list above may be relaxed by the new spec.
 1. **Zero Audio-Thread Blocking:** File decoding, inference subprocesses (`alp-infer`), project/sample-block commits (`alp-core`), and IPC serialization must stay off real-time audio callbacks (`alp-engine`).
 2. **Unsafe Code & Panics Forbidden in Desktop:** `alp-desktop` enforces zero `unsafe` blocks and returns structured `IpcError` DTOs.
 3. **Consent-Gated Voice Cloning:** Zero-shot cloning requires explicit speaker attestation in `alp-voice` and `CloningConsentModal`.
-4. **Repository Guards:** `./scripts/check-deps.sh`, `./scripts/check-docs.sh`, `./scripts/check-ui.sh`, and `./scripts/check-file-length.sh` must remain green.
+4. **Repository Guards:** `./scripts/check-deps.sh`, `./scripts/check-docs.sh`, `./scripts/check-ui.sh`, `./scripts/check-file-length.sh`, `./scripts/check-ipc-handlers.sh`, and `./scripts/check-dead-controls.sh` must remain green.
 5. **No fake data or example placeholders in shipped UI or start-up state.** The app opens an empty untitled project (no seeded demo audio); lists show real IPC data or an empty state; inputs carry no example paths/names; `./scripts/check-no-placeholders.sh` (CI-enforced) fails on sample names, times, paths or demo seeds in `frontend/src`, `frontend/dist`, or non-test `alp-session`/`alp-desktop` Rust.
 6. **Locked Release Packaging:** Distribution packages are built exclusively via `packaging/nfpm.yaml` (`.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS`).
 
@@ -48,5 +48,5 @@ npm --prefix frontend run build
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
-./scripts/check-deps.sh && ./scripts/check-docs.sh && ./scripts/check-ui.sh && ./scripts/check-file-length.sh
+./scripts/check-deps.sh && ./scripts/check-docs.sh && ./scripts/check-ui.sh && ./scripts/check-file-length.sh && bash scripts/check-ipc-handlers.sh && bash scripts/check-dead-controls.sh && bash scripts/check-no-placeholders.sh
 ```

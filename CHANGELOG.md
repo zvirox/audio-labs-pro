@@ -3,6 +3,37 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
+## [0.1.0-beta.11] - 2026-12-09
+
+### Added
+
+- **FUNCTION_FIX P0–P5 complete.** Real consent-gated voice cloning;
+  full project lifecycle (new/open/save/save-as/close/recent); timeline
+  import + WAV/FLAC export; backend preview player with docked source
+  chip; voice audition through the preview player; persisted takes
+  library with reveal-in-folder.
+- **Model manager in-app.** License accept → download with progress,
+  cooperative cancel and `.part` resume → SHA-256 verify → remove with
+  confirmation; persisted offline gate; storage info + open folder.
+  Transient network failures are retried with backoff.
+- **Real recording.** Start/stop over the engine capture path with
+  chunked spool + crash recovery, live input meters, device picker;
+  takes land in the project and on the timeline automatically.
+- **Voice library management.** Built-in/Yours split, rename,
+  duplicate, delete, `.alpvoice` export/import (imports never
+  overwrite), drop-on-window import.
+- **Regression guards in CI.** `check-ipc-handlers.sh` (every frontend
+  `invoke()` must have a registered handler) and
+  `check-dead-controls.sh` (no dead `<Button>`s), plus a first-run
+  smoke checklist (`docs/FIRST_RUN_SMOKE.md`) gating every tag.
+
+### Fixed
+
+- Importing into an empty project targeted a stale track id
+  (`track … not found`); the created track is now targeted.
+- `Recording::stop` left its capture spool behind; it is removed like
+  in crash recovery.
+
 ## [0.1.0-beta.10] - 2026-12-08
 
 ### Added
