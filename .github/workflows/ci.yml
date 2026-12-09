@@ -79,3 +79,6 @@ jobs:
 
       - name: IPC handler guard
         run: bash scripts/check-ipc-handlers.sh
+
+      - name: Dead control guard
+        run: bash scripts/check-dead-controls.sh
