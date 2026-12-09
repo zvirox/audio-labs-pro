@@ -240,11 +240,20 @@ export function ModelsWorkspace() {
                               Accept license
                             </Button>
                           )}
-                          {model.status === 'not_installed' || model.status === 'corrupt' ? (
+                          {progressById[model.id] !== undefined || model.status === 'downloading' ? (
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => cancelModelDownload(model.id).catch(() => {})}
+                              leftIcon={<X className="w-4 h-4" />}
+                            >
+                              Cancel
+                            </Button>
+                          ) : model.status === 'not_installed' || model.status === 'corrupt' ? (
                             <Button
                               variant="primary"
                               size="xs"
-                              disabled={!model.license_accepted || offlineOnly || progressById[model.id] !== undefined}
+                              disabled={!model.license_accepted || offlineOnly}
                               title={
                                 offlineOnly
                                   ? 'Offline mode is on — downloads are disabled'
@@ -256,15 +265,6 @@ export function ModelsWorkspace() {
                               leftIcon={<Download className="w-4 h-4" />}
                             >
                               {model.status === 'corrupt' ? 'Re-download' : 'Download'}
-                            </Button>
-                          ) : progressById[model.id] !== undefined || model.status === 'downloading' ? (
-                            <Button
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => cancelModelDownload(model.id).catch(() => {})}
-                              leftIcon={<X className="w-4 h-4" />}
-                            >
-                              Cancel
                             </Button>
                           ) : (
                             <>
