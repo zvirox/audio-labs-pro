@@ -210,19 +210,41 @@ impl HttpSource {
     }
 
     /// Issue a GET with the mandatory `User-Agent` and an optional `Range`.
+    ///
+    /// Transient connection failures (a DNS hiccup, a refused/reset connect)
+    /// are retried with backoff before surfacing: a single `EAI_AGAIN` from
+    /// the resolver must not abort a 300 MB download that the user explicitly
+    /// started. Permanent failures (HTTP status, unknown host, TLS, bad URI)
+    /// surface immediately. Range GETs are idempotent, so retrying the
+    /// request that *opens* a stream is always safe; mid-stream breaks stay
+    /// resumable via the `.part` file.
     fn call(
         &self,
         url: &str,
         range: Option<&str>,
     ) -> Result<ureq::http::Response<ureq::Body>, DownloadError> {
-        let mut request = self.agent.get(url).header("User-Agent", USER_AGENT);
-        if let Some(range) = range {
-            request = request.header("Range", range);
+        const MAX_ATTEMPTS: u32 = 3;
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let mut request = self.agent.get(url).header("User-Agent", USER_AGENT);
+            if let Some(range) = range {
+                request = request.header("Range", range);
+            }
+            match request.call() {
+                Ok(response) => return Ok(response),
+                Err(source) if attempt < MAX_ATTEMPTS && is_transient(&source) => {
+                    let backoff = std::time::Duration::from_millis(400 * 3u64.pow(attempt - 1));
+                    std::thread::sleep(backoff);
+                }
+                Err(source) => {
+                    return Err(DownloadError::Network {
+                        url: url.to_string(),
+                        source,
+                    });
+                }
+            }
         }
-        request.call().map_err(|source| DownloadError::Network {
-            url: url.to_string(),
-            source,
-        })
     }
 }
 
@@ -272,6 +294,27 @@ impl ByteSource for HttpSource {
 /// Parse the total length out of a `Content-Range` header value.
 fn parse_content_range_total(value: &str) -> Option<u64> {
     value.rsplit('/').next()?.trim().parse().ok()
+}
+
+/// Whether a failed request is worth retrying: connection-level trouble
+/// (resolver hiccups surface as `Io` — std's addrinfo failure carries an
+/// uncategorized kind our negative list lets through — alongside resets,
+/// timeouts and refused connects) versus permanent answers (HTTP status,
+/// unknown host, TLS or URI problems) that a retry cannot fix.
+fn is_transient(error: &ureq::Error) -> bool {
+    match error {
+        ureq::Error::Io(source) => !matches!(
+            source.kind(),
+            std::io::ErrorKind::PermissionDenied
+                | std::io::ErrorKind::InvalidInput
+                | std::io::ErrorKind::InvalidData
+                | std::io::ErrorKind::NotFound
+                | std::io::ErrorKind::Unsupported
+                | std::io::ErrorKind::AlreadyExists
+        ),
+        ureq::Error::Timeout(_) | ureq::Error::ConnectionFailed => true,
+        _ => false,
+    }
 }
 
 /// Downloads model files named by a [`ModelManifest`] into a
@@ -798,6 +841,31 @@ mod tests {
             });
         }
         (source, files)
+    }
+
+    #[test]
+    fn transient_classification_retries_connection_trouble_only() {
+        // Resolver/connect hiccups (std's addrinfo failure has no stable
+        // ErrorKind, so it reaches the retry path via the negative list in
+        // is_transient) and timeouts are worth another attempt.
+        for kind in [
+            std::io::ErrorKind::TimedOut,
+            std::io::ErrorKind::ConnectionReset,
+            std::io::ErrorKind::ConnectionRefused,
+            std::io::ErrorKind::BrokenPipe,
+        ] {
+            let error = ureq::Error::Io(std::io::Error::new(kind, "temporary failure"));
+            assert!(is_transient(&error), "{kind:?} must be transient");
+        }
+        assert!(is_transient(&ureq::Error::ConnectionFailed));
+        // Permanent answers are not retried.
+        assert!(!is_transient(&ureq::Error::HostNotFound));
+        assert!(!is_transient(&ureq::Error::StatusCode(404)));
+        let denied = ureq::Error::Io(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "denied",
+        ));
+        assert!(!is_transient(&denied));
     }
 
     #[test]
