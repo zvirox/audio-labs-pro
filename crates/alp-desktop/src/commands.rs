@@ -88,31 +88,6 @@ pub fn get_display_report(state: State<'_, AppState>) -> Result<DisplayReport, S
     Ok(display.clone())
 }
 
-/// Trigger an edit on the live session and emit `session_revision_changed` event.
-#[tauri::command]
-pub fn trigger_demo_edit(
-    app: AppHandle,
-    action: String,
-    state: State<'_, AppState>,
-) -> Result<SessionRevisionPayload, String> {
-    let session = state
-        .session
-        .lock()
-        .map_err(|e| format!("session lock poisoned: {e}"))?;
-
-    let revision = session.revision() + 1;
-    let payload = SessionRevisionPayload {
-        revision,
-        is_dirty: true,
-        reason: action,
-    };
-
-    app.emit("session_revision_changed", &payload)
-        .map_err(|e| format!("failed to emit session_revision_changed: {e}"))?;
-
-    Ok(payload)
-}
-
 /// Start audio playback via the transport controller.
 #[tauri::command]
 pub fn play_transport(state: State<'_, AppState>) -> Result<TransportState, String> {
@@ -208,12 +183,6 @@ pub fn get_waveform_peaks(state: State<'_, AppState>) -> Result<WaveformPeaksDto
         .lock()
         .map_err(|e| format!("session lock poisoned: {e}"))?;
     TransportController::build_peaks_for_session(&session)
-}
-
-/// Retrieve synthetic 1-hour waveform peaks for the M0/M4 autoscroll gate.
-#[tauri::command]
-pub fn get_benchmark_1hour_peaks() -> Result<WaveformPeaksDto, String> {
-    Ok(TransportController::synthetic_1hour_peaks())
 }
 
 /// Stream live calibrated meter frames to the UI over Tauri Channel at ~30 Hz.
@@ -851,15 +820,6 @@ pub fn undo_ai_change(app: AppHandle, state: State<'_, AppState>) -> Result<Time
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_benchmark_1hour_peaks_structure() {
-        let peaks = get_benchmark_1hour_peaks().expect("peaks succeed");
-        assert_eq!(peaks.duration_secs, 3600.0);
-        assert_eq!(peaks.sample_rate, 48_000);
-        assert_eq!(peaks.levels.len(), 3);
-        assert_eq!(peaks.levels[0].pairs.len(), 675_000);
-    }
 
     #[test]
     fn test_app_state_initialization() {

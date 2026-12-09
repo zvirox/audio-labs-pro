@@ -15,7 +15,7 @@ use tauri::{Emitter, Manager};
 use crate::commands::{
     SessionRevisionPayload, audiobook_acx_analyze, audiobook_export_m4b, dsp_macro_batch,
     dubbing_fit_rate, dubbing_remux, dubbing_separate_stems, effects_get_response,
-    get_ai_activity_log, get_ai_status, get_benchmark_1hour_peaks, get_clip_spectrogram,
+    get_ai_activity_log, get_ai_status, get_clip_spectrogram,
     get_display_report, get_project_summary, get_timeline_state, get_transport_state,
     get_waveform_peaks, get_workspace_state, pause_transport, play_transport, plugin_editor_close,
     plugin_editor_list, plugin_editor_open, reset_workspace_layout, respond_ai_approval,
@@ -26,7 +26,7 @@ use crate::commands::{
     timeline_set_clip_fades, timeline_set_clip_pan_envelope, timeline_set_loop_range,
     timeline_set_selection, timeline_set_spectral_selection, timeline_set_track_view_mode,
     timeline_slip_clip, timeline_split_clip, timeline_trim_clip, timeline_undo, toggle_ai_control,
-    trigger_demo_edit, undo_ai_change,
+undo_ai_change,
 };
 use crate::display::probe;
 use crate::state::AppState;
@@ -125,7 +125,6 @@ fn main() {
             save_workspace_state,
             reset_workspace_layout,
             get_display_report,
-            trigger_demo_edit,
             play_transport,
             pause_transport,
             stop_transport,
@@ -140,7 +139,6 @@ fn main() {
             dubbing_separate_stems,
             dubbing_fit_rate,
             dubbing_remux,
-            get_benchmark_1hour_peaks,
             subscribe_meters,
             get_timeline_state,
             timeline_undo,

@@ -55,7 +55,6 @@ import {
   getWorkspaceState,
   saveWorkspaceState,
   resetWorkspaceLayout,
-  triggerDemoEdit,
   listenSessionRevision,
   isTauriEnvironment,
 } from './ipc/client';
@@ -292,15 +291,6 @@ export default function App() {
     });
   }, []);
 
-  // Trigger demo edit
-  const handleTriggerEdit = useCallback(async () => {
-    try {
-      await triggerDemoEdit(`Timeline split take @ ${new Date().toLocaleTimeString()}`);
-    } catch (err) {
-      console.error('Failed to trigger edit:', err);
-    }
-  }, []);
-
   // Register global keyboard shortcuts
   useKeyboardShortcuts({
     onSelectWorkspace: handleSelectWorkspace,
@@ -342,7 +332,6 @@ export default function App() {
             onToggleInspector={() => setIsInspectorOpen(!isInspectorOpen)}
             onTogglePanel={handleTogglePanel}
             onResetLayout={handleResetLayout}
-            onTriggerEdit={handleTriggerEdit}
             viewMode={viewMode}
             onToggleViewMode={() =>
               setViewMode((v) => (v === 'workspace' ? 'panels' : 'workspace'))
@@ -452,7 +441,6 @@ export default function App() {
           setIsPaletteOpen(false);
           setIsShortcutsOpen(true);
         }}
-        onTriggerEdit={handleTriggerEdit}
         theme={theme}
       />
 

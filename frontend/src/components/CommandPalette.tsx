@@ -3,7 +3,6 @@ import { Command } from 'cmdk';
 import {
   LayoutGrid,
   Moon,
-  Plus,
   RotateCcw,
   Search,
   Sparkles,
@@ -21,7 +20,6 @@ interface CommandPaletteProps {
   onResetLayout: () => void;
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
-  onTriggerEdit: () => void;
   theme: 'dark' | 'light';
 }
 
@@ -33,7 +31,6 @@ export function CommandPalette({
   onResetLayout,
   onToggleTheme,
   onOpenShortcuts,
-  onTriggerEdit,
   theme,
 }: CommandPaletteProps) {
   const [search, setSearch] = useState('');
@@ -166,14 +163,6 @@ export function CommandPalette({
               heading="Session & Appearance"
               className="mt-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-faint"
             >
-              <Command.Item
-                value="Add Sample Track Timeline Mutation"
-                onSelect={() => runAction(onTriggerEdit)}
-                className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-fg-2 transition-colors duration-[var(--duration-quick)] aria-selected:bg-active aria-selected:text-fg cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5 text-primary-text" />
-                <span>Add Sample Track to Session</span>
-              </Command.Item>
               <Command.Item
                 value="Toggle Light Dark Theme"
                 onSelect={() => runAction(onToggleTheme)}

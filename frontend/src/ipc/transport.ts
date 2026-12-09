@@ -127,41 +127,6 @@ export async function getWaveformPeaks(): Promise<WaveformPeaksDto> {
 }
 
 
-export async function getBenchmark1HourPeaks(): Promise<WaveformPeaksDto> {
-  if (!import.meta.env.DEV || isTauriEnvironment()) {
-    return await invoke<WaveformPeaksDto>('get_benchmark_1hour_peaks');
-  }
-
-  // 1-hour waveform benchmark data (3600s @ 48kHz, 675,000 buckets)
-  const sampleRate = 48000;
-  const durationSecs = 3600.0;
-  const totalFrames = sampleRate * durationSecs;
-  const count = Math.floor(totalFrames / 256); // 675,000
-  const pairs: [number, number][] = [];
-
-  for (let i = 0; i < count; i++) {
-    const t = i / 187.5;
-    const beat = (i % 94) / 94.0;
-    const decay = Math.exp(-beat * 4.0);
-    const melody = Math.abs(Math.sin(t * 0.5)) * 0.6 + 0.3;
-    const amp = (decay * 0.7 + 0.25) * melody;
-    const sampleMax = Math.round(Math.min(0.95, Math.max(0.05, amp)) * 32767);
-    pairs.push([-sampleMax, sampleMax]);
-  }
-
-  return {
-    sample_rate: sampleRate,
-    frames: totalFrames,
-    duration_secs: durationSecs,
-    levels: [
-      { bucket_samples: 256, pairs },
-      { bucket_samples: 1024, pairs: pairs.filter((_, idx) => idx % 4 === 0) },
-      { bucket_samples: 4096, pairs: pairs.filter((_, idx) => idx % 16 === 0) },
-    ],
-  };
-}
-
-
 export async function subscribeMeters(
   onMeter: (frame: MeterFrame) => void
 ): Promise<() => void> {

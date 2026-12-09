@@ -3,7 +3,6 @@ import {
   Columns2,
   FolderSync,
   LayoutGrid,
-  Plus,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -18,7 +17,6 @@ export interface BreadcrumbProps {
   onToggleInspector: () => void;
   onTogglePanel: (kind: PanelKind) => void;
   onResetLayout: () => void;
-  onTriggerEdit: () => void;
   viewMode: 'workspace' | 'panels';
   onToggleViewMode: () => void;
   hideStudioActions?: boolean;
@@ -32,7 +30,6 @@ export function Breadcrumb({
   onToggleInspector,
   onTogglePanel,
   onResetLayout,
-  onTriggerEdit,
   viewMode,
   onToggleViewMode,
   hideStudioActions = false,
@@ -60,15 +57,6 @@ export function Breadcrumb({
             >
               <FolderSync className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span className="hidden 2xl:inline">Sync</span>
-            </LinearButton>
-            <LinearButton
-              size="sm"
-              variant="secondary"
-              onClick={onTriggerEdit}
-              title="Add sample track"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span className="hidden 2xl:inline">Add Track</span>
             </LinearButton>
             <LinearButton
               size="sm"

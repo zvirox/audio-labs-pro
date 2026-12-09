@@ -114,24 +114,6 @@ export async function getDisplayReport(): Promise<DisplayReport> {
 }
 
 
-export async function triggerDemoEdit(action: string): Promise<SessionRevisionPayload> {
-  if (!import.meta.env.DEV || isTauriEnvironment()) {
-    return await invoke<SessionRevisionPayload>('trigger_demo_edit', { action });
-  }
-
-  mockSessionState.revision += 1;
-  mockSessionState.dirty = true;
-  const payload: SessionRevisionPayload = {
-    revision: mockSessionState.revision,
-    is_dirty: mockSessionState.dirty,
-    reason: `Mock Edit: ${action}`,
-  };
-
-  window.dispatchEvent(new CustomEvent('session_revision_changed', { detail: payload }));
-  return payload;
-}
-
-
 export async function listenSessionRevision(
   handler: (payload: SessionRevisionPayload) => void
 ): Promise<UnlistenFn> {
