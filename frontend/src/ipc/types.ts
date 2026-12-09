@@ -43,6 +43,15 @@ export interface PreviewState {
   peak_r: number;
 }
 
+/** A persisted rendered take from the takes library. */
+export interface TakeFile {
+  name: string;
+  path: string;
+  duration_secs: number;
+  sample_rate: number;
+  modified_unix: number;
+}
+
 export interface RecentProject {
   path: string;
   name: string;

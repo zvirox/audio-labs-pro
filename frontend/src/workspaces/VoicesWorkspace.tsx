@@ -16,6 +16,8 @@ import {
   applyPronunciationLexicon,
   desktopTtsSynthesize,
   getVoiceProfiles,
+  previewLoad,
+  previewPlay,
   isTauriEnvironment,
 } from '../ipc/client';
 import type { LexiconPreview, LexiconRule, VoiceProfile } from '../ipc/types';
@@ -99,7 +101,9 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
         `Voice audition for ${prof?.name || id}.`,
         prof?.speed || 1.0
       );
-      setSynthNotice(`Rendered ${report.duration_secs.toFixed(1)}s via ${report.engine} -> ${report.path}`);
+      await previewLoad(report.path);
+      await previewPlay();
+      setSynthNotice(`Playing a ${report.duration_secs.toFixed(1)}s preview via ${report.engine}.`);
     } catch (error) {
       setSynthNotice(`Preview failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

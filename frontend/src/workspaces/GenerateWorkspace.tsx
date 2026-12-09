@@ -10,7 +10,16 @@ import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Slider } from '../kit/Slider';
-import { desktopTtsSynthesize, getVoiceProfiles, isTauriEnvironment } from '../ipc/client';
+import {
+  deleteTake,
+  desktopTtsSynthesize,
+  getVoiceProfiles,
+  isTauriEnvironment,
+  listTakes,
+  previewLoad,
+  previewPlay,
+  timelineImportAudio,
+} from '../ipc/client';
 import type { VoiceProfile } from '../ipc/types';
 import {
   Sparkles,
@@ -20,6 +29,7 @@ import {
   Clock,
   Plus,
   Layers,
+  ListPlus,
   Trash2,
 } from 'lucide-react';
 
@@ -93,6 +103,32 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
   const [batchQueue, setBatchQueue] = useState<BatchItem[]>(INITIAL_BATCH_QUEUE);
   const [batchText, setBatchText] = useState('');
   const [batchRunning, setBatchRunning] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    listTakes()
+      .then((files) => {
+        if (cancelled) return;
+        setTakes(
+          files.map((f) => ({
+            id: f.path,
+            voiceName: f.name.replace(/\.wav$/, ''),
+            text: '',
+            duration: +f.duration_secs.toFixed(1),
+            timestamp: f.modified_unix
+              ? new Date(f.modified_unix * 1000).toLocaleString()
+              : '',
+            speed: 1,
+            path: f.path,
+            engine: 'Saved take',
+          })),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     getVoiceProfiles()
@@ -431,24 +467,69 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                           {take.timestamp}
                         </span>
                       </div>
-                      <Button
-                        variant="icon"
-                        size="sm"
-                        onClick={() => {
-                          setPlayingTakeId(take.id);
-                          setTimeout(() => setPlayingTakeId(null), 1200);
-                        }}
-                        title="Preview take"
-                        aria-label="Preview take"
-                      >
-                        {playingTakeId === take.id ? (
-                          <Volume2 className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Play className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          onClick={async () => {
+                            if (!take.path) return;
+                            setPlayingTakeId(take.id);
+                            try {
+                              await previewLoad(take.path);
+                              await previewPlay();
+                            } catch (error) {
+                              setNotice(error instanceof Error ? error.message : 'Preview failed');
+                              setPlayingTakeId(null);
+                            }
+                          }}
+                          title="Preview take"
+                          aria-label="Preview take"
+                        >
+                          {playingTakeId === take.id ? (
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Play className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          onClick={async () => {
+                            if (!take.path) return;
+                            try {
+                              await timelineImportAudio(take.path);
+                              setNotice(`Added ${take.voiceName} to the timeline.`);
+                            } catch (error) {
+                              setNotice(error instanceof Error ? error.message : 'Add to timeline failed');
+                            }
+                          }}
+                          title="Add to timeline"
+                          aria-label="Add take to timeline"
+                        >
+                          <ListPlus className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          onClick={async () => {
+                            if (!take.path) return;
+                            try {
+                              await deleteTake(take.path);
+                              setTakes((prev) => prev.filter((t) => t.id !== take.id));
+                            } catch (error) {
+                              setNotice(error instanceof Error ? error.message : 'Delete failed');
+                            }
+                          }}
+                          title="Delete take"
+                          aria-label="Delete take"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
-                    <p className="text-[13px] text-muted italic">&ldquo;{take.text}&rdquo;</p>
+                    {take.text && (
+                      <p className="text-[13px] text-muted italic">&ldquo;{take.text}&rdquo;</p>
+                    )}
                     <div className="space-y-0.5 border-t border-border pt-2 font-mono text-[12px] text-muted">
                       <div>
                         Length: {take.duration}s · {take.speed}x · {take.engine || 'acoustic'}

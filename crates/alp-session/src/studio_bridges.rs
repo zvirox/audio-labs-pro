@@ -11,7 +11,7 @@ use alp_api::{
     SpectralRepairReport, SpectralRepairRequestDto, TimeStretchReport, TimeStretchRequestDto,
     TranscriptionReport, WorkspaceSandbox,
 };
-use alp_core::{Project, ProjectPaths};
+use alp_core::{AppDirs, Project, ProjectPaths};
 use alp_dsp::{measure_lufs, measure_true_peak_dbfs};
 use alp_engine::{DeviceDirection, list_devices};
 use alp_media::decode;
@@ -677,6 +677,93 @@ pub fn create_voice_profile_in_store(
 }
 
 /// Synthesize a speech take via `ApiSession` (`alp-infer` daemon first, built-in fallback).
+/// Directory where rendered takes persist (`<data>/takes`), created on use.
+fn takes_dir() -> Result<PathBuf, String> {
+    let dirs = AppDirs::discover().map_err(|e| e.to_string())?;
+    let dir = dirs.data.join("takes");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("failed to prepare takes dir: {e}"))?;
+    Ok(dir)
+}
+
+fn sanitize_file_stem(raw: &str) -> String {
+    let cleaned: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    cleaned.trim_matches('-').to_string()
+}
+
+/// Saved take file in the persistent takes library.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TakeFileDto {
+    pub name: String,
+    pub path: String,
+    pub duration_secs: f64,
+    pub sample_rate: u32,
+    pub modified_unix: u64,
+}
+
+/// List persisted takes (newest first), with real durations decoded from disk.
+#[must_use]
+pub fn list_takes() -> Vec<TakeFileDto> {
+    let Ok(dir) = takes_dir() else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut takes = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if !matches!(ext, "wav" | "flac" | "ogg") {
+            continue;
+        }
+        let (duration_secs, sample_rate) = match decode(&path) {
+            Ok(buffer) => (buffer.duration_secs(), buffer.sample_rate()),
+            Err(_) => continue,
+        };
+        let modified_unix = std::fs::metadata(&path)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
+        takes.push(TakeFileDto {
+            name: path.file_name().map_or_else(
+                || path.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            ),
+            path: path.display().to_string(),
+            duration_secs,
+            sample_rate,
+            modified_unix,
+        });
+    }
+    takes.sort_by_key(|t| std::cmp::Reverse(t.modified_unix));
+    takes
+}
+
+/// Delete one persisted take. Refuses anything outside the takes directory.
+pub fn delete_take(path: &str) -> Result<(), String> {
+    let dir = takes_dir()?;
+    let canonical_dir = std::fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+    let target = Path::new(path);
+    let canonical = std::fs::canonicalize(target).map_err(|e| e.to_string())?;
+    if canonical.parent() != Some(canonical_dir.as_path()) {
+        return Err("refusing to delete a file outside the takes directory".to_string());
+    }
+    std::fs::remove_file(&canonical).map_err(|e| format!("failed to delete take: {e}"))
+}
+
 pub fn synthesize_tts_preview(
     voice_id: &str,
     text: &str,
@@ -686,8 +773,24 @@ pub fn synthesize_tts_preview(
     let report = session
         .tts_generate(text, voice_id, Some(speed))
         .map_err(|e| e.to_string())?;
+    // Persist the take under <data>/takes so it survives restarts (best
+    // effort: keep the original path if the copy fails).
+    let persisted_path = match takes_dir() {
+        Ok(dir) => {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            let stem = sanitize_file_stem(voice_id);
+            let dest = dir.join(format!("{stem}-{stamp}.wav"));
+            match std::fs::copy(&report.path, &dest) {
+                Ok(_) => dest.display().to_string(),
+                Err(_) => report.path.clone(),
+            }
+        }
+        Err(_) => report.path.clone(),
+    };
     Ok(DesktopTtsReportDto {
-        path: report.path,
+        path: persisted_path,
         duration_secs: report.duration_secs,
         sample_rate: report.sample_rate,
         engine: report.engine,

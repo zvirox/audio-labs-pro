@@ -23,6 +23,7 @@ import type {
   RemuxReport,
   HardwareProfile,
   SystemStats,
+  TakeFile,
   DesktopTtsReport,
   LexiconRule,
   LexiconPreview,
@@ -250,6 +251,21 @@ export async function setModelOffline(offline: boolean): Promise<void> {
     return;
   }
   throw new Error('Model settings require the desktop app.');
+}
+
+export async function listTakes(): Promise<TakeFile[]> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<TakeFile[]>('takes_list');
+  }
+  return [];
+}
+
+export async function deleteTake(path: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('takes_delete', { path });
+    return;
+  }
+  throw new Error('Takes require the desktop app.');
 }
 
 export async function desktopTtsSynthesize(

@@ -6,7 +6,7 @@ use alp_session::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
     DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
     ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, PreviewStateDto,
-    RecentProjectDto, SpectralRepairReport, SpectralRepairRequestDto, SystemStatsDto,
+    RecentProjectDto, SpectralRepairReport, SpectralRepairRequestDto, SystemStatsDto, TakeFileDto,
     TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
     analyze_file_loudness, create_voice_profile as bridge_create_voice_profile,
     desktop_pitch_shift_file, desktop_spectral_repair_file, desktop_time_stretch_file,
@@ -244,6 +244,18 @@ pub fn preview_state(state: State<'_, AppState>) -> Result<PreviewStateDto, Stri
         .lock()
         .map_err(|e| format!("preview lock poisoned: {e}"))?;
     Ok(preview.state())
+}
+
+/// List persisted takes from the takes library.
+#[tauri::command]
+pub fn takes_list() -> Vec<TakeFileDto> {
+    alp_session::list_takes()
+}
+
+/// Delete one persisted take (confined to the takes directory).
+#[tauri::command]
+pub fn takes_delete(path: String) -> Result<(), String> {
+    alp_session::delete_take(&path)
 }
 
 /// Read the persisted model offline mode.
