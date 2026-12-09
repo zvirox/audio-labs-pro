@@ -15,6 +15,7 @@ pub mod effects;
 pub mod jobs;
 pub mod macro_bridge;
 pub mod panels;
+pub mod preview;
 pub mod session;
 pub mod studio_bridges;
 pub mod timeline;
@@ -67,3 +68,5 @@ pub use transport::{
     MeterFrame, PeakLevelDto, TransportController, TransportState, WaveformPeaksDto,
 };
 pub use workspace::{LAYOUT_VERSION, PersistedWorkspace};
+
+pub use preview::{PreviewController, PreviewStateDto};

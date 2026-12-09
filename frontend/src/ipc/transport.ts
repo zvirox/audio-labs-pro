@@ -9,6 +9,7 @@ import type {
   MeterFrame,
   WaveformPeaksDto,
   AudioDevice,
+  PreviewState,
 } from './types';
 import { isTauriEnvironment } from './session';
 import { mockAudioDevices, mockTransport } from './mock/state';
@@ -193,3 +194,64 @@ export async function getAudioDevices(): Promise<AudioDevice[]> {
   return mockAudioDevices;
 }
 
+
+export async function previewLoad(path: string): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_load', { path });
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewPlay(): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_play');
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewPause(): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_pause');
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewStop(): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_stop');
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewSeek(positionSecs: number): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_seek', { positionSecs });
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewClear(): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_clear');
+  }
+  throw new Error('Preview requires the desktop app.');
+}
+
+export async function previewState(): Promise<PreviewState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<PreviewState>('preview_state');
+  }
+  return {
+    loaded: false,
+    path: null,
+    name: null,
+    playing: false,
+    position_secs: 0,
+    duration_secs: 0,
+    sample_rate: 0,
+    channels: 0,
+    volume: 1,
+    peak_l: 0,
+    peak_r: 0,
+  };
+}

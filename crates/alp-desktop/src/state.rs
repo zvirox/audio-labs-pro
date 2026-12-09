@@ -6,7 +6,9 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use alp_session::{AiControlManager, EditSession, PersistedWorkspace, Size, TransportController};
+use alp_session::{
+    AiControlManager, EditSession, PersistedWorkspace, PreviewController, Size, TransportController,
+};
 
 use crate::display::DisplayReport;
 use crate::plugin_window::PluginWindowRegistry;
@@ -18,6 +20,7 @@ pub struct AppState {
     pub workspace: Arc<Mutex<PersistedWorkspace>>,
     pub display: Arc<Mutex<DisplayReport>>,
     pub transport: Arc<Mutex<TransportController>>,
+    pub preview: Arc<Mutex<PreviewController>>,
     pub ai: Arc<Mutex<AiControlManager>>,
     pub plugin_windows: Arc<Mutex<PluginWindowRegistry>>,
 }
@@ -37,6 +40,7 @@ impl AppState {
             workspace: Arc::new(Mutex::new(workspace)),
             display: Arc::new(Mutex::new(DisplayReport::pending())),
             transport: Arc::new(Mutex::new(TransportController::new(duration, sample_rate))),
+            preview: Arc::new(Mutex::new(PreviewController::new())),
             ai: Arc::new(Mutex::new(AiControlManager::default())),
             plugin_windows: Arc::new(Mutex::new(PluginWindowRegistry::new())),
         }

@@ -28,6 +28,21 @@ export interface ExportTimelineReport {
   sample_rate: number;
 }
 
+/** Backend preview-player snapshot (single-file playback, not the project). */
+export interface PreviewState {
+  loaded: boolean;
+  path: string | null;
+  name: string | null;
+  playing: boolean;
+  position_secs: number;
+  duration_secs: number;
+  sample_rate: number;
+  channels: number;
+  volume: number;
+  peak_l: number;
+  peak_r: number;
+}
+
 export interface RecentProject {
   path: string;
   name: string;

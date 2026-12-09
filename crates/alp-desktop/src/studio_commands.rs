@@ -5,11 +5,11 @@
 use alp_session::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
     DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
-    ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, RecentProjectDto,
-    SpectralRepairReport, SpectralRepairRequestDto, SystemStatsDto, TimeStretchReport,
-    TimeStretchRequestDto, TimelineDto, TranscriptionReport, analyze_file_loudness,
-    create_voice_profile as bridge_create_voice_profile, desktop_pitch_shift_file,
-    desktop_spectral_repair_file, desktop_time_stretch_file,
+    ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, PreviewStateDto,
+    RecentProjectDto, SpectralRepairReport, SpectralRepairRequestDto, SystemStatsDto,
+    TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
+    analyze_file_loudness, create_voice_profile as bridge_create_voice_profile,
+    desktop_pitch_shift_file, desktop_spectral_repair_file, desktop_time_stretch_file,
     desktop_transcribe_audio as bridge_transcribe_audio, discover_system_plugins,
     get_system_stats as sample_system_stats, list_audio_devices, list_model_catalogue,
     list_voice_profiles, model_is_offline, model_set_offline, preview_lexicon_markup,
@@ -163,6 +163,87 @@ pub fn verify_model_integrity_cmd(model_id: String) -> Result<ModelCatalogueItem
 #[tauri::command]
 pub fn project_recent() -> Vec<RecentProjectDto> {
     alp_session::list_recent_projects()
+}
+
+/// Stop project playback before a preview starts (mutual exclusion).
+fn stop_project_transport(state: &State<'_, AppState>) {
+    if let Ok(mut transport) = state.transport.lock() {
+        let _ = transport.stop();
+    }
+}
+
+/// Load an audio file into the preview player (decode on this thread).
+#[tauri::command]
+pub fn preview_load(state: State<'_, AppState>, path: String) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    preview.load(std::path::Path::new(&path))
+}
+
+/// Start preview playback of the loaded file (stops project transport).
+#[tauri::command]
+pub fn preview_play(state: State<'_, AppState>) -> Result<PreviewStateDto, String> {
+    stop_project_transport(&state);
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    preview.play()
+}
+
+/// Pause preview playback, preserving position.
+#[tauri::command]
+pub fn preview_pause(state: State<'_, AppState>) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    Ok(preview.pause())
+}
+
+/// Stop preview playback and rewind (file stays loaded).
+#[tauri::command]
+pub fn preview_stop(state: State<'_, AppState>) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    Ok(preview.stop())
+}
+
+/// Seek within the loaded preview file.
+#[tauri::command]
+pub fn preview_seek(
+    state: State<'_, AppState>,
+    position_secs: f64,
+) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    Ok(preview.seek(position_secs))
+}
+
+/// Unload the preview file entirely.
+#[tauri::command]
+pub fn preview_clear(state: State<'_, AppState>) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    Ok(preview.clear())
+}
+
+/// Current preview player snapshot.
+#[tauri::command]
+pub fn preview_state(state: State<'_, AppState>) -> Result<PreviewStateDto, String> {
+    let mut preview = state
+        .preview
+        .lock()
+        .map_err(|e| format!("preview lock poisoned: {e}"))?;
+    Ok(preview.state())
 }
 
 /// Read the persisted model offline mode.

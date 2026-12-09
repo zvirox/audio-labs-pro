@@ -183,6 +183,9 @@ pub fn get_display_report(state: State<'_, AppState>) -> Result<DisplayReport, S
 /// Start audio playback via the transport controller.
 #[tauri::command]
 pub fn play_transport(state: State<'_, AppState>) -> Result<TransportState, String> {
+    if let Ok(mut preview) = state.preview.lock() {
+        preview.stop();
+    }
     let session = state
         .session
         .lock()

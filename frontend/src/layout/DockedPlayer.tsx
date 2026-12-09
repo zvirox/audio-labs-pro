@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pause,
   Play,
@@ -6,7 +6,17 @@ import {
   Square,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
+import {
+  previewClear,
+  previewPause,
+  previewPlay,
+  previewSeek,
+  previewState,
+  previewStop,
+} from '../ipc/client';
+import type { PreviewState } from '../ipc/types';
 import { Meter } from '../kit/Meter';
 import { Slider } from '../kit/Slider';
 import { formatTimecode } from '../timeline/timelineMath';
@@ -49,13 +59,45 @@ export function DockedPlayer({
   const [localTime, setLocalTime] = useState(0.0);
   const [localVolume, setLocalVolume] = useState(volume);
   const [isMuted, setIsMuted] = useState(false);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
 
-  const activePlaying = playing !== undefined ? playing : localPlaying;
-  const activeTime = currentTime !== undefined ? currentTime : localTime;
+  // The backend preview player is independent of the project timeline; poll
+  // its snapshot so the source chip and controls stay in sync when a voice
+  // audition starts playback from another workspace.
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const next = await previewState();
+        if (!cancelled) setPreview(next.loaded ? next : null);
+      } catch {
+        if (!cancelled) setPreview(null);
+      }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 250);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const previewActive = preview !== null;
+  const activePlaying = previewActive ? preview.playing : playing !== undefined ? playing : localPlaying;
+  const activeTime = previewActive ? preview.position_secs : currentTime !== undefined ? currentTime : localTime;
+  const activeDuration = previewActive ? preview.duration_secs : durationSecs;
+  const activeSampleRate = previewActive && preview.sample_rate > 0 ? preview.sample_rate : sampleRate;
+  const activePeakL = previewActive ? preview.peak_l : peakL;
+  const activePeakR = previewActive ? preview.peak_r : peakR;
   const activeLooping = loopEnabled !== undefined ? loopEnabled : localLooping;
   const activeVolume = volume !== undefined ? volume : localVolume;
 
   const handlePlayToggle = () => {
+    if (previewActive) {
+      const action = preview.playing ? previewPause() : previewPlay();
+      void action.then(setPreview).catch(() => {});
+      return;
+    }
     if (onTogglePlay) {
       onTogglePlay();
     } else {
@@ -64,6 +106,10 @@ export function DockedPlayer({
   };
 
   const handleStop = () => {
+    if (previewActive) {
+      void previewStop().then(setPreview).catch(() => {});
+      return;
+    }
     if (onStop) {
       onStop();
     } else {
@@ -73,11 +119,21 @@ export function DockedPlayer({
   };
 
   const handleSeek = (newTime: number) => {
+    if (previewActive) {
+      void previewSeek(newTime).then(setPreview).catch(() => {});
+      return;
+    }
     if (onSeek) {
       onSeek(newTime);
     } else {
       setLocalTime(newTime);
     }
+  };
+
+  const handleClearPreview = () => {
+    void previewClear()
+      .then((next) => setPreview(next.loaded ? next : null))
+      .catch(() => {});
   };
 
   const handleVolumeChange = (newVol: number) => {
@@ -131,8 +187,9 @@ export function DockedPlayer({
         <button
           type="button"
           onClick={handleLoopToggle}
+          disabled={previewActive}
           aria-label="Toggle Loop"
-          title="Loop (L)"
+          title={previewActive ? 'Loop applies to the project timeline' : 'Loop (L)'}
           className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors duration-[var(--duration-quick)] cursor-pointer ${
             activeLooping
               ? 'border-primary bg-primary-tint text-primary-text'
@@ -141,6 +198,23 @@ export function DockedPlayer({
         >
           <Repeat className="h-3.5 w-3.5" />
         </button>
+
+        {previewActive && (
+          <span className="ml-1 inline-flex max-w-[220px] items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 py-1 pl-2.5 pr-1 text-[12px] text-fg">
+            <span className="truncate" title={preview.path ?? undefined}>
+              {preview.name ?? 'Preview'}
+            </span>
+            <button
+              type="button"
+              onClick={handleClearPreview}
+              aria-label="Clear preview"
+              title="Clear preview"
+              className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted hover:bg-hover hover:text-fg"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        )}
       </div>
 
       {/* Center: Timecode & Scrub Bar */}
@@ -151,14 +225,14 @@ export function DockedPlayer({
         <Slider
           value={activeTime}
           min={0}
-          max={Math.max(1, durationSecs)}
+          max={Math.max(1, activeDuration)}
           step={0.05}
           ariaLabel="Playback timeline scrubber"
           onChange={handleSeek}
           className="flex-1"
         />
         <span className="w-20 shrink-0 font-mono text-[12px] text-muted tabular-nums">
-          {formatTimecode(durationSecs)}
+          {formatTimecode(activeDuration)}
         </span>
       </div>
 
@@ -166,8 +240,8 @@ export function DockedPlayer({
       <div className="hidden items-center gap-4 md:flex">
         <div className="flex items-center gap-2">
           <Meter
-            leftLevel={isMuted ? 0 : peakL}
-            rightLevel={isMuted ? 0 : peakR}
+            leftLevel={isMuted ? 0 : activePeakL}
+            rightLevel={isMuted ? 0 : activePeakR}
             className="w-28"
           />
           {isClipping && (
@@ -178,7 +252,7 @@ export function DockedPlayer({
         </div>
 
         <span className="rounded border border-border bg-surface-2 px-2 py-1 text-[12px] font-medium text-muted tabular-nums">
-          {(sampleRate / 1000).toFixed(1)} kHz
+          {(activeSampleRate / 1000).toFixed(1)} kHz
         </span>
 
         <div className="flex items-center gap-2">
