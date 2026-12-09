@@ -456,33 +456,118 @@ pub fn discover_system_plugins() -> Result<Vec<DiscoveredPluginDto>, String> {
 }
 
 /// List voice profiles from the persistent local profile store.
+fn voice_profile_dto(p: &alp_voice::VoiceProfile) -> DesktopVoiceProfileDto {
+    DesktopVoiceProfileDto {
+        id: p.id.clone(),
+        name: p.name.clone(),
+        language: p
+            .tags
+            .iter()
+            .find(|t| ["english", "german", "french", "spanish", "japanese"].contains(&t.as_str()))
+            .map_or_else(
+                || "English".to_string(),
+                |t| {
+                    let mut c = t.chars();
+                    match c.next() {
+                        Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
+                        None => "English".to_string(),
+                    }
+                },
+            ),
+        tags: p.tags.clone(),
+        kind: match p.kind {
+            VoiceKind::Builtin => "acoustic".into(),
+            VoiceKind::Designed => "prebuilt".into(),
+            VoiceKind::Cloned => "cloned".into(),
+        },
+        speed: p.default_params.speed,
+        pitch: p.default_params.pitch,
+        energy: p.default_params.energy,
+        emotion: p.default_params.emotion.clone(),
+        consent: p.consent.as_ref().map(|c| DesktopConsentDto {
+            speaker_name: c.speaker_name.clone(),
+            attested_by: c.attested_by.clone(),
+            timestamp: c.timestamp,
+            statement: c.statement.clone(),
+        }),
+    }
+}
+
 pub fn list_voice_profiles() -> Result<Vec<DesktopVoiceProfileDto>, String> {
     let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
     Ok(store
         .list_profiles()
         .iter()
-        .map(|p| DesktopVoiceProfileDto {
-            id: p.id.clone(),
-            name: p.name.clone(),
-            language: "English".into(),
-            tags: p.tags.clone(),
-            kind: match p.kind {
-                VoiceKind::Builtin => "acoustic".into(),
-                VoiceKind::Designed => "prebuilt".into(),
-                VoiceKind::Cloned => "cloned".into(),
-            },
-            speed: p.default_params.speed,
-            pitch: p.default_params.pitch,
-            energy: p.default_params.energy,
-            emotion: p.default_params.emotion.clone(),
-            consent: p.consent.as_ref().map(|c| DesktopConsentDto {
-                speaker_name: c.speaker_name.clone(),
-                attested_by: c.attested_by.clone(),
-                timestamp: c.timestamp,
-                statement: c.statement.clone(),
-            }),
-        })
+        .map(voice_profile_dto)
         .collect())
+}
+
+/// Request payload for creating a cloned voice profile with human consent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateVoiceProfileRequestDto {
+    pub name: String,
+    pub language: String,
+    pub tags: Vec<String>,
+    pub speed: f32,
+    pub pitch: f32,
+    pub energy: f32,
+    pub emotion: String,
+    pub consent: DesktopConsentDto,
+}
+
+/// Create a cloned voice profile and persist its consent record in the real
+/// profile store. Validation matches `ConsentRecord::new` (speaker, attester,
+/// statement >= 10 chars); the stored timestamp is server-side, not the
+/// client's. No audio embedding is claimed: the profile carries the consent
+/// record until reference-audio processing lands.
+pub fn create_voice_profile(
+    request: CreateVoiceProfileRequestDto,
+) -> Result<DesktopVoiceProfileDto, String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    create_voice_profile_in_store(&store, request)
+}
+
+/// Store-seamed core of [`create_voice_profile`] (unit-testable without
+/// touching the user's real library).
+pub fn create_voice_profile_in_store(
+    store: &ProfileStore,
+    request: CreateVoiceProfileRequestDto,
+) -> Result<DesktopVoiceProfileDto, String> {
+    let consent = alp_voice::ConsentRecord::new(
+        request.consent.speaker_name.clone(),
+        request.consent.attested_by.clone(),
+        request.consent.statement.clone(),
+    )
+    .map_err(|e| e.to_string())?;
+    let name = request.name.trim().to_string();
+    if name.is_empty() {
+        return Err("voice name cannot be empty".to_string());
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let profile = alp_voice::VoiceProfile {
+        id: format!("cloned-{}", uuid::Uuid::new_v4()),
+        name,
+        kind: VoiceKind::Cloned,
+        backend: "builtin-acoustic".into(),
+        reference_audio: None,
+        transcript: None,
+        cached_embedding: None,
+        tags: request.tags,
+        default_params: alp_voice::VoiceParams {
+            speed: request.speed,
+            pitch: request.pitch,
+            energy: request.energy,
+            emotion: request.emotion.clone(),
+        },
+        created_at: now,
+        consent: Some(consent),
+        locked: false,
+    };
+    store.save_profile(&profile).map_err(|e| e.to_string())?;
+    Ok(voice_profile_dto(&profile))
 }
 
 /// Synthesize a speech take via `ApiSession` (`alp-infer` daemon first, built-in fallback).
@@ -621,6 +706,60 @@ mod tests {
     #[test]
     fn empty_loudness_path_returns_error() {
         assert!(analyze_file_loudness("  ").is_err());
+    }
+
+    #[test]
+    fn cloned_profile_persists_with_consent() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = ProfileStore::new(dir.path()).expect("store");
+        let dto = create_voice_profile_in_store(
+            &store,
+            CreateVoiceProfileRequestDto {
+                name: "Test Speaker".into(),
+                language: "English".into(),
+                tags: vec!["custom".into()],
+                speed: 1.0,
+                pitch: 0.0,
+                energy: 1.0,
+                emotion: "neutral".into(),
+                consent: DesktopConsentDto {
+                    speaker_name: "Test Speaker".into(),
+                    attested_by: "Tester".into(),
+                    timestamp: 0,
+                    statement: "I have explicit permission to clone this voice.".into(),
+                },
+            },
+        )
+        .expect("create cloned profile");
+        assert_eq!(dto.kind, "cloned");
+        assert!(dto.id.starts_with("cloned-"));
+        let saved = store.get_profile(&dto.id).expect("persisted profile");
+        assert_eq!(saved.consent.expect("consent").speaker_name, "Test Speaker");
+    }
+
+    #[test]
+    fn cloned_profile_without_consent_is_refused() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = ProfileStore::new(dir.path()).expect("store");
+        let result = create_voice_profile_in_store(
+            &store,
+            CreateVoiceProfileRequestDto {
+                name: "Nobody".into(),
+                language: "English".into(),
+                tags: vec![],
+                speed: 1.0,
+                pitch: 0.0,
+                energy: 1.0,
+                emotion: "neutral".into(),
+                consent: DesktopConsentDto {
+                    speaker_name: "  ".into(),
+                    attested_by: "Tester".into(),
+                    timestamp: 0,
+                    statement: "short".into(),
+                },
+            },
+        );
+        assert!(result.is_err());
     }
 
     #[test]

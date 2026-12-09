@@ -31,12 +31,13 @@ use crate::commands::{
 use crate::display::probe;
 use crate::state::AppState;
 use crate::studio_commands::{
-    analyze_audio_file_loudness, apply_pronunciation_lexicon, desktop_transcribe_audio,
-    desktop_tts_synthesize, dsp_pitch_shift_file, dsp_spectral_repair_file, dsp_time_stretch_file,
-    get_audio_devices, get_discovered_plugins, get_hardware_profile, get_model_catalogue,
-    get_system_stats, get_voice_profiles, timeline_add_track, timeline_set_master_gain,
-    timeline_set_track_gain, timeline_set_track_pan, timeline_toggle_track_arm,
-    timeline_toggle_track_mute, timeline_toggle_track_solo, verify_model_integrity_cmd,
+    analyze_audio_file_loudness, apply_pronunciation_lexicon, create_voice_profile,
+    desktop_transcribe_audio, desktop_tts_synthesize, dsp_pitch_shift_file,
+    dsp_spectral_repair_file, dsp_time_stretch_file, get_audio_devices, get_discovered_plugins,
+    get_hardware_profile, get_model_catalogue, get_system_stats, get_voice_profiles,
+    timeline_add_track, timeline_set_master_gain, timeline_set_track_gain, timeline_set_track_pan,
+    timeline_toggle_track_arm, timeline_toggle_track_mute, timeline_toggle_track_solo,
+    verify_model_integrity_cmd,
 };
 
 fn main() {
@@ -186,6 +187,7 @@ fn main() {
             get_hardware_profile,
             get_system_stats,
             get_discovered_plugins,
+            create_voice_profile,
             get_voice_profiles,
             desktop_tts_synthesize,
             apply_pronunciation_lexicon,

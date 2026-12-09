@@ -124,26 +124,27 @@ export async function createVoiceProfile(
   profile: Partial<VoiceProfile>,
   consent: ConsentRecord
 ): Promise<VoiceProfile> {
-  // Validate consent gate strictly
+  // Client-side pre-check only; the backend validates again and stamps the
+  // consent time itself. There is no browser stand-in: cloning needs the
+  // desktop app's real profile store.
   if (!consent.speaker_name.trim() || !consent.attested_by.trim() || consent.statement.length < 10) {
     throw new Error('Consent gate violation: valid human consent record is mandatory.');
   }
-
-  const newProfile: VoiceProfile = {
-    id: `voice-${Date.now()}`,
-    name: profile.name || 'New Voice',
-    language: profile.language || 'English',
-    tags: profile.tags || ['custom'],
-    kind: 'cloned',
-    speed: profile.speed || 1.0,
-    pitch: profile.pitch || 0.0,
-    energy: profile.energy || 1.0,
-    emotion: profile.emotion || 'neutral',
-    consent,
-  };
-
-  mockVoiceProfiles.unshift(newProfile);
-  return newProfile;
+  if (!isTauriEnvironment()) {
+    throw new Error('Voice cloning requires the desktop app.');
+  }
+  return await invoke<VoiceProfile>('create_voice_profile', {
+    request: {
+      name: profile.name?.trim() || consent.speaker_name.trim(),
+      language: profile.language || 'English',
+      tags: profile.tags || ['custom'],
+      speed: profile.speed || 1.0,
+      pitch: profile.pitch || 0.0,
+      energy: profile.energy || 1.0,
+      emotion: profile.emotion || 'neutral',
+      consent,
+    },
+  });
 }
 
 

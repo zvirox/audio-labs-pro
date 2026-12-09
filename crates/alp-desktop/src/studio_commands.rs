@@ -3,15 +3,17 @@
 //! Keeps `commands.rs` concise and delegates all backend logic cleanly to `alp_session`.
 
 use alp_session::{
-    AudioDeviceDto, DesktopTtsReportDto, DesktopVoiceProfileDto, DiscoveredPluginDto,
-    FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto,
-    PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport, SpectralRepairRequestDto,
-    SystemStatsDto, TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
-    analyze_file_loudness, desktop_pitch_shift_file, desktop_spectral_repair_file,
-    desktop_time_stretch_file, desktop_transcribe_audio as bridge_transcribe_audio,
-    discover_system_plugins, get_system_stats as sample_system_stats, list_audio_devices,
-    list_model_catalogue, list_voice_profiles, preview_lexicon_markup, probe_hardware_profile,
-    synthesize_tts_preview, verify_model_integrity,
+    AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
+    DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
+    ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport,
+    SpectralRepairRequestDto, SystemStatsDto, TimeStretchReport, TimeStretchRequestDto,
+    TimelineDto, TranscriptionReport, analyze_file_loudness,
+    create_voice_profile as bridge_create_voice_profile, desktop_pitch_shift_file,
+    desktop_spectral_repair_file, desktop_time_stretch_file,
+    desktop_transcribe_audio as bridge_transcribe_audio, discover_system_plugins,
+    get_system_stats as sample_system_stats, list_audio_devices, list_model_catalogue,
+    list_voice_profiles, preview_lexicon_markup, probe_hardware_profile, synthesize_tts_preview,
+    verify_model_integrity,
 };
 use tauri::{AppHandle, State};
 
@@ -179,6 +181,14 @@ pub fn get_discovered_plugins() -> Result<Vec<DiscoveredPluginDto>, String> {
 #[tauri::command]
 pub fn get_voice_profiles() -> Result<Vec<DesktopVoiceProfileDto>, String> {
     list_voice_profiles()
+}
+
+/// Create a cloned voice profile with a validated, persisted consent record.
+#[tauri::command]
+pub fn create_voice_profile(
+    request: CreateVoiceProfileRequestDto,
+) -> Result<DesktopVoiceProfileDto, String> {
+    bridge_create_voice_profile(request)
 }
 
 /// Synthesize speech into a WAV take using the active voice backend.
