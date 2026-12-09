@@ -27,6 +27,7 @@ import {
   dspSpectralRepairFile,
   dspTimeStretchFile,
   getAudioDevices,
+  isTauriEnvironment,
   listCaptures,
   previewLoad,
   previewPlay,
@@ -36,6 +37,7 @@ import {
   stopRecording,
   timelineImportAudio,
 } from '../ipc/client';
+import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import type {
   AudioDevice,
   CaptureFile,
@@ -628,6 +630,27 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
                             aria-label={`Add ${take.name} to timeline`}
                           >
                             <ListPlus className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={async () => {
+                              if (!isTauriEnvironment()) {
+                                setNotice('Reveal in folder requires the desktop app.');
+                                return;
+                              }
+                              try {
+                                await revealItemInDir(take.path);
+                              } catch (error) {
+                                setNotice(
+                                  error instanceof Error ? error.message : 'Reveal failed',
+                                );
+                              }
+                            }}
+                            title="Reveal in folder"
+                            aria-label={`Reveal ${take.name} in folder`}
+                          >
+                            <FolderOpen className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="icon"

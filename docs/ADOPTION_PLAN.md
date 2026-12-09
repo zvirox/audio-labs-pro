@@ -110,8 +110,8 @@ surfaced, guard extended, offline mode persisted. P1 starts only after merge.
 P1 landed on `feat/p1-audio-loop` (2026-12-09): lifecycle IPC + breadcrumb
 New/Open/Save, timeline import/export (WAV/FLAC), backend preview player
 with docked source chip, voice audition + takes through the preview player,
-persisted takes under `<data>/takes` (list/delete/add-to-timeline). Reveal
-in folder is deferred (no opener plugin). P2 next.
+persisted takes under `<data>/takes` (list/delete/add-to-timeline; reveal
+in folder added with the opener plugin in the beta.11 release pass). P2 next.
 
 P2 landed on `feat/p2-model-manager` (2026-12-09): cooperative-cancel
 downloader, threaded download IPC with progress/complete events, license

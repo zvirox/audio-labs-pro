@@ -21,6 +21,7 @@ import {
   timelineImportAudio,
 } from '../ipc/client';
 import type { VoiceProfile } from '../ipc/types';
+import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import {
   Sparkles,
   Play,
@@ -30,6 +31,7 @@ import {
   Plus,
   Layers,
   ListPlus,
+  FolderOpen,
   Trash2,
 } from 'lucide-react';
 
@@ -507,6 +509,28 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                           aria-label="Add take to timeline"
                         >
                           <ListPlus className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          onClick={async () => {
+                            if (!take.path) return;
+                            if (!isTauriEnvironment()) {
+                              setNotice('Reveal in folder requires the desktop app.');
+                              return;
+                            }
+                            try {
+                              await revealItemInDir(take.path);
+                            } catch (error) {
+                              setNotice(
+                                error instanceof Error ? error.message : 'Reveal failed',
+                              );
+                            }
+                          }}
+                          title="Reveal in folder"
+                          aria-label={`Reveal ${take.voiceName} in folder`}
+                        >
+                          <FolderOpen className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="icon"
