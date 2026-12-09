@@ -52,7 +52,7 @@ scan_rust() {
 scan_frontend() {
   local file="$1"
   case "$file" in
-    */ipc/mock/*|*/.test.*|*/tests/*|*/.git/*) return 0 ;;
+    */ipc/mock/*|*.test.*|*/tests/*|*/.git/*) return 0 ;;
   esac
   local line
   while IFS= read -r line; do
@@ -68,7 +68,30 @@ scan_frontend() {
       hits=$((hits + 1))
       status=1
     fi
-  done < <(grep -n -F -f <(printf '%s\n' "${PATTERNS[@]}") "$file" 2>/dev/null || true)
+
+    # P0.6 regressions: mock-state declarations, nondeterministic data and
+    # timestamp-built record ids must live only under ipc/mock/ (or tests).
+    if [[ "$line" =~ (^|[^A-Za-z])(let|const|var|function)[[:space:]]+mock[A-Z] ]]; then
+      printf 'FAIL %s -> mock declaration outside ipc/mock/\n' "$file"
+      hits=$((hits + 1))
+      status=1
+    fi
+    if [[ "$line" == *"Math.random("* ]]; then
+      printf 'FAIL %s -> Math.random( outside ipc/mock/\n' "$file"
+      hits=$((hits + 1))
+      status=1
+    fi
+    if [[ "$line" =~ peak_db:[[:space:]]*- ]]; then
+      printf 'FAIL %s -> hardcoded negative peak_db\n' "$file"
+      hits=$((hits + 1))
+      status=1
+    fi
+    if [[ "$line" == *"Date.now()"* && "$line" =~ id[[:space:]]*: ]]; then
+      printf 'FAIL %s -> Date.now() record id\n' "$file"
+      hits=$((hits + 1))
+      status=1
+    fi
+  done < "$file"
 }
 
 # 1. Frontend sources (mock/ and test files exempt).

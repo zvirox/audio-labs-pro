@@ -93,7 +93,7 @@ export function StoriesWorkspace({ subtab = 'script' }: StoriesWorkspaceProps) {
   const handleAddLine = () => {
     if (!newLineText.trim() || !activeStory) return;
     const newLine: StoryLine = {
-      id: `l-${Date.now()}`,
+      id: `l-${crypto.randomUUID()}`,
       speaker: newLineSpeaker,
       text: newLineText.trim(),
       status: 'pending',

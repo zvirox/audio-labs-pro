@@ -122,7 +122,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
     try {
       const report = await desktopTtsSynthesize(voiceId, promptText.trim(), speed);
       const newTake: TakeItem = {
-        id: `take-${Date.now()}`,
+        id: report.path,
         voiceName: voice?.name || voiceId,
         text: promptText.trim(),
         duration: +report.duration_secs.toFixed(2),
@@ -279,7 +279,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
                       setBatchQueue((prev) => [
                         ...prev,
                         {
-                          id: `b-${Date.now()}`,
+                          id: `b-${crypto.randomUUID()}`,
                           voiceId: selectedVoiceId || profiles[0]?.id || 'builtin-narrator',
                           text: batchText.trim(),
                           status: 'pending',
