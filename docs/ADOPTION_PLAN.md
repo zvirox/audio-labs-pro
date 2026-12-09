@@ -85,7 +85,7 @@
 Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
 `v0.1.0-beta.10` (`5505a16`). Order matters: P0 and P1 first.
 
-- [ ] **P0 Trust & cleanup:** wire voice cloning to a real backend command
+- [x] **P0 Trust & cleanup:** wire voice cloning to a real backend command
   (or disable it), disable fake recording in Captures/DockedPlayer, move
   browser mocks to `frontend/src/ipc/mock/` (DEV-only), remove
   `trigger_demo_edit` / `get_benchmark_1hour_peaks`, surface IPC errors
@@ -101,3 +101,8 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
   import/export, built-in vs yours split, consent-stored cloning.
 - [ ] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
   first-run smoke checklist before each release tag.
+
+P0 landed on `fix/p0-trust-cleanup` (2026-12-09): real `create_voice_profile`
+consent persistence, fake recording removed, mocks under `ipc/mock/` and
+DEV-gated out of production bundles, demo IPC commands removed, IPC errors
+surfaced, guard extended, offline mode persisted. P1 starts only after merge.
