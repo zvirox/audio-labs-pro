@@ -94,7 +94,7 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
 - [x] **P1 Core audio loop:** project lifecycle IPC (new/open/save/save-as/
   recent/close), timeline import + export/render, backend preview player
   with source chip + clear, voice audition through preview, persisted takes.
-- [ ] **P2 Models:** download (progress/cancel/resume), remove, offline and
+- [x] **P2 Models:** download (progress/cancel/resume), remove, offline and
   storage IPC with catalogue card states.
 - [ ] **P3 Real recording** over the engine capture path with real meters.
 - [ ] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
@@ -112,3 +112,8 @@ New/Open/Save, timeline import/export (WAV/FLAC), backend preview player
 with docked source chip, voice audition + takes through the preview player,
 persisted takes under `<data>/takes` (list/delete/add-to-timeline). Reveal
 in folder is deferred (no opener plugin). P2 next.
+
+P2 landed on `feat/p2-model-manager` (2026-12-09): cooperative-cancel
+downloader, threaded download IPC with progress/complete events, license
+accept, remove (built-in/in-use refused), persisted offline gate, storage
+info + open folder, catalogue card state machine. P3 (real recording) next.
