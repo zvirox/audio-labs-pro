@@ -14,8 +14,11 @@ import type {
   TimelineCommandPayload,
   TrackViewMode,
 } from '../timeline/types';
+import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import {
   getTimelineState,
+  timelineExport,
+  timelineImportAudio,
   timelineUndo,
   timelineRedo,
   timelineSplitClip,
@@ -36,6 +39,8 @@ import {
   listenSessionRevision,
 } from '../ipc/client';
 import {
+  Download,
+  FolderOpen,
   Scissors,
   Trash2,
   Undo2,
@@ -142,6 +147,39 @@ export function MultitrackWorkspace({
       console.error('Redo failed:', err);
     }
   }, [timeline]);
+
+  const handleImportAudio = useCallback(async () => {
+    try {
+      const picked = await openDialog({
+        multiple: false,
+        filters: [{ name: 'Audio', extensions: ['wav', 'flac', 'ogg', 'mp3', 'm4a'] }],
+      });
+      if (typeof picked !== 'string') return;
+      const next = await timelineImportAudio(picked);
+      setTimeline(next);
+      setStatusMessage(`Imported ${picked.split('/').pop() ?? picked}`);
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Import failed');
+    }
+  }, []);
+
+  const handleExportTimeline = useCallback(async () => {
+    try {
+      const picked = await saveDialog({
+        filters: [
+          { name: 'WAV', extensions: ['wav'] },
+          { name: 'FLAC', extensions: ['flac'] },
+        ],
+        defaultPath: 'mix.wav',
+      });
+      if (typeof picked !== 'string') return;
+      const format = picked.toLowerCase().endsWith('.flac') ? 'flac' : 'wav';
+      const report = await timelineExport(picked, format);
+      setStatusMessage(`Exported ${report.duration_secs.toFixed(1)}s to ${report.path}`);
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Export failed');
+    }
+  }, []);
 
   const handleSplitAtPlayhead = useCallback(async () => {
     if (!timeline) return;
@@ -429,6 +467,28 @@ export function MultitrackWorkspace({
             title="Redo undone edit (Ctrl+Y)"
           >
             Redo
+          </Button>
+
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={handleImportAudio}
+            leftIcon={<FolderOpen className="w-4 h-4" />}
+            title="Import audio file to the timeline"
+          >
+            Import
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={handleExportTimeline}
+            leftIcon={<Download className="w-4 h-4" />}
+            title="Render the timeline mix to WAV or FLAC"
+          >
+            Export
           </Button>
 
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />

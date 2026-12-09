@@ -237,6 +237,57 @@ pub fn list_model_catalogue() -> Vec<ModelCatalogueItemDto> {
         .collect()
 }
 
+/// Result of a timeline export render.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExportTimelineReportDto {
+    pub path: String,
+    pub format: String,
+    pub frames: u64,
+    pub duration_secs: f64,
+    pub sample_rate: u32,
+}
+
+/// Import `path` into the live session (decode + add clip).
+pub fn import_audio_to_timeline(
+    session: &mut crate::EditSession,
+    path: &str,
+) -> Result<crate::TimelineDto, String> {
+    let before = session.clip_count();
+    session.import_file(Path::new(path));
+    if session.status().starts_with("Import failed") {
+        return Err(session.status().to_string());
+    }
+    if session.clip_count() == before {
+        return Err(format!("no audio was imported from {path}"));
+    }
+    Ok(session.timeline_dto())
+}
+
+/// Render the live session mix to `path` (`wav` or `flac`).
+pub fn export_session_timeline(
+    session: &crate::EditSession,
+    path: &str,
+    format: &str,
+) -> Result<ExportTimelineReportDto, String> {
+    let format = match format {
+        "flac" => alp_media::ExportFormat::Flac,
+        "wav" => alp_media::ExportFormat::Wav,
+        other => {
+            return Err(format!(
+                "unsupported export format '{other}' (use wav or flac)"
+            ));
+        }
+    };
+    let report = session.render_to_file(Path::new(path), format)?;
+    Ok(ExportTimelineReportDto {
+        path: path.to_string(),
+        format: report.format.to_string(),
+        frames: report.frames,
+        duration_secs: report.frames as f64 / f64::from(report.sample_rate.max(1)),
+        sample_rate: report.sample_rate,
+    })
+}
+
 /// A recently saved project under the default projects directory.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RecentProjectDto {

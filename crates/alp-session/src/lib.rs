@@ -49,14 +49,14 @@ pub use session::{EditSession, ImportedAudio, NORMALIZE_TARGET};
 
 pub use studio_bridges::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopConsentDto, DesktopTtsReportDto,
-    DesktopVoiceProfileDto, DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto,
-    LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto, RecentProjectDto, SystemStatsDto,
-    analyze_file_loudness, create_voice_profile, create_voice_profile_in_store,
+    DesktopVoiceProfileDto, DiscoveredPluginDto, ExportTimelineReportDto, FileLoudnessDto,
+    HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto, RecentProjectDto,
+    SystemStatsDto, analyze_file_loudness, create_voice_profile, create_voice_profile_in_store,
     desktop_pitch_shift_file, desktop_spectral_repair_file, desktop_time_stretch_file,
-    desktop_transcribe_audio, discover_system_plugins, get_system_stats, list_audio_devices,
-    list_model_catalogue, list_recent_projects, list_voice_profiles, model_is_offline,
-    model_set_offline, preview_lexicon_markup, probe_hardware_profile, synthesize_tts_preview,
-    verify_model_integrity,
+    desktop_transcribe_audio, discover_system_plugins, export_session_timeline, get_system_stats,
+    import_audio_to_timeline, list_audio_devices, list_model_catalogue, list_recent_projects,
+    list_voice_profiles, model_is_offline, model_set_offline, preview_lexicon_markup,
+    probe_hardware_profile, synthesize_tts_preview, verify_model_integrity,
 };
 pub use timeline::{
     SpectralSelectionDto, SpectrogramRequestDto, TimelineClipDto, TimelineDto,

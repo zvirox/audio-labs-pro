@@ -38,6 +38,27 @@ impl EditSession {
         }
     }
 
+    /// Render the current mix to `path` (WAV or FLAC) synchronously on the
+    /// caller's thread (never the audio callback). Title metadata comes from
+    /// the live project name.
+    pub fn render_to_file(
+        &self,
+        path: &Path,
+        format: alp_media::ExportFormat,
+    ) -> Result<alp_media::ExportReport, String> {
+        let scene = self.scene()?;
+        let buffer = alp_engine::render_scene(&scene, 8192).map_err(|error| error.to_string())?;
+        let mut settings = Self::export_settings();
+        settings.format = format;
+        settings.metadata.title = Some(self.project.name.clone());
+        if format == alp_media::ExportFormat::Flac
+            && settings.bit_depth == alp_media::WavBitDepth::Float32
+        {
+            settings.bit_depth = alp_media::WavBitDepth::Int24;
+        }
+        alp_media::export(path, &buffer, &settings).map_err(|error| error.to_string())
+    }
+
     /// Preconfigured export settings for an industry preset.
     #[must_use]
     #[allow(dead_code)]

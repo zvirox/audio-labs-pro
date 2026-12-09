@@ -12,6 +12,7 @@ import type {
   TimelinePanPointDto,
   TimelineEnvelopePointDto,
   SpectrogramData,
+  ExportTimelineReport,
 } from './types';
 import { mockId, mockTimelineState } from './mock/state';
 import { mockClipSpectrogram } from './mock/spectrogram';
@@ -513,3 +514,20 @@ export async function timelineSetMasterGain(gain: number): Promise<TimelineDto> 
   return JSON.parse(JSON.stringify(mockTimelineState.timeline));
 }
 
+
+export async function timelineImportAudio(path: string): Promise<TimelineDto> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<TimelineDto>('timeline_import_audio', { path });
+  }
+  throw new Error('Timeline import requires the desktop app.');
+}
+
+export async function timelineExport(
+  path: string,
+  format: string,
+): Promise<ExportTimelineReport> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ExportTimelineReport>('timeline_export', { path, format });
+  }
+  throw new Error('Timeline export requires the desktop app.');
+}

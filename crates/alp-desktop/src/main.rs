@@ -22,11 +22,12 @@ use crate::commands::{
     reset_workspace_layout, respond_ai_approval, save_workspace_state, seek_transport,
     set_ai_permission_tier, set_transport_loop, set_transport_volume, stop_transport,
     subscribe_meters, timeline_add_marker, timeline_copy, timeline_cut, timeline_delete_selected,
-    timeline_move_clip, timeline_paste, timeline_redo, timeline_remove_marker,
-    timeline_select_clip, timeline_set_clip_envelope, timeline_set_clip_fades,
-    timeline_set_clip_pan_envelope, timeline_set_loop_range, timeline_set_selection,
-    timeline_set_spectral_selection, timeline_set_track_view_mode, timeline_slip_clip,
-    timeline_split_clip, timeline_trim_clip, timeline_undo, toggle_ai_control, undo_ai_change,
+    timeline_export, timeline_import_audio, timeline_move_clip, timeline_paste, timeline_redo,
+    timeline_remove_marker, timeline_select_clip, timeline_set_clip_envelope,
+    timeline_set_clip_fades, timeline_set_clip_pan_envelope, timeline_set_loop_range,
+    timeline_set_selection, timeline_set_spectral_selection, timeline_set_track_view_mode,
+    timeline_slip_clip, timeline_split_clip, timeline_trim_clip, timeline_undo, toggle_ai_control,
+    undo_ai_change,
 };
 use crate::display::probe;
 use crate::state::AppState;
@@ -180,6 +181,10 @@ fn main() {
             plugin_editor_list,
             dsp_macro_batch,
             timeline_add_track,
+            timeline_export,
+            timeline_import_audio,
+            timeline_export,
+            timeline_import_audio,
             timeline_set_track_gain,
             timeline_set_track_pan,
             timeline_toggle_track_mute,

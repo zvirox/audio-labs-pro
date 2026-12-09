@@ -19,6 +19,15 @@ export interface ProjectSummary {
 }
 
 /** A saved project offered by the backend recent-projects list. */
+/** Result of a timeline export render. */
+export interface ExportTimelineReport {
+  path: string;
+  format: string;
+  frames: number;
+  duration_secs: number;
+  sample_rate: number;
+}
+
 export interface RecentProject {
   path: string;
   name: string;

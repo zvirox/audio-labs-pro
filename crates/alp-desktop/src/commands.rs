@@ -311,6 +311,38 @@ pub(crate) fn emit_revision(app: &AppHandle, revision: u64, is_dirty: bool, reas
     let _ = app.emit("session_revision_changed", &payload);
 }
 
+/// Import an audio file onto the timeline (decode + add clip).
+#[tauri::command]
+pub fn timeline_import_audio(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<TimelineDto, String> {
+    let dto = {
+        let mut session = state
+            .session
+            .lock()
+            .map_err(|e| format!("session lock poisoned: {e}"))?;
+        alp_session::import_audio_to_timeline(&mut session, &path)?
+    };
+    emit_revision(&app, dto.revision, true, "import audio");
+    Ok(dto)
+}
+
+/// Render the timeline mix to a WAV or FLAC file.
+#[tauri::command]
+pub fn timeline_export(
+    state: State<'_, AppState>,
+    path: String,
+    format: String,
+) -> Result<alp_session::ExportTimelineReportDto, String> {
+    let session = state
+        .session
+        .lock()
+        .map_err(|e| format!("session lock poisoned: {e}"))?;
+    alp_session::export_session_timeline(&session, &path, &format)
+}
+
 /// Retrieve the full multitrack timeline state.
 #[tauri::command]
 pub fn get_timeline_state(state: State<'_, AppState>) -> Result<TimelineDto, String> {
