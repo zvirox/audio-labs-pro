@@ -11,7 +11,7 @@ import type {
   AudioDevice,
 } from './types';
 import { isTauriEnvironment } from './session';
-import { mockTransport } from './mock/state';
+import { mockAudioDevices, mockTransport } from './mock/state';
 
 
 
@@ -188,46 +188,8 @@ export async function subscribeMeters(
 
 export async function getAudioDevices(): Promise<AudioDevice[]> {
   if (!import.meta.env.DEV || isTauriEnvironment()) {
-    try {
-      return await invoke<AudioDevice[]>('get_audio_devices');
-    } catch {
-      // Fallback to detected defaults
-    }
+    return await invoke<AudioDevice[]>('get_audio_devices');
   }
-
-  return [
-    {
-      name: 'PipeWire Audio Sink (Default)',
-      is_default: true,
-      direction: 'output',
-      channels: 2,
-      sample_rate: 48000,
-      sample_format: 'f32',
-    },
-    {
-      name: 'ALSA HDA Intel PCH (Analog Stereo)',
-      is_default: false,
-      direction: 'output',
-      channels: 2,
-      sample_rate: 44100,
-      sample_format: 'i16',
-    },
-    {
-      name: 'PipeWire Audio Capture (Default Mic)',
-      is_default: true,
-      direction: 'input',
-      channels: 2,
-      sample_rate: 48000,
-      sample_format: 'f32',
-    },
-    {
-      name: 'USB Studio Condenser Mic (Direct ALSA)',
-      is_default: false,
-      direction: 'input',
-      channels: 1,
-      sample_rate: 48000,
-      sample_format: 'f32',
-    },
-  ];
+  return mockAudioDevices;
 }
 

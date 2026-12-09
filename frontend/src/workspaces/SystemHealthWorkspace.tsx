@@ -254,10 +254,18 @@ export function SystemHealthWorkspace({ isNative }: SystemHealthWorkspaceProps) 
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [samples, setSamples] = useState<TelemetrySample[]>([]);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
-    getProjectSummary().then(setSummary).catch(() => {});
-    getAiStatus().then(setAiStatus).catch(() => {});
-    getHardwareProfile().then(setHardware).catch(() => {});
+    getProjectSummary()
+      .then(setSummary)
+      .catch(() => setLoadError('Could not load the project summary.'));
+    getAiStatus()
+      .then(setAiStatus)
+      .catch(() => setLoadError('Could not load AI control status.'));
+    getHardwareProfile()
+      .then(setHardware)
+      .catch(() => setLoadError('Could not probe hardware.'));
   }, []);
 
   useEffect(() => {
@@ -308,6 +316,12 @@ export function SystemHealthWorkspace({ isNative }: SystemHealthWorkspaceProps) 
           {levelStyle.label}
         </span>
       </header>
+
+      {loadError && (
+        <p className="text-[13px] leading-5 text-red-text" role="alert">
+          {loadError}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-muted">

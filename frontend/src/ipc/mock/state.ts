@@ -12,8 +12,10 @@
 import type {
   AiActivityEntry,
   AiControlStatus,
+  AudioDevice,
   BiquadBandDto,
   BiquadResponseDto,
+  ModelItem,
   TransportState,
   VoiceProfile,
   WorkspaceState,
@@ -177,3 +179,99 @@ export function mockBiquadResponse(
   }
   return { frequencies_hz, magnitude_db, phase_deg };
 }
+
+
+/** Browser-dev catalogue stand-in (never reached in production builds). */
+export const mockModelCatalogue: ModelItem[] = [
+    {
+      id: 'kokoro-tts-v0_19',
+      name: 'Kokoro TTS (Light)',
+      kind: 'tts_light',
+      size_mb: 84.5,
+      status: 'installed',
+      license: 'Apache 2.0',
+      spdx: 'Apache-2.0',
+      description: 'Ultra-fast lightweight speech synthesis with sub-50ms latency.',
+      is_builtin: true,
+    },
+    {
+      id: 'styletts2-medium',
+      name: 'StyleTTS 2 Studio',
+      kind: 'tts_medium',
+      size_mb: 235.0,
+      status: 'verified',
+      license: 'MIT',
+      spdx: 'MIT',
+      description: 'High-fidelity expressive neural speech synthesis with multi-style diffusion.',
+      is_builtin: false,
+    },
+    {
+      id: 'sherpa-onnx-stt',
+      name: 'Sherpa-ONNX Whisper',
+      kind: 'stt',
+      size_mb: 142.0,
+      status: 'installed',
+      license: 'Apache 2.0',
+      spdx: 'Apache-2.0',
+      description: 'Real-time local speech-to-text with word-level timestamps and VAD.',
+      is_builtin: true,
+    },
+    {
+      id: 'acoustic-voice-clone',
+      name: 'Acoustic Voiceprint Cloner',
+      kind: 'cloning',
+      size_mb: 68.0,
+      status: 'installed',
+      license: 'Proprietary ALP Gate',
+      spdx: 'LicenseRef-ALP-Consent',
+      description: 'Zero-shot voice cloning engine strictly gated by human legal consent record.',
+      is_builtin: true,
+    },
+    {
+      id: 'demucs-4stem',
+      name: 'HTDemucs 4-Stem Separator',
+      kind: 'stem_separation',
+      size_mb: 158.0,
+      status: 'not_installed',
+      license: 'MIT',
+      spdx: 'MIT',
+      description: '4-stem ONNX music and speech separator (vocals, drums, bass, other).',
+      is_builtin: false,
+    },
+  ];
+
+/** Browser-dev device stand-in (never reached in production builds). */
+export const mockAudioDevices: AudioDevice[] = [
+    {
+      name: 'PipeWire Audio Sink (Default)',
+      is_default: true,
+      direction: 'output',
+      channels: 2,
+      sample_rate: 48000,
+      sample_format: 'f32',
+    },
+    {
+      name: 'ALSA HDA Intel PCH (Analog Stereo)',
+      is_default: false,
+      direction: 'output',
+      channels: 2,
+      sample_rate: 44100,
+      sample_format: 'i16',
+    },
+    {
+      name: 'PipeWire Audio Capture (Default Mic)',
+      is_default: true,
+      direction: 'input',
+      channels: 2,
+      sample_rate: 48000,
+      sample_format: 'f32',
+    },
+    {
+      name: 'USB Studio Condenser Mic (Direct ALSA)',
+      is_default: false,
+      direction: 'input',
+      channels: 1,
+      sample_rate: 48000,
+      sample_format: 'f32',
+    },
+  ];

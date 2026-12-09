@@ -109,7 +109,7 @@ export function GenerateWorkspace({ subtab = 'tts' }: GenerateWorkspaceProps) {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => setNotice('Could not load voices.'));
   }, []);
 
   const handleRender = async () => {

@@ -105,6 +105,7 @@ export function SettingsWorkspace({
   const [showAllDevices, setShowAllDevices] = useState<boolean>(false);
   const [testToneActive, setTestToneActive] = useState<boolean>(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [loadNotice, setLoadNotice] = useState<string | null>(null);
   const [shortcutFilter, setShortcutFilter] = useState<string>('');
 
   // AI & MCP Attach State
@@ -128,12 +129,20 @@ export function SettingsWorkspace({
         if (defaultOut) setSelectedOutput(defaultOut.name);
         if (defaultIn) setSelectedInput(defaultIn.name);
       })
-      .catch(() => {});
+      .catch(() => setLoadNotice('Could not load audio devices.'));
 
-    getDisplayReport().then(setDisplay).catch(() => {});
-    getProjectSummary().then(setSummary).catch(() => {});
-    getAiStatus().then(setAiStatus).catch(() => {});
-    getAiActivityLog().then(setActivityLogs).catch(() => {});
+    getDisplayReport()
+      .then(setDisplay)
+      .catch(() => setLoadNotice('Could not load display info.'));
+    getProjectSummary()
+      .then(setSummary)
+      .catch(() => setLoadNotice('Could not load the project summary.'));
+    getAiStatus()
+      .then(setAiStatus)
+      .catch(() => setLoadNotice('Could not load AI control status.'));
+    getAiActivityLog()
+      .then(setActivityLogs)
+      .catch(() => setLoadNotice('Could not load the activity log.'));
 
     const unlistenActivity = onAiActivityEvent((entry) => {
       setActivityLogs((prev) => [entry, ...prev.slice(0, 19)]);
@@ -153,13 +162,19 @@ export function SettingsWorkspace({
 
   const handleTestPlayback = async () => {
     if (testToneActive) {
-      await stopTransport().catch(() => {});
+      await stopTransport().catch(() =>
+        setLoadNotice('Could not stop the test tone.'),
+      );
       setTestToneActive(false);
     } else {
       setTestToneActive(true);
-      await playTransport().catch(() => {});
+      await playTransport().catch(() =>
+        setLoadNotice('Could not play the test tone.'),
+      );
       setTimeout(async () => {
-        await stopTransport().catch(() => {});
+        await stopTransport().catch(() =>
+          setLoadNotice('Could not stop the test tone.'),
+        );
         setTestToneActive(false);
       }, 900);
     }
@@ -259,6 +274,12 @@ export function SettingsWorkspace({
           <p className={`mt-1 text-muted ${BODY}`}>{activeMeta.desc}</p>
         </div>
       </header>
+
+      {loadNotice && (
+        <p className="text-[13px] leading-5 text-red-text" role="alert">
+          {loadNotice}
+        </p>
+      )}
 
       {/* Subtab 1: Audio Devices */}
       {subtab === 'audio_dev' && (

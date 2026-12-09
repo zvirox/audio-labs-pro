@@ -33,87 +33,22 @@ import type {
   TimeStretchRequestDto,
   TimeStretchReport,
 } from './types';
-import { mockVoiceProfiles } from './mock/state';
+import { mockModelCatalogue, mockVoiceProfiles } from './mock/state';
 import { isTauriEnvironment } from './session';
 
 
 export async function getModelCatalogue(): Promise<ModelItem[]> {
   if (!import.meta.env.DEV || isTauriEnvironment()) {
-    try {
-      return await invoke<ModelItem[]>('get_model_catalogue');
-    } catch {
-      // Fallback
-    }
+    return await invoke<ModelItem[]>('get_model_catalogue');
   }
-
-  return [
-    {
-      id: 'kokoro-tts-v0_19',
-      name: 'Kokoro TTS (Light)',
-      kind: 'tts_light',
-      size_mb: 84.5,
-      status: 'installed',
-      license: 'Apache 2.0',
-      spdx: 'Apache-2.0',
-      description: 'Ultra-fast lightweight speech synthesis with sub-50ms latency.',
-      is_builtin: true,
-    },
-    {
-      id: 'styletts2-medium',
-      name: 'StyleTTS 2 Studio',
-      kind: 'tts_medium',
-      size_mb: 235.0,
-      status: 'verified',
-      license: 'MIT',
-      spdx: 'MIT',
-      description: 'High-fidelity expressive neural speech synthesis with multi-style diffusion.',
-      is_builtin: false,
-    },
-    {
-      id: 'sherpa-onnx-stt',
-      name: 'Sherpa-ONNX Whisper',
-      kind: 'stt',
-      size_mb: 142.0,
-      status: 'installed',
-      license: 'Apache 2.0',
-      spdx: 'Apache-2.0',
-      description: 'Real-time local speech-to-text with word-level timestamps and VAD.',
-      is_builtin: true,
-    },
-    {
-      id: 'acoustic-voice-clone',
-      name: 'Acoustic Voiceprint Cloner',
-      kind: 'cloning',
-      size_mb: 68.0,
-      status: 'installed',
-      license: 'Proprietary ALP Gate',
-      spdx: 'LicenseRef-ALP-Consent',
-      description: 'Zero-shot voice cloning engine strictly gated by human legal consent record.',
-      is_builtin: true,
-    },
-    {
-      id: 'demucs-4stem',
-      name: 'HTDemucs 4-Stem Separator',
-      kind: 'stem_separation',
-      size_mb: 158.0,
-      status: 'not_installed',
-      license: 'MIT',
-      spdx: 'MIT',
-      description: '4-stem ONNX music and speech separator (vocals, drums, bass, other).',
-      is_builtin: false,
-    },
-  ];
+  return mockModelCatalogue;
 }
 
 
 
 export async function getVoiceProfiles(): Promise<VoiceProfile[]> {
   if (!import.meta.env.DEV || isTauriEnvironment()) {
-    try {
-      return await invoke<VoiceProfile[]>('get_voice_profiles');
-    } catch {
-      // Fallback
-    }
+    return await invoke<VoiceProfile[]>('get_voice_profiles');
   }
   return [...mockVoiceProfiles];
 }

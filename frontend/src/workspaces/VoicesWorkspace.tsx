@@ -76,14 +76,14 @@ export function VoicesWorkspace({ subtab = 'cloning' }: VoicesWorkspaceProps) {
         setProfiles(visible);
         if (visible.length > 0) setSelectedId(visible[0].id);
       })
-      .catch(() => {});
+      .catch(() => setSynthNotice('Could not load the voice library.'));
   }, []);
 
   useEffect(() => {
     if (subtab === 'lexicon') {
       applyPronunciationLexicon(rules, lexiconInput)
         .then(setLexiconResult)
-        .catch(() => {});
+        .catch(() => setSynthNotice('Could not preview the lexicon rules.'));
     }
   }, [subtab, rules, lexiconInput]);
 

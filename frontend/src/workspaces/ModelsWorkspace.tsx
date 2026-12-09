@@ -29,8 +29,8 @@ export function ModelsWorkspace() {
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    getModelCatalogue().then(setModels).catch(() => {});
-    getHardwareProfile().then(setHardware).catch(() => {});
+    getModelCatalogue().then(setModels).catch(() => setVerifyMessage('Could not load the model catalogue.'));
+    getHardwareProfile().then(setHardware).catch(() => setVerifyMessage('Could not probe hardware.'));
   }, []);
 
   const handleVerify = async (id: string) => {
