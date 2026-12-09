@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Dialog } from '../kit/Dialog';
 import { Button } from '../kit/Button';
 import { Input } from '../kit/Input';
+import { createVoiceProfile } from '../ipc/client';
 import type { VoiceProfile, ConsentRecord } from '../ipc/types';
 import { ShieldAlert, Mic, Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
 
@@ -52,20 +53,16 @@ export function CloningConsentModal({ open, onClose, onCreated }: CloningConsent
           'I certify that I have obtained explicit, verifiable legal consent from the speaker to synthesize speech with their vocal likeness.',
       };
 
-      const newProfile: VoiceProfile = {
-        id: `voice-${Date.now()}`,
-        name: speakerName.trim(),
-        language,
-        tags: ['cloned', language.toLowerCase()],
-        kind: 'cloned',
-        speed: 1.0,
-        pitch: 0.0,
-        energy: 1.0,
-        emotion: 'neutral',
-        consent: consentRecord,
-      };
+      const created = await createVoiceProfile(
+        {
+          name: speakerName.trim(),
+          language,
+          tags: ['cloned', language.toLowerCase()],
+        },
+        consentRecord,
+      );
 
-      onCreated(newProfile);
+      onCreated(created);
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create cloned voice profile');
