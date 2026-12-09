@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Circle,
   Pause,
   Play,
   Repeat,
@@ -46,7 +45,6 @@ export function DockedPlayer({
   onToggleLoop,
 }: DockedPlayerProps) {
   const [localPlaying, setLocalPlaying] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
   const [localLooping, setLocalLooping] = useState(false);
   const [localTime, setLocalTime] = useState(0.0);
   const [localVolume, setLocalVolume] = useState(volume);
@@ -128,20 +126,6 @@ export function DockedPlayer({
           ) : (
             <Play className="ml-0.5 h-4 w-4 fill-current" />
           )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsRecording((prev) => !prev)}
-          aria-label="Arm recording"
-          title="Record Arm"
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors duration-[var(--duration-quick)] cursor-pointer ${
-            isRecording
-              ? 'border-red bg-chip-red text-red-text'
-              : 'border-border bg-surface-2 text-muted hover:border-border-strong hover:bg-hover hover:text-red-text'
-          }`}
-        >
-          <Circle className="h-3.5 w-3.5 fill-current" />
         </button>
 
         <button

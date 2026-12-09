@@ -237,6 +237,21 @@ export async function getSystemStats(): Promise<SystemStats> {
 }
 
 
+export async function getModelOffline(): Promise<boolean> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<boolean>('get_model_offline');
+  }
+  return false;
+}
+
+export async function setModelOffline(offline: boolean): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('set_model_offline', { offline });
+    return;
+  }
+  throw new Error('Model settings require the desktop app.');
+}
+
 export async function desktopTtsSynthesize(
   voiceId: string,
   text: string,

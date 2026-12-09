@@ -56,6 +56,7 @@ impl ModelManager {
             catalogue: standard_catalogue(),
         };
         manager.load_license_markers();
+        manager.load_offline_flag();
         manager
     }
 
@@ -105,9 +106,24 @@ impl ModelManager {
         self.config.offline_mode
     }
 
-    /// Set offline mode.
+    /// Set offline mode and persist it (`<storage>/offline.flag`), so the
+    /// setting survives restarts and is shared with the CLI/daemon.
     pub fn set_offline(&mut self, offline: bool) {
         self.config.offline_mode = offline;
+        let flag = self.config.storage_dir.join("offline.flag");
+        if offline {
+            let _ = fs::create_dir_all(&self.config.storage_dir);
+            let _ = fs::write(&flag, "1\n");
+        } else {
+            let _ = fs::remove_file(&flag);
+        }
+    }
+
+    /// Restore a persisted offline flag, if present.
+    fn load_offline_flag(&mut self) {
+        if self.config.storage_dir.join("offline.flag").is_file() {
+            self.config.offline_mode = true;
+        }
     }
 
     /// Return all model manifests in the catalogue.
@@ -379,5 +395,19 @@ mod tests {
         // Remove
         mgr.remove(&test_id).expect("remove");
         assert_eq!(mgr.status(&test_id), ModelStatus::NotInstalled);
+    }
+
+    #[test]
+    fn offline_mode_persists_across_managers() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let config = ModelManagerConfig {
+            storage_dir: dir.path().to_path_buf(),
+            offline_mode: false,
+        };
+        let mut mgr = ModelManager::with_config(config.clone());
+        assert!(!mgr.is_offline());
+        mgr.set_offline(true);
+        let reloaded = ModelManager::with_config(config);
+        assert!(reloaded.is_offline(), "offline flag should survive reload");
     }
 }

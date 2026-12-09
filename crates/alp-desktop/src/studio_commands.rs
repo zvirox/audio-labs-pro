@@ -12,8 +12,8 @@ use alp_session::{
     desktop_spectral_repair_file, desktop_time_stretch_file,
     desktop_transcribe_audio as bridge_transcribe_audio, discover_system_plugins,
     get_system_stats as sample_system_stats, list_audio_devices, list_model_catalogue,
-    list_voice_profiles, preview_lexicon_markup, probe_hardware_profile, synthesize_tts_preview,
-    verify_model_integrity,
+    list_voice_profiles, model_is_offline, model_set_offline, preview_lexicon_markup,
+    probe_hardware_profile, synthesize_tts_preview, verify_model_integrity,
 };
 use tauri::{AppHandle, State};
 
@@ -157,6 +157,18 @@ pub fn get_model_catalogue() -> Result<Vec<ModelCatalogueItemDto>, String> {
 #[tauri::command]
 pub fn verify_model_integrity_cmd(model_id: String) -> Result<ModelCatalogueItemDto, String> {
     verify_model_integrity(&model_id)
+}
+
+/// Read the persisted model offline mode.
+#[tauri::command]
+pub fn get_model_offline() -> bool {
+    model_is_offline()
+}
+
+/// Persist the model offline mode (the downloader refuses network fetches).
+#[tauri::command]
+pub fn set_model_offline(offline: bool) {
+    model_set_offline(offline);
 }
 
 /// Probe host CPU, RAM, and GPU telemetry.

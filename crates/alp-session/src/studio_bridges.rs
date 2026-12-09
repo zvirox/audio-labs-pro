@@ -237,6 +237,18 @@ pub fn list_model_catalogue() -> Vec<ModelCatalogueItemDto> {
         .collect()
 }
 
+/// Read the persisted model-manager offline mode.
+#[must_use]
+pub fn model_is_offline() -> bool {
+    ModelManager::new().is_offline()
+}
+
+/// Persist the model-manager offline mode (blocks downloads when on).
+pub fn model_set_offline(offline: bool) {
+    let mut manager = ModelManager::new();
+    manager.set_offline(offline);
+}
+
 /// Verify SHA-256 integrity of an installed model on disk.
 pub fn verify_model_integrity(model_id: &str) -> Result<ModelCatalogueItemDto, String> {
     let manager = ModelManager::new();

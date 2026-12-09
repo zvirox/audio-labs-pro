@@ -9,7 +9,13 @@ import { useState, useEffect } from 'react';
 import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Toggle } from '../kit/Toggle';
-import { getModelCatalogue, getHardwareProfile, verifyModelIntegrity } from '../ipc/client';
+import {
+  getModelCatalogue,
+  getHardwareProfile,
+  getModelOffline,
+  setModelOffline,
+  verifyModelIntegrity,
+} from '../ipc/client';
 import type { HardwareProfile, ModelItem } from '../ipc/types';
 import {
   Brain,
@@ -24,12 +30,13 @@ import {
 export function ModelsWorkspace() {
   const [models, setModels] = useState<ModelItem[]>([]);
   const [hardware, setHardware] = useState<HardwareProfile | null>(null);
-  const [offlineOnly, setOfflineOnly] = useState<boolean>(true);
+  const [offlineOnly, setOfflineOnly] = useState<boolean>(false);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getModelCatalogue().then(setModels).catch(() => setVerifyMessage('Could not load the model catalogue.'));
+    getModelOffline().then(setOfflineOnly).catch(() => setVerifyMessage('Could not load the offline setting.'));
     getHardwareProfile().then(setHardware).catch(() => setVerifyMessage('Could not probe hardware.'));
   }, []);
 
@@ -140,7 +147,17 @@ export function ModelsWorkspace() {
                   <div className="font-medium text-[var(--color-fg)]">Offline Enforcement</div>
                   <div className="text-[var(--color-fg-muted)] text-[12px]">Strictly zero outbound web traffic</div>
                 </div>
-                <Toggle checked={offlineOnly} onChange={setOfflineOnly} label="" />
+                <Toggle
+                  checked={offlineOnly}
+                  onChange={(next) => {
+                    setOfflineOnly(next);
+                    setModelOffline(next).catch(() => {
+                      setOfflineOnly(!next);
+                      setVerifyMessage('Could not save the offline setting.');
+                    });
+                  }}
+                  label=""
+                />
               </div>
 
               <div className="p-3 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)] space-y-2">
@@ -182,7 +199,7 @@ export function ModelsWorkspace() {
                   Recommended Tier:
                 </span>
                 <span className="text-[var(--color-fg)] font-medium">
-                  {hardware?.recommended_tier || 'Fast (Lightweight)'}
+                  {hardware?.recommended_tier ?? '—'}
                 </span>
               </div>
               {hardware?.gpu_description && (
