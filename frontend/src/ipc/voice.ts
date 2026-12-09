@@ -33,11 +33,12 @@ import type {
   TimeStretchRequestDto,
   TimeStretchReport,
 } from './types';
+import { mockVoiceProfiles } from './mock/state';
 import { isTauriEnvironment } from './session';
 
 
 export async function getModelCatalogue(): Promise<ModelItem[]> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     try {
       return await invoke<ModelItem[]>('get_model_catalogue');
     } catch {
@@ -105,11 +106,9 @@ export async function getModelCatalogue(): Promise<ModelItem[]> {
 }
 
 
-let mockVoiceProfiles: VoiceProfile[] = [];
-
 
 export async function getVoiceProfiles(): Promise<VoiceProfile[]> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     try {
       return await invoke<VoiceProfile[]>('get_voice_profiles');
     } catch {
@@ -166,7 +165,7 @@ export async function getStories(): Promise<StoryScript[]> {
 export async function analyzeAcxChapters(
   chapters: AcxChapterFileDto[],
 ): Promise<AcxQaReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return invoke<AcxQaReport>('audiobook_acx_analyze', { chapters });
   }
   const results = chapters.map((chapter, index) => ({
@@ -189,7 +188,7 @@ export async function analyzeAcxChapters(
 export async function exportAudiobookM4b(
   request: M4bExportRequestDto,
 ): Promise<M4bExportReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return invoke<M4bExportReport>('audiobook_export_m4b', { request });
   }
   const duration = request.chapters.reduce(
@@ -210,7 +209,7 @@ export async function exportAudiobookM4b(
 export async function separateStems(
   request: StemSeparationRequestDto,
 ): Promise<StemSeparationReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return invoke<StemSeparationReport>('dubbing_separate_stems', { request });
   }
   return {
@@ -224,7 +223,7 @@ export async function separateStems(
 
 
 export async function fitRate(request: RateFitRequestDto): Promise<RateFitReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return invoke<RateFitReport>('dubbing_fit_rate', { request });
   }
   return {
@@ -245,7 +244,7 @@ export async function fitRate(request: RateFitRequestDto): Promise<RateFitReport
 export async function remuxVideo(
   request: VideoRemuxRequestDto,
 ): Promise<RemuxReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return invoke<RemuxReport>('dubbing_remux', { request });
   }
   return {
@@ -259,7 +258,7 @@ export async function remuxVideo(
 // Mock timeline state for browser testing
 
 export async function verifyModelIntegrity(modelId: string): Promise<ModelItem> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<ModelItem>('verify_model_integrity_cmd', { modelId });
   }
   const list = await getModelCatalogue();
@@ -269,7 +268,7 @@ export async function verifyModelIntegrity(modelId: string): Promise<ModelItem> 
 
 
 export async function getHardwareProfile(): Promise<HardwareProfile> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<HardwareProfile>('get_hardware_profile');
   }
   return {
@@ -284,7 +283,7 @@ export async function getHardwareProfile(): Promise<HardwareProfile> {
 
 
 export async function getSystemStats(): Promise<SystemStats> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<SystemStats>('get_system_stats');
   }
   return {
@@ -308,7 +307,7 @@ export async function desktopTtsSynthesize(
   text: string,
   speed = 1.0
 ): Promise<DesktopTtsReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<DesktopTtsReport>('desktop_tts_synthesize', {
       voiceId,
       text,
@@ -329,7 +328,7 @@ export async function applyPronunciationLexicon(
   rules: LexiconRule[],
   text: string
 ): Promise<LexiconPreview> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<LexiconPreview>('apply_pronunciation_lexicon', { rules, text });
   }
   let output = text;
@@ -348,7 +347,7 @@ export async function applyPronunciationLexicon(
 export async function dspSpectralRepairFile(
   request: SpectralRepairRequestDto
 ): Promise<SpectralRepairReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<SpectralRepairReport>('dsp_spectral_repair_file', { request });
   }
   return { path: request.output_path, mode: request.mode, frames: 48000, sample_rate: 48000 };
@@ -358,7 +357,7 @@ export async function dspSpectralRepairFile(
 export async function dspPitchShiftFile(
   request: PitchShiftRequestDto
 ): Promise<PitchShiftReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<PitchShiftReport>('dsp_pitch_shift_file', { request });
   }
   return { path: request.output_path, semitones: request.semitones, duration_secs: 4.0 };
@@ -367,7 +366,7 @@ export async function dspPitchShiftFile(
 export async function dspTimeStretchFile(
   request: TimeStretchRequestDto
 ): Promise<TimeStretchReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TimeStretchReport>('dsp_time_stretch_file', { request });
   }
   return { path: request.output_path, ratio: request.ratio, duration_secs: 4.0 * request.ratio };

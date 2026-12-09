@@ -11,29 +11,13 @@ import type {
   AudioDevice,
 } from './types';
 import { isTauriEnvironment } from './session';
+import { mockTransport } from './mock/state';
 
 
-// Mock transport state for browser testing
-let mockTransport: TransportState = {
-  playing: false,
-  position_secs: 0.0,
-  position_frames: 0,
-  duration_secs: 20.0,
-  sample_rate: 48000,
-  loop_enabled: false,
-  loop_start_secs: 0.0,
-  loop_end_secs: 20.0,
-  volume: 1.0,
-  master_peak_l: 0.0,
-  master_peak_r: 0.0,
-  master_rms_l: 0.0,
-  master_rms_r: 0.0,
-  anchor_timestamp_ms: 0.0,
-};
 
 
 export async function playTransport(): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('play_transport');
   }
   mockTransport.playing = true;
@@ -43,7 +27,7 @@ export async function playTransport(): Promise<TransportState> {
 
 
 export async function pauseTransport(): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('pause_transport');
   }
   mockTransport.playing = false;
@@ -52,7 +36,7 @@ export async function pauseTransport(): Promise<TransportState> {
 
 
 export async function stopTransport(): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('stop_transport');
   }
   mockTransport.playing = false;
@@ -62,7 +46,7 @@ export async function stopTransport(): Promise<TransportState> {
 
 
 export async function seekTransport(positionSecs: number): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('seek_transport', { positionSecs });
   }
   mockTransport.position_secs = Math.max(0, Math.min(positionSecs, mockTransport.duration_secs));
@@ -72,7 +56,7 @@ export async function seekTransport(positionSecs: number): Promise<TransportStat
 
 
 export async function setTransportVolume(volume: number): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('set_transport_volume', { volume });
   }
   mockTransport.volume = Math.max(0, Math.min(volume, 1.5));
@@ -85,7 +69,7 @@ export async function setTransportLoop(
   startSecs: number,
   endSecs: number
 ): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('set_transport_loop', {
       enabled,
       startSecs,
@@ -100,7 +84,7 @@ export async function setTransportLoop(
 
 
 export async function getTransportState(): Promise<TransportState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<TransportState>('get_transport_state');
   }
   return { ...mockTransport };
@@ -108,7 +92,7 @@ export async function getTransportState(): Promise<TransportState> {
 
 
 export async function getWaveformPeaks(): Promise<WaveformPeaksDto> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<WaveformPeaksDto>('get_waveform_peaks');
   }
 
@@ -144,7 +128,7 @@ export async function getWaveformPeaks(): Promise<WaveformPeaksDto> {
 
 
 export async function getBenchmark1HourPeaks(): Promise<WaveformPeaksDto> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<WaveformPeaksDto>('get_benchmark_1hour_peaks');
   }
 
@@ -181,7 +165,7 @@ export async function getBenchmark1HourPeaks(): Promise<WaveformPeaksDto> {
 export async function subscribeMeters(
   onMeter: (frame: MeterFrame) => void
 ): Promise<() => void> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     const channel = new Channel<MeterFrame>();
     channel.onmessage = onMeter;
     await invoke('subscribe_meters', { onEvent: channel });
@@ -238,7 +222,7 @@ export async function subscribeMeters(
 // --- M5 Workspace APIs & Datasets ---
 
 export async function getAudioDevices(): Promise<AudioDevice[]> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     try {
       return await invoke<AudioDevice[]>('get_audio_devices');
     } catch {

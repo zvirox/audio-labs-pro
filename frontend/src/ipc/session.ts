@@ -11,6 +11,7 @@ import type {
   DisplayReport,
   SessionRevisionPayload,
 } from './types';
+import { mockSessionState } from './mock/state';
 
 
 export const isTauriEnvironment = (): boolean => {
@@ -19,102 +20,50 @@ export const isTauriEnvironment = (): boolean => {
 
 // In-memory demo state for browser mock mode
 
-// In-memory demo state for browser mock mode
-let mockRevision = 1;
-let mockDirty = false;
-let mockWorkspace: WorkspaceState = {
-  version: 1,
-  theme: 'dark',
-  reduce_motion: false,
-  glass: 'opaque',
-  panels: [
-    {
-      kind: 'timeline',
-      rect: { x: 72, y: 380, width: 880, height: 320 },
-      z: 1,
-      collapsed: false,
-      docked: null,
-      open: true,
-    },
-    {
-      kind: 'transport',
-      rect: { x: 400, y: 64, width: 440, height: 120 },
-      z: 2,
-      collapsed: false,
-      docked: null,
-      open: true,
-    },
-    {
-      kind: 'mixer',
-      rect: { x: 72, y: 64, width: 310, height: 300 },
-      z: 3,
-      collapsed: false,
-      docked: null,
-      open: true,
-    },
-    {
-      kind: 'inspector',
-      rect: { x: 860, y: 64, width: 320, height: 420 },
-      z: 4,
-      collapsed: false,
-      docked: 'right',
-      open: true,
-    },
-    {
-      kind: 'voice_lab',
-      rect: { x: 260, y: 120, width: 540, height: 380 },
-      z: 5,
-      collapsed: false,
-      docked: null,
-      open: false,
-    },
-  ],
-  first_run_completed: true,
-};
 
 
 export async function getProjectSummary(): Promise<ProjectSummary> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<ProjectSummary>('get_project_summary');
   }
 
   return {
     id: 'prj_demo_voice_01',
     name: 'Voice Studio Demo (Browser Mock)',
-    revision: mockRevision,
+    revision: mockSessionState.revision,
     sample_rate: 48000,
     duration_secs: 20.0,
     track_count: 2,
     clip_count: 4,
     undo_steps: 0,
     redo_steps: 0,
-    is_dirty: mockDirty,
+    is_dirty: mockSessionState.dirty,
   };
 }
 
 
 export async function getWorkspaceState(): Promise<WorkspaceState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<WorkspaceState>('get_workspace_state');
   }
-  return JSON.parse(JSON.stringify(mockWorkspace));
+  return JSON.parse(JSON.stringify(mockSessionState.workspace));
 }
 
 
 export async function saveWorkspaceState(workspace: WorkspaceState): Promise<void> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     await invoke('save_workspace_state', { workspace });
     return;
   }
-  mockWorkspace = JSON.parse(JSON.stringify(workspace));
+  mockSessionState.workspace = JSON.parse(JSON.stringify(workspace));
 }
 
 
 export async function resetWorkspaceLayout(): Promise<WorkspaceState> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<WorkspaceState>('reset_workspace_layout');
   }
-  mockWorkspace.panels = [
+  mockSessionState.workspace.panels = [
     {
       kind: 'timeline',
       rect: { x: 72, y: 380, width: 880, height: 320 },
@@ -148,12 +97,12 @@ export async function resetWorkspaceLayout(): Promise<WorkspaceState> {
       open: true,
     },
   ];
-  return JSON.parse(JSON.stringify(mockWorkspace));
+  return JSON.parse(JSON.stringify(mockSessionState.workspace));
 }
 
 
 export async function getDisplayReport(): Promise<DisplayReport> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<DisplayReport>('get_display_report');
   }
   return {
@@ -166,15 +115,15 @@ export async function getDisplayReport(): Promise<DisplayReport> {
 
 
 export async function triggerDemoEdit(action: string): Promise<SessionRevisionPayload> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await invoke<SessionRevisionPayload>('trigger_demo_edit', { action });
   }
 
-  mockRevision += 1;
-  mockDirty = true;
+  mockSessionState.revision += 1;
+  mockSessionState.dirty = true;
   const payload: SessionRevisionPayload = {
-    revision: mockRevision,
-    is_dirty: mockDirty,
+    revision: mockSessionState.revision,
+    is_dirty: mockSessionState.dirty,
     reason: `Mock Edit: ${action}`,
   };
 
@@ -186,7 +135,7 @@ export async function triggerDemoEdit(action: string): Promise<SessionRevisionPa
 export async function listenSessionRevision(
   handler: (payload: SessionRevisionPayload) => void
 ): Promise<UnlistenFn> {
-  if (isTauriEnvironment()) {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
     return await listen<SessionRevisionPayload>('session_revision_changed', (event) => {
       handler(event.payload);
     });
