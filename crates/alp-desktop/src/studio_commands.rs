@@ -477,6 +477,37 @@ pub fn create_voice_profile(
     bridge_create_voice_profile(request)
 }
 
+/// Delete a user voice profile (built-ins are refused by the bridge).
+#[tauri::command]
+pub fn voice_delete(id: String) -> Result<(), String> {
+    alp_session::delete_voice_profile(&id)
+}
+
+/// Rename a user voice profile (built-ins are refused by the bridge).
+#[tauri::command]
+pub fn voice_rename(id: String, name: String) -> Result<DesktopVoiceProfileDto, String> {
+    alp_session::rename_voice_profile(&id, &name)
+}
+
+/// Duplicate a voice profile as a new user-owned copy.
+#[tauri::command]
+pub fn voice_duplicate(id: String) -> Result<DesktopVoiceProfileDto, String> {
+    alp_session::duplicate_voice_profile(&id)
+}
+
+/// Export a voice profile to a `.alpvoice` bundle at the chosen path.
+#[tauri::command]
+pub fn voice_export(id: String, path: String) -> Result<(), String> {
+    alp_session::export_voice_profile(&id, &path)
+}
+
+/// Import a voice profile from a `.alpvoice` bundle. Never overwrites an
+/// existing profile (collisions and built-ins install as fresh copies).
+#[tauri::command]
+pub fn voice_import(path: String) -> Result<DesktopVoiceProfileDto, String> {
+    alp_session::import_voice_profile(&path)
+}
+
 /// Synthesize speech into a WAV take using the active voice backend.
 #[tauri::command]
 pub fn desktop_tts_synthesize(

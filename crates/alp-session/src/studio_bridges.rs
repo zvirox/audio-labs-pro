@@ -87,6 +87,8 @@ pub struct DesktopVoiceProfileDto {
     pub language: String,
     pub tags: Vec<String>,
     pub kind: String,
+    /// True for store-seeded built-in voices (not editable/deletable).
+    pub is_builtin: bool,
     pub speed: f32,
     pub pitch: f32,
     pub energy: f32,
@@ -746,6 +748,7 @@ fn voice_profile_dto(p: &alp_voice::VoiceProfile) -> DesktopVoiceProfileDto {
             VoiceKind::Designed => "prebuilt".into(),
             VoiceKind::Cloned => "cloned".into(),
         },
+        is_builtin: p.kind == VoiceKind::Builtin,
         speed: p.default_params.speed,
         pitch: p.default_params.pitch,
         energy: p.default_params.energy,
@@ -834,6 +837,190 @@ pub fn create_voice_profile_in_store(
     };
     store.save_profile(&profile).map_err(|e| e.to_string())?;
     Ok(voice_profile_dto(&profile))
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn get_profile_or_err(store: &ProfileStore, id: &str) -> Result<alp_voice::VoiceProfile, String> {
+    store
+        .get_profile(id)
+        .ok_or_else(|| format!("voice profile '{id}' not found"))
+}
+
+/// Delete a user voice profile from the store. Built-ins are refused: they
+/// are seeded by the store itself and are not the user's to remove.
+pub fn delete_voice_profile(id: &str) -> Result<(), String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    delete_voice_profile_in_store(&store, id)
+}
+
+pub fn delete_voice_profile_in_store(store: &ProfileStore, id: &str) -> Result<(), String> {
+    let profile = get_profile_or_err(store, id)?;
+    if profile.kind == VoiceKind::Builtin {
+        return Err(format!(
+            "built-in voice '{}' cannot be deleted",
+            profile.name
+        ));
+    }
+    store.delete_profile(id).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Rename a user voice profile. Built-ins are refused (see delete).
+pub fn rename_voice_profile(id: &str, name: &str) -> Result<DesktopVoiceProfileDto, String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    rename_voice_profile_in_store(&store, id, name)
+}
+
+pub fn rename_voice_profile_in_store(
+    store: &ProfileStore,
+    id: &str,
+    name: &str,
+) -> Result<DesktopVoiceProfileDto, String> {
+    let mut profile = get_profile_or_err(store, id)?;
+    if profile.kind == VoiceKind::Builtin {
+        return Err(format!(
+            "built-in voice '{}' cannot be renamed",
+            profile.name
+        ));
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("voice name cannot be empty".to_string());
+    }
+    if name.chars().count() > 128 {
+        return Err("voice name must be at most 128 characters".to_string());
+    }
+    profile.name = name.to_string();
+    store.save_profile(&profile).map_err(|e| e.to_string())?;
+    Ok(voice_profile_dto(&profile))
+}
+
+/// Duplicate a voice profile (built-ins included) as a new user-owned copy
+/// carrying its reference audio/embedding payloads. A duplicated built-in
+/// becomes `Designed` so it stays editable and deletable; a cloned copy
+/// keeps its kind and consent record (same speaker).
+pub fn duplicate_voice_profile(id: &str) -> Result<DesktopVoiceProfileDto, String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    duplicate_voice_profile_in_store(&store, id)
+}
+
+pub fn duplicate_voice_profile_in_store(
+    store: &ProfileStore,
+    id: &str,
+) -> Result<DesktopVoiceProfileDto, String> {
+    let source = get_profile_or_err(store, id)?;
+    let stamp = unix_now();
+    let mut new_id = format!("{id}-copy-{stamp}");
+    let mut suffix = 2u32;
+    while store.get_profile(&new_id).is_some() {
+        new_id = format!("{id}-copy-{stamp}-{suffix}");
+        suffix += 1;
+    }
+    let mut copy = source.clone();
+    copy.id = new_id;
+    copy.name = format!("{} copy", source.name);
+    copy.created_at = stamp;
+    if copy.kind == VoiceKind::Builtin {
+        copy.kind = VoiceKind::Designed;
+        copy.consent = None;
+    }
+    store.save_profile(&copy).map_err(|e| e.to_string())?;
+    // Carry payload files (reference.wav, ...) into the copy's directory.
+    let src_dir = store.root_dir().join(id);
+    let dst_dir = store.root_dir().join(&copy.id);
+    if let Ok(entries) = std::fs::read_dir(&src_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() && entry.file_name() != "profile.json" {
+                let _ = std::fs::copy(&path, dst_dir.join(entry.file_name()));
+            }
+        }
+    }
+    Ok(voice_profile_dto(&copy))
+}
+
+/// Export a voice profile (built-in or user) to a `.alpvoice` bundle at
+/// `dest_path` (chosen by the user in a save dialog).
+pub fn export_voice_profile(id: &str, dest_path: &str) -> Result<(), String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    export_voice_profile_in_store(&store, id, dest_path)
+}
+
+pub fn export_voice_profile_in_store(
+    store: &ProfileStore,
+    id: &str,
+    dest_path: &str,
+) -> Result<(), String> {
+    store
+        .export_bundle(id, Path::new(dest_path))
+        .map_err(|e| e.to_string())
+}
+
+/// Import a voice profile from a `.alpvoice` bundle. Imports never overwrite
+/// an existing profile: when the bundle's id is already taken (or it is a
+/// built-in), the bundle is rewritten under a fresh id — and a built-in
+/// becomes a user-owned `Designed` copy — before the store installs it.
+/// Consent rules are enforced by the store import either way.
+pub fn import_voice_profile(bundle_path: &str) -> Result<DesktopVoiceProfileDto, String> {
+    let store = ProfileStore::default_store().map_err(|e| e.to_string())?;
+    import_voice_profile_in_store(&store, bundle_path)
+}
+
+pub fn import_voice_profile_in_store(
+    store: &ProfileStore,
+    bundle_path: &str,
+) -> Result<DesktopVoiceProfileDto, String> {
+    let path = Path::new(bundle_path);
+    let bytes = std::fs::read(path).map_err(|e| format!("cannot read bundle: {e}"))?;
+    let reader =
+        alp_voice::zip::ZipReader::new(&bytes).map_err(|e| format!("invalid bundle: {e}"))?;
+    let json = reader
+        .get("profile.json")
+        .ok_or_else(|| "invalid bundle: missing profile.json".to_string())?;
+    let mut profile: alp_voice::VoiceProfile = serde_json::from_slice(json)
+        .map_err(|e| format!("invalid bundle: bad profile.json: {e}"))?;
+    if profile.name.trim().is_empty() {
+        return Err("import rejected: profile name is empty".to_string());
+    }
+    let collides = store.get_profile(&profile.id).is_some();
+    if profile.kind != VoiceKind::Builtin && !collides {
+        let imported = store.import_bundle(path).map_err(|e| e.to_string())?;
+        return Ok(voice_profile_dto(&imported));
+    }
+    let stamp = unix_now();
+    profile.id = format!("{}-imported-{stamp}", profile.id);
+    if profile.kind == VoiceKind::Builtin {
+        profile.kind = VoiceKind::Designed;
+        profile.consent = None;
+    }
+    let temp_path = std::env::temp_dir().join(format!("alp-voice-import-{stamp}.alpvoice"));
+    let rebuilt = (|| -> Result<(), String> {
+        let file =
+            std::fs::File::create(&temp_path).map_err(|e| format!("cannot stage import: {e}"))?;
+        let mut zip = alp_voice::zip::ZipWriter::new(file);
+        let json =
+            serde_json::to_vec_pretty(&profile).map_err(|e| format!("cannot stage import: {e}"))?;
+        zip.add_file("profile.json", &json)
+            .map_err(|e| e.to_string())?;
+        if let Some(reference) = reader.get("reference.wav") {
+            zip.add_file("reference.wav", reference)
+                .map_err(|e| e.to_string())?;
+        }
+        if let Some(embedding) = reader.get("embedding.bin") {
+            zip.add_file("embedding.bin", embedding)
+                .map_err(|e| e.to_string())?;
+        }
+        zip.finish().map_err(|e| e.to_string())
+    })();
+    let result = rebuilt.and_then(|()| store.import_bundle(&temp_path).map_err(|e| e.to_string()));
+    let _ = std::fs::remove_file(&temp_path);
+    let imported = result?;
+    Ok(voice_profile_dto(&imported))
 }
 
 /// Synthesize a speech take via `ApiSession` (`alp-infer` daemon first, built-in fallback).
@@ -1075,6 +1262,118 @@ mod tests {
     #[test]
     fn empty_loudness_path_returns_error() {
         assert!(analyze_file_loudness("  ").is_err());
+    }
+
+    fn test_store() -> (tempfile::TempDir, ProfileStore) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = ProfileStore::new(dir.path()).expect("store");
+        (dir, store)
+    }
+
+    fn make_cloned(store: &ProfileStore, name: &str) -> DesktopVoiceProfileDto {
+        create_voice_profile_in_store(
+            store,
+            CreateVoiceProfileRequestDto {
+                name: name.into(),
+                language: "English".into(),
+                tags: vec!["custom".into()],
+                speed: 1.0,
+                pitch: 0.0,
+                energy: 1.0,
+                emotion: "neutral".into(),
+                consent: DesktopConsentDto {
+                    speaker_name: name.into(),
+                    attested_by: "Tester".into(),
+                    timestamp: 0,
+                    statement: "I have explicit permission to clone this voice.".into(),
+                },
+            },
+        )
+        .expect("create cloned profile")
+    }
+
+    #[test]
+    fn builtin_profiles_cannot_be_deleted_or_renamed() {
+        let (_dir, store) = test_store();
+        let builtin = store.get_profile("aura").expect("seeded builtin");
+        assert_eq!(builtin.kind, VoiceKind::Builtin);
+        assert!(delete_voice_profile_in_store(&store, "aura").is_err());
+        assert!(rename_voice_profile_in_store(&store, "aura", "New Aura").is_err());
+        assert!(store.get_profile("aura").is_some(), "builtin untouched");
+        assert!(delete_voice_profile_in_store(&store, "missing-id").is_err());
+    }
+
+    #[test]
+    fn user_profile_rename_duplicate_delete_roundtrip() {
+        let (_dir, store) = test_store();
+        let created = make_cloned(&store, "Roundtrip Voice");
+
+        let renamed = rename_voice_profile_in_store(&store, &created.id, "  Renamed Voice  ")
+            .expect("rename");
+        assert_eq!(renamed.name, "Renamed Voice");
+        assert_eq!(
+            store.get_profile(&created.id).expect("still there").name,
+            "Renamed Voice"
+        );
+        assert!(rename_voice_profile_in_store(&store, &created.id, "   ").is_err());
+
+        let copy = duplicate_voice_profile_in_store(&store, &created.id).expect("duplicate");
+        assert_ne!(copy.id, created.id);
+        assert_eq!(copy.name, "Renamed Voice copy");
+        assert_eq!(copy.kind, "cloned", "cloned copy keeps kind + consent");
+        assert!(copy.consent.is_some());
+
+        delete_voice_profile_in_store(&store, &created.id).expect("delete original");
+        assert!(store.get_profile(&created.id).is_none());
+        assert!(store.get_profile(&copy.id).is_some(), "copy survives");
+    }
+
+    #[test]
+    fn duplicate_of_builtin_becomes_user_owned() {
+        let (_dir, store) = test_store();
+        let copy = duplicate_voice_profile_in_store(&store, "atlas").expect("duplicate builtin");
+        assert!(!copy.is_builtin);
+        assert_eq!(copy.kind, "prebuilt");
+        // The copy is deletable even though its source is not.
+        delete_voice_profile_in_store(&store, &copy.id).expect("delete copy");
+        assert!(
+            store.get_profile("atlas").is_some(),
+            "builtin source untouched"
+        );
+    }
+
+    #[test]
+    fn export_import_roundtrip_never_overwrites_existing() {
+        let (dir, store) = test_store();
+        let created = make_cloned(&store, "Export Voice");
+        let bundle = dir.path().join("export-voice.alpvoice");
+        export_voice_profile_in_store(&store, &created.id, &bundle.display().to_string())
+            .expect("export");
+
+        // Importing back over the same id installs a fresh copy instead of
+        // overwriting the existing profile.
+        let imported =
+            import_voice_profile_in_store(&store, &bundle.display().to_string()).expect("import");
+        assert_ne!(imported.id, created.id);
+        assert!(imported.id.contains("-imported-"));
+        assert_eq!(imported.name, "Export Voice");
+        assert!(store.get_profile(&created.id).is_some(), "original intact");
+        assert!(store.get_profile(&imported.id).is_some());
+
+        // Exporting a built-in and importing it yields a user-owned copy.
+        let builtin_bundle = dir.path().join("atlas.alpvoice");
+        export_voice_profile_in_store(&store, "atlas", &builtin_bundle.display().to_string())
+            .expect("export builtin");
+        let builtin_copy =
+            import_voice_profile_in_store(&store, &builtin_bundle.display().to_string())
+                .expect("import builtin");
+        assert_ne!(builtin_copy.id, "atlas");
+        assert!(!builtin_copy.is_builtin);
+        assert_eq!(
+            store.get_profile("atlas").expect("builtin").name,
+            "Atlas",
+            "builtin profile.json untouched"
+        );
     }
 
     #[test]

@@ -42,7 +42,8 @@ use crate::studio_commands::{
     recording_start, recording_state, recording_stop, set_model_offline, takes_delete, takes_list,
     timeline_add_track, timeline_set_master_gain, timeline_set_track_gain, timeline_set_track_pan,
     timeline_toggle_track_arm, timeline_toggle_track_mute, timeline_toggle_track_solo,
-    verify_model_integrity_cmd,
+    verify_model_integrity_cmd, voice_delete, voice_duplicate, voice_export, voice_import,
+    voice_rename,
 };
 
 fn main() {
@@ -224,6 +225,11 @@ fn main() {
             get_discovered_plugins,
             create_voice_profile,
             get_voice_profiles,
+            voice_delete,
+            voice_rename,
+            voice_duplicate,
+            voice_export,
+            voice_import,
             desktop_tts_synthesize,
             apply_pronunciation_lexicon,
             dsp_pitch_shift_file,

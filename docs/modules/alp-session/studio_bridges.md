@@ -15,6 +15,7 @@ Headless desktop IPC bridge exposing real `alp-engine`, `alp-voice`, `alp-dsp`, 
 - `get_system_stats() -> SystemStatsDto` — live host snapshot for System Health: CPU load (`/proc/stat` delta, loadavg on first sample), RAM used (`/proc/meminfo` probe), CPU package temperature (hwmon `Package id 0`, `None` when no sensor), disk free/total (`fs4` on the data dir), GPU presence, and inference-daemon reachability (`InferClient::is_alive`). Polled at 1 Hz by the frontend; cheap `/proc`+`/sys` reads only.
 - `discover_system_plugins() -> Result<Vec<DiscoveredPluginDto>, String>`
 - `list_voice_profiles()`, `synthesize_tts_preview(voice_id, text, speed)`
+- `delete_voice_profile(id)` / `rename_voice_profile(id, name)` — user profiles only; built-ins refused. `duplicate_voice_profile(id)` — copy with payload files; a duplicated built-in becomes `Designed`. `export_voice_profile(id, path)` / `import_voice_profile(path)` — `.alpvoice` bundles; imports never overwrite (id collisions and built-ins install under a fresh `-imported-` id, built-ins as `Designed`). `*_in_store` variants are the unit-testable cores. DTOs carry `is_builtin` for the Built-in/Yours split.
 - `preview_lexicon_markup(rules, text)`
 - `desktop_spectral_repair_file`, `desktop_time_stretch_file`, `analyze_file_loudness`, `desktop_transcribe_audio`
 

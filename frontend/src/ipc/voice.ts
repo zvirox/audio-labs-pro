@@ -84,6 +84,46 @@ export async function createVoiceProfile(
   });
 }
 
+export async function deleteVoiceProfile(id: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('voice_delete', { id });
+    return;
+  }
+  throw new Error('Voice management requires the desktop app.');
+}
+
+export async function renameVoiceProfile(
+  id: string,
+  name: string,
+): Promise<VoiceProfile> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<VoiceProfile>('voice_rename', { id, name });
+  }
+  throw new Error('Voice management requires the desktop app.');
+}
+
+export async function duplicateVoiceProfile(id: string): Promise<VoiceProfile> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<VoiceProfile>('voice_duplicate', { id });
+  }
+  throw new Error('Voice management requires the desktop app.');
+}
+
+export async function exportVoiceProfile(id: string, path: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('voice_export', { id, path });
+    return;
+  }
+  throw new Error('Voice export requires the desktop app.');
+}
+
+export async function importVoiceProfile(path: string): Promise<VoiceProfile> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<VoiceProfile>('voice_import', { path });
+  }
+  throw new Error('Voice import requires the desktop app.');
+}
+
 
 export async function getTranscript(): Promise<TranscriptWord[]> {
   return [];

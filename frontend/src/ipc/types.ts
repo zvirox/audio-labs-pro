@@ -267,6 +267,7 @@ export interface VoiceProfile {
   language: string;
   tags: string[];
   kind: 'acoustic' | 'prebuilt' | 'cloned';
+  is_builtin: boolean;
   speed: number;
   pitch: number;
   energy: number;
