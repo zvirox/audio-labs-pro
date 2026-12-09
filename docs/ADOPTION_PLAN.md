@@ -96,7 +96,7 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
   with source chip + clear, voice audition through preview, persisted takes.
 - [x] **P2 Models:** download (progress/cancel/resume), remove, offline and
   storage IPC with catalogue card states.
-- [ ] **P3 Real recording** over the engine capture path with real meters.
+- [x] **P3 Real recording** over the engine capture path with real meters.
 - [ ] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
   import/export, built-in vs yours split, consent-stored cloning.
 - [ ] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
@@ -117,3 +117,10 @@ P2 landed on `feat/p2-model-manager` (2026-12-09): cooperative-cancel
 downloader, threaded download IPC with progress/complete events, license
 accept, remove (built-in/in-use refused), persisted offline gate, storage
 info + open folder, catalogue card state machine. P3 (real recording) next.
+
+P3 landed on `feat/p3-recording` (2026-12-09): `RecordingController` over
+the engine capture path (start/stop/state), project `media/captures` takes
+with list/delete and startup recovery of forced-kill spools, Captures tab
+wired (device picker, live meter, stop auto-adds to timeline). Runtime
+bugs found+fixed along the way: empty-project import targeted a stale
+track id, and `Recording::stop` left its spool behind. P4 next.
