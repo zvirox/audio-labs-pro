@@ -76,3 +76,6 @@ jobs:
 
       - name: UI widget guard
         run: bash scripts/check-ui.sh
+
+      - name: IPC handler guard
+        run: bash scripts/check-ipc-handlers.sh
