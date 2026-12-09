@@ -9,6 +9,7 @@ import type {
   ProjectSummary,
   WorkspaceState,
   DisplayReport,
+  RecentProject,
   SessionRevisionPayload,
 } from './types';
 import { mockSessionState } from './mock/state';
@@ -41,6 +42,48 @@ export async function getProjectSummary(): Promise<ProjectSummary> {
   };
 }
 
+
+export async function projectNew(): Promise<ProjectSummary> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ProjectSummary>('project_new');
+  }
+  throw new Error('Projects require the desktop app.');
+}
+
+export async function projectOpen(path: string): Promise<ProjectSummary> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ProjectSummary>('project_open', { path });
+  }
+  throw new Error('Projects require the desktop app.');
+}
+
+export async function projectSave(): Promise<ProjectSummary> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ProjectSummary>('project_save');
+  }
+  throw new Error('Projects require the desktop app.');
+}
+
+export async function projectSaveAs(path: string): Promise<ProjectSummary> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ProjectSummary>('project_save_as', { path });
+  }
+  throw new Error('Projects require the desktop app.');
+}
+
+export async function projectClose(): Promise<ProjectSummary> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ProjectSummary>('project_close');
+  }
+  throw new Error('Projects require the desktop app.');
+}
+
+export async function projectRecent(): Promise<RecentProject[]> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<RecentProject[]>('project_recent');
+  }
+  return [];
+}
 
 export async function getWorkspaceState(): Promise<WorkspaceState> {
   if (!import.meta.env.DEV || isTauriEnvironment()) {

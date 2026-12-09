@@ -57,7 +57,12 @@ import {
   resetWorkspaceLayout,
   listenSessionRevision,
   isTauriEnvironment,
+  projectNew,
+  projectOpen,
+  projectSave,
+  projectSaveAs,
 } from './ipc/client';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import type {
   ProjectSummary,
   WorkspaceState,
@@ -291,6 +296,49 @@ export default function App() {
     });
   }, []);
 
+  const [projectNotice, setProjectNotice] = useState<string | null>(null);
+
+  const handleProjectNew = useCallback(async () => {
+    try {
+      await projectNew();
+      setProjectNotice(null);
+      await fetchInitialState();
+    } catch (error) {
+      setProjectNotice(error instanceof Error ? error.message : String(error));
+    }
+  }, []);
+
+  const handleProjectOpen = useCallback(async () => {
+    try {
+      const picked = await openDialog({ directory: true, multiple: false });
+      if (typeof picked !== 'string') return;
+      await projectOpen(picked);
+      setProjectNotice(null);
+      await fetchInitialState();
+    } catch (error) {
+      setProjectNotice(error instanceof Error ? error.message : String(error));
+    }
+  }, []);
+
+  const handleProjectSave = useCallback(async () => {
+    try {
+      await projectSave();
+      setProjectNotice(null);
+      await fetchInitialState();
+    } catch {
+      // No folder bound yet: fall through to Save As.
+      const picked = await openDialog({ directory: true, multiple: false });
+      if (typeof picked !== 'string') return;
+      try {
+        await projectSaveAs(picked);
+        setProjectNotice(null);
+        await fetchInitialState();
+      } catch (error) {
+        setProjectNotice(error instanceof Error ? error.message : String(error));
+      }
+    }
+  }, []);
+
   // Register global keyboard shortcuts
   useKeyboardShortcuts({
     onSelectWorkspace: handleSelectWorkspace,
@@ -328,6 +376,9 @@ export default function App() {
             workspaceName={currentWsObj.name}
             isLoading={isLoading}
             onSync={fetchInitialState}
+            onProjectNew={handleProjectNew}
+            onProjectOpen={handleProjectOpen}
+            onProjectSave={handleProjectSave}
             isInspectorOpen={isInspectorOpen}
             onToggleInspector={() => setIsInspectorOpen(!isInspectorOpen)}
             onTogglePanel={handleTogglePanel}
@@ -338,6 +389,12 @@ export default function App() {
             }
             hideStudioActions={activeWorkspace === 'dashboard' || activeWorkspace === 'settings'}
           />
+
+          {projectNotice && (
+            <p className="border-b border-border bg-surface px-4 py-1.5 text-[12px] leading-4 text-red-text" role="alert">
+              {projectNotice}
+            </p>
+          )}
 
           <SubtabTopBar
             activeSubtab={activeSubtab}

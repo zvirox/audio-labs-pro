@@ -1,9 +1,12 @@
 import {
   Activity,
   Columns2,
+  FilePlus,
+  FolderOpen,
   FolderSync,
   LayoutGrid,
   RotateCcw,
+  Save,
   SlidersHorizontal,
 } from 'lucide-react';
 import { LinearButton } from './LinearButton';
@@ -13,6 +16,9 @@ export interface BreadcrumbProps {
   workspaceName: string;
   isLoading?: boolean;
   onSync: () => void;
+  onProjectNew?: () => void;
+  onProjectOpen?: () => void;
+  onProjectSave?: () => void;
   isInspectorOpen: boolean;
   onToggleInspector: () => void;
   onTogglePanel: (kind: PanelKind) => void;
@@ -26,6 +32,9 @@ export function Breadcrumb({
   workspaceName,
   isLoading,
   onSync,
+  onProjectNew,
+  onProjectOpen,
+  onProjectSave,
   isInspectorOpen,
   onToggleInspector,
   onTogglePanel,
@@ -48,6 +57,33 @@ export function Breadcrumb({
       <div className="flex shrink-0 items-center gap-1.5">
         {!hideStudioActions && (
           <>
+            <LinearButton
+              size="sm"
+              variant="secondary"
+              onClick={onProjectNew}
+              title="New project"
+            >
+              <FilePlus className="h-3.5 w-3.5" />
+              <span className="hidden 2xl:inline">New</span>
+            </LinearButton>
+            <LinearButton
+              size="sm"
+              variant="secondary"
+              onClick={onProjectOpen}
+              title="Open project folder"
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span className="hidden 2xl:inline">Open</span>
+            </LinearButton>
+            <LinearButton
+              size="sm"
+              variant="secondary"
+              onClick={onProjectSave}
+              title="Save project"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span className="hidden 2xl:inline">Save</span>
+            </LinearButton>
             <LinearButton
               size="sm"
               variant="secondary"

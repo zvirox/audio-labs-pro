@@ -9,13 +9,14 @@ use tauri::{AppHandle, Emitter, State};
 
 use alp_session::{
     AcxChapterFileDto, AcxQaReport, AiActivityEntry, AiControlStatus, ApprovalDecision,
-    BiquadBandDto, BiquadResponseDto, FrequencyScale, M4bExportReport, M4bExportRequestDto,
-    MacroJobReport, MacroRequest, MeterFrame, PanelManager, PermissionTier, PersistedWorkspace,
-    ProjectSummary, RateFitReport, RateFitRequestDto, RemuxReport, Size, SpectralSelectionDto,
-    SpectrogramConfig, SpectrogramData, StemSeparationReport, StemSeparationRequestDto,
-    TimelineDto, TimelinePanPointDto, TransportController, TransportState, VideoRemuxRequestDto,
-    WaveformPeaksDto, WindowType, analyze_acx_files, compute_biquad_response, dsp_macro_execute,
-    export_audiobook_m4b, fit_rate, remux_video, separate_stems,
+    BiquadBandDto, BiquadResponseDto, EditSession, FrequencyScale, M4bExportReport,
+    M4bExportRequestDto, MacroJobReport, MacroRequest, MeterFrame, PanelManager, PermissionTier,
+    PersistedWorkspace, ProjectSummary, RateFitReport, RateFitRequestDto, RemuxReport, Size,
+    SpectralSelectionDto, SpectrogramConfig, SpectrogramData, StemSeparationReport,
+    StemSeparationRequestDto, TimelineDto, TimelinePanPointDto, TransportController,
+    TransportState, VideoRemuxRequestDto, WaveformPeaksDto, WindowType, analyze_acx_files,
+    compute_biquad_response, dsp_macro_execute, export_audiobook_m4b, fit_rate, remux_video,
+    separate_stems,
 };
 
 use crate::display::DisplayReport;
@@ -38,6 +39,97 @@ pub fn get_project_summary(state: State<'_, AppState>) -> Result<ProjectSummary,
         .lock()
         .map_err(|e| format!("session lock poisoned: {e}"))?;
     Ok(session.project_summary())
+}
+
+/// Replace the live session and reset the transport to its duration.
+fn replace_session(state: &State<'_, AppState>, next: EditSession) {
+    let duration = next.duration_secs();
+    let sample_rate = next.project().sample_rate;
+    if let Ok(mut session) = state.session.lock() {
+        *session = next;
+    }
+    if let Ok(mut transport) = state.transport.lock() {
+        let _ = transport.stop();
+        *transport = TransportController::new(duration, sample_rate);
+    }
+}
+
+/// Create a new empty project in a fresh folder under the default projects dir.
+#[tauri::command]
+pub fn project_new(app: AppHandle, state: State<'_, AppState>) -> Result<ProjectSummary, String> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let root = crate::state::default_project_root()
+        .parent()
+        .map_or_else(
+            || std::path::PathBuf::from("."),
+            std::path::Path::to_path_buf,
+        )
+        .join(format!("project-{stamp}"));
+    let session = EditSession::open_or_demo(root);
+    let summary = session.project_summary();
+    replace_session(&state, session);
+    emit_revision(&app, summary.revision, summary.is_dirty, "new project");
+    Ok(summary)
+}
+
+/// Open a project folder (or its project.json) chosen by the user.
+#[tauri::command]
+pub fn project_open(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<ProjectSummary, String> {
+    let session = EditSession::open_strict(std::path::Path::new(&path))?;
+    let summary = session.project_summary();
+    replace_session(&state, session);
+    emit_revision(&app, summary.revision, summary.is_dirty, "open project");
+    Ok(summary)
+}
+
+/// Save the live project to its bound folder.
+#[tauri::command]
+pub fn project_save(app: AppHandle, state: State<'_, AppState>) -> Result<ProjectSummary, String> {
+    let summary = {
+        let mut session = state
+            .session
+            .lock()
+            .map_err(|e| format!("session lock poisoned: {e}"))?;
+        session.save_project()?;
+        session.project_summary()
+    };
+    emit_revision(&app, summary.revision, summary.is_dirty, "save project");
+    Ok(summary)
+}
+
+/// Save the live project into a user-chosen folder (media copied along).
+#[tauri::command]
+pub fn project_save_as(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<ProjectSummary, String> {
+    let summary = {
+        let mut session = state
+            .session
+            .lock()
+            .map_err(|e| format!("session lock poisoned: {e}"))?;
+        session.save_project_as(std::path::Path::new(&path))?;
+        session.project_summary()
+    };
+    emit_revision(&app, summary.revision, summary.is_dirty, "save project as");
+    Ok(summary)
+}
+
+/// Close the live project back to an empty untitled session (no folder).
+#[tauri::command]
+pub fn project_close(app: AppHandle, state: State<'_, AppState>) -> Result<ProjectSummary, String> {
+    let session = EditSession::empty(None);
+    let summary = session.project_summary();
+    replace_session(&state, session);
+    emit_revision(&app, summary.revision, summary.is_dirty, "close project");
+    Ok(summary)
 }
 
 /// Retrieve the persisted workspace preferences and panel configuration.

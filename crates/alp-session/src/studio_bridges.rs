@@ -237,6 +237,49 @@ pub fn list_model_catalogue() -> Vec<ModelCatalogueItemDto> {
         .collect()
 }
 
+/// A recently saved project under the default projects directory.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecentProjectDto {
+    pub path: String,
+    pub name: String,
+    pub modified_unix: u64,
+}
+
+/// List saved projects under `<data>/projects`, newest first.
+#[must_use]
+pub fn list_recent_projects() -> Vec<RecentProjectDto> {
+    let Ok(dirs) = alp_core::AppDirs::discover() else {
+        return Vec::new();
+    };
+    let root = dirs.projects_dir();
+    let Ok(entries) = std::fs::read_dir(&root) else {
+        return Vec::new();
+    };
+    let mut recent = Vec::new();
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let paths = ProjectPaths::new(&dir);
+        let Ok(project) = paths.load() else {
+            continue;
+        };
+        let modified_unix = std::fs::metadata(paths.project_file())
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
+        recent.push(RecentProjectDto {
+            path: dir.display().to_string(),
+            name: project.name,
+            modified_unix,
+        });
+    }
+    recent.sort_by_key(|r| std::cmp::Reverse(r.modified_unix));
+    recent
+}
+
 /// Read the persisted model-manager offline mode.
 #[must_use]
 pub fn model_is_offline() -> bool {

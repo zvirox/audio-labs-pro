@@ -3,6 +3,7 @@
 //! Owns the live [`EditSession`], the persisted [`PersistedWorkspace`], and
 //! the [`DisplayReport`]. Access is synchronized via standard [`std::sync::Mutex`].
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use alp_session::{AiControlManager, EditSession, PersistedWorkspace, Size, TransportController};
@@ -22,12 +23,13 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Create the application state: an empty untitled project, transport, and
-    /// the persisted workspace. Start-up never synthesises audio.
+    /// Create the application state: reopen the default project (autosave,
+    /// then its saved project.json, else an empty untitled project), plus
+    /// transport and the persisted workspace. Never synthesises audio.
     #[must_use]
     pub fn new() -> Self {
         let workspace = PersistedWorkspace::load_or_default(Size::new(1280.0, 800.0));
-        let session = EditSession::empty(None);
+        let session = EditSession::open_or_demo(default_project_root());
         let duration = session.duration_secs();
         let sample_rate = session.project().sample_rate;
         Self {
@@ -39,4 +41,28 @@ impl AppState {
             plugin_windows: Arc::new(Mutex::new(PluginWindowRegistry::new())),
         }
     }
+}
+
+/// Default project folder, mirroring `alp_core::AppDirs` data resolution
+/// (`ALP_DATA_HOME`, else `$XDG_DATA_HOME/alp`, else `~/.local/share/alp`).
+#[must_use]
+pub fn default_project_root() -> PathBuf {
+    if let Some(data) = std::env::var_os("ALP_DATA_HOME") {
+        return PathBuf::from(data).join("projects").join("default");
+    }
+    if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
+        return PathBuf::from(xdg)
+            .join("alp")
+            .join("projects")
+            .join("default");
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        return PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("alp")
+            .join("projects")
+            .join("default");
+    }
+    PathBuf::from("alp-projects").join("default")
 }

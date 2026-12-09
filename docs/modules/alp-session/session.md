@@ -50,6 +50,6 @@ copy/paste, punch-in, background import and import of a synthesized buffer.
 - One track and one selection at a time.
 - Recording import is synchronous; dropped-file import is background-decoded but
   the UI does not show per-file progress.
-- Start-up opens the fixed project directory (autosave, then `project.json`, then an empty untitled project); there is no picker or recent list yet.
+- Start-up opens the default project directory (autosave, then `project.json`, then an empty untitled project). Project lifecycle IPC (`project_new/open/save/save_as/close/recent`) lets the UI work on any folder; Save As copies media so the copy is self-contained.
 - A project whose media is missing falls back to the synthetic demo instead of
   opening a repair dialog.

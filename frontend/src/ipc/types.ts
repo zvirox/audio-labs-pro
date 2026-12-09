@@ -18,6 +18,13 @@ export interface ProjectSummary {
   is_dirty: boolean;
 }
 
+/** A saved project offered by the backend recent-projects list. */
+export interface RecentProject {
+  path: string;
+  name: string;
+  modified_unix: number;
+}
+
 export interface TrackSummary {
   id: string;
   name: string;

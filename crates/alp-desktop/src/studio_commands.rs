@@ -5,7 +5,7 @@
 use alp_session::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
     DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
-    ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, SpectralRepairReport,
+    ModelCatalogueItemDto, PitchShiftReport, RecentProjectDto, PitchShiftRequestDto, SpectralRepairReport,
     SpectralRepairRequestDto, SystemStatsDto, TimeStretchReport, TimeStretchRequestDto,
     TimelineDto, TranscriptionReport, analyze_file_loudness,
     create_voice_profile as bridge_create_voice_profile, desktop_pitch_shift_file,
@@ -157,6 +157,12 @@ pub fn get_model_catalogue() -> Result<Vec<ModelCatalogueItemDto>, String> {
 #[tauri::command]
 pub fn verify_model_integrity_cmd(model_id: String) -> Result<ModelCatalogueItemDto, String> {
     verify_model_integrity(&model_id)
+}
+
+/// List recently saved projects under the default projects directory.
+#[tauri::command]
+pub fn project_recent() -> Vec<RecentProjectDto> {
+    alp_session::list_recent_projects()
 }
 
 /// Read the persisted model offline mode.

@@ -194,6 +194,62 @@ impl EditSession {
         })
     }
 
+    /// Folder this session is bound to, if any.
+    #[must_use]
+    pub fn project_root(&self) -> Option<PathBuf> {
+        self.paths.as_ref().map(|p| p.root().to_path_buf())
+    }
+
+    /// Open a project strictly: errors instead of falling back to an empty
+    /// project when the folder is missing or unreadable.
+    pub fn open_strict(root: &Path) -> Result<Self, String> {
+        let (paths, project) = ProjectPaths::open(root).map_err(|error| error.to_string())?;
+        Self::from_project(paths, project, None)
+    }
+
+    /// Save the live project to its bound folder (project.json + media).
+    pub fn save_project(&mut self) -> Result<(), String> {
+        let paths = self
+            .paths
+            .clone()
+            .ok_or_else(|| "project has no folder yet; use Save As".to_string())?;
+        paths
+            .create(&self.project)
+            .map_err(|error| error.to_string())?;
+        self.dirty = false;
+        self.status = format!("Saved {}", self.project.name);
+        Ok(())
+    }
+
+    /// Bind the session to a new folder and save there, copying media files
+    /// referenced by the project so the copy is self-contained.
+    pub fn save_project_as(&mut self, root: &Path) -> Result<(), String> {
+        let new_paths = ProjectPaths::new(root.to_path_buf());
+        new_paths
+            .ensure_layout()
+            .map_err(|error| error.to_string())?;
+        if let Some(old) = &self.paths {
+            let src_media = old.media_dir();
+            if src_media.is_dir() && src_media != new_paths.media_dir() {
+                if let Ok(entries) = std::fs::read_dir(&src_media) {
+                    for entry in entries.flatten() {
+                        let target = new_paths.media_dir().join(entry.file_name());
+                        if entry.path().is_file() {
+                            let _ = std::fs::copy(entry.path(), target);
+                        }
+                    }
+                }
+            }
+        }
+        new_paths
+            .create(&self.project)
+            .map_err(|error| error.to_string())?;
+        self.paths = Some(new_paths);
+        self.dirty = false;
+        self.status = format!("Saved {}", self.project.name);
+        Ok(())
+    }
+
     fn persist_new_project(&mut self) -> Result<(), String> {
         let Some(paths) = &self.paths else {
             return Ok(());
