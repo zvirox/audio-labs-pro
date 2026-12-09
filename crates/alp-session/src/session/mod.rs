@@ -230,13 +230,14 @@ impl EditSession {
             .map_err(|error| error.to_string())?;
         if let Some(old) = &self.paths {
             let src_media = old.media_dir();
-            if src_media.is_dir() && src_media != new_paths.media_dir() {
-                if let Ok(entries) = std::fs::read_dir(&src_media) {
-                    for entry in entries.flatten() {
-                        let target = new_paths.media_dir().join(entry.file_name());
-                        if entry.path().is_file() {
-                            let _ = std::fs::copy(entry.path(), target);
-                        }
+            if src_media.is_dir()
+                && src_media != new_paths.media_dir()
+                && let Ok(entries) = std::fs::read_dir(&src_media)
+            {
+                for entry in entries.flatten() {
+                    let target = new_paths.media_dir().join(entry.file_name());
+                    if entry.path().is_file() {
+                        let _ = std::fs::copy(entry.path(), target);
                     }
                 }
             }

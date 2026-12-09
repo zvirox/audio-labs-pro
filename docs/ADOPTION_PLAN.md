@@ -91,7 +91,7 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
   `trigger_demo_edit` / `get_benchmark_1hour_peaks`, surface IPC errors
   instead of silent fallbacks, extend `check-no-placeholders.sh`, persist
   the model offline setting.
-- [ ] **P1 Core audio loop:** project lifecycle IPC (new/open/save/save-as/
+- [x] **P1 Core audio loop:** project lifecycle IPC (new/open/save/save-as/
   recent/close), timeline import + export/render, backend preview player
   with source chip + clear, voice audition through preview, persisted takes.
 - [ ] **P2 Models:** download (progress/cancel/resume), remove, offline and
@@ -106,3 +106,9 @@ P0 landed on `fix/p0-trust-cleanup` (2026-12-09): real `create_voice_profile`
 consent persistence, fake recording removed, mocks under `ipc/mock/` and
 DEV-gated out of production bundles, demo IPC commands removed, IPC errors
 surfaced, guard extended, offline mode persisted. P1 starts only after merge.
+
+P1 landed on `feat/p1-audio-loop` (2026-12-09): lifecycle IPC + breadcrumb
+New/Open/Save, timeline import/export (WAV/FLAC), backend preview player
+with docked source chip, voice audition + takes through the preview player,
+persisted takes under `<data>/takes` (list/delete/add-to-timeline). Reveal
+in folder is deferred (no opener plugin). P2 next.
