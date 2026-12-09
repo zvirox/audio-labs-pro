@@ -22,6 +22,7 @@ import { Slider } from '../kit/Slider';
 import {
   analyzeAudioFileLoudness,
   desktopTranscribeAudio,
+  getCaptures,
   dspPitchShiftFile,
   dspSpectralRepairFile,
   dspTimeStretchFile,
@@ -39,7 +40,6 @@ import type {
 import {
   Mic,
   Circle,
-  Square,
   Scissors,
   Clock,
   AudioWaveform,
@@ -142,16 +142,25 @@ function EmptyState({ line, action }: { line: string; action: ReactNode }) {
 
 export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorkspaceProps) {
   const [takes, setTakes] = useState<CaptureTake[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCaptures()
+      .then((list) => {
+        if (!cancelled) setTakes(list);
+      })
+      .catch(() => {
+        if (!cancelled) setTakes([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [transcript, setTranscript] = useState<TranscriptWord[]>([]);
   const [sttFile, setSttFile] = useState<File | null>(null);
   const [sttEngine, setSttEngine] = useState<string>('Moonshine Tiny');
   const [sttBusy, setSttBusy] = useState<boolean>(false);
 
-  const [isRecording, setIsRecording] = useState<boolean>(false);
-  const [recordSecs, setRecordSecs] = useState<number>(0);
-  const [monitor, setMonitor] = useState<boolean>(false);
-  const [punchIn, setPunchIn] = useState<boolean>(false);
-  const [inputLevel, setInputLevel] = useState<number>(0.0);
   const [selectedWordIdx, setSelectedWordIdx] = useState<number | null>(null);
 
   // Spectral Repair (denoise) state
@@ -187,38 +196,6 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
 
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval>;
-    if (isRecording) {
-      timer = setInterval(() => {
-        setRecordSecs((s) => s + 0.1);
-        setInputLevel(0.45 + 0.25 * Math.abs(Math.sin(Date.now() / 160)));
-      }, 100);
-    } else {
-      setRecordSecs(0);
-      setInputLevel(0.0);
-    }
-    return () => clearInterval(timer);
-  }, [isRecording]);
-
-  const handleToggleRecord = () => {
-    if (isRecording) {
-      const newTake: CaptureTake = {
-        id: `take-${Date.now()}`,
-        name: `Take ${takes.length + 1}`,
-        duration_secs: +recordSecs.toFixed(1),
-        timestamp: 'This session',
-        peak_db: -1.2,
-        rms_db: -16.4,
-        clipped: false,
-      };
-      setTakes((prev) => [newTake, ...prev]);
-      setIsRecording(false);
-    } else {
-      setIsRecording(true);
-    }
-  };
 
   const handleTranscribeFile = async () => {
     if (!sttFile) {
@@ -398,49 +375,38 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-4">
                   <div className="space-y-1">
-                    <div className={`font-medium text-muted ${CAPTION}`}>
-                      {isRecording ? 'Recording' : 'Standby'}
-                    </div>
+                    <div className={`font-medium text-muted ${CAPTION}`}>Standby</div>
                     <div className="font-mono text-[20px] font-medium tabular-nums text-fg">
-                      {Math.floor(recordSecs / 60).toString().padStart(2, '0')}:
-                      {Math.floor(recordSecs % 60).toString().padStart(2, '0')}.
-                      {Math.floor((recordSecs % 1) * 10).toString()}
+                      00:00.0
                     </div>
                   </div>
                   <Button
-                    variant={isRecording ? 'danger' : 'primary'}
+                    variant="primary"
                     size="md"
-                    onClick={handleToggleRecord}
-                    leftIcon={
-                      isRecording ? (
-                        <Square className="h-4 w-4 fill-current" />
-                      ) : (
-                        <Circle className="h-4 w-4 fill-current text-red" />
-                      )
-                    }
+                    disabled
+                    title="Recording is not available yet"
+                    leftIcon={<Circle className="h-4 w-4 fill-current text-red" />}
                   >
-                    {isRecording ? 'Stop' : 'Record'}
+                    Record
                   </Button>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className={`flex justify-between font-mono text-muted ${CAPTION}`}>
                     <span>Input level</span>
-                    <span className="tabular-nums">
-                      {isRecording ? `${Math.round(inputLevel * 100)}%` : '—'}
-                    </span>
+                    <span className="tabular-nums">—</span>
                   </div>
-                  <Meter leftLevel={inputLevel} rightLevel={inputLevel * 0.98} showLabels={false} />
+                  <Meter leftLevel={0} rightLevel={0} showLabels={false} />
                 </div>
 
                 <div className="space-y-2 border-t border-border pt-3">
                   <div className="flex items-center justify-between">
                     <span className={`text-fg ${BODY}`}>Input monitoring</span>
-                    <Toggle checked={monitor} onChange={setMonitor} label="" />
+                    <Toggle checked={false} onChange={() => {}} label="" disabled />
                   </div>
                   <div className="flex items-center justify-between">
                     <span className={`text-fg ${BODY}`}>Punch-in overwrite</span>
-                    <Toggle checked={punchIn} onChange={setPunchIn} label="" />
+                    <Toggle checked={false} onChange={() => {}} label="" disabled />
                   </div>
                 </div>
               </div>
@@ -449,12 +415,13 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
             <Card title="Takes" subtitle={`${takes.length} this session`}>
               {takes.length === 0 ? (
                 <EmptyState
-                  line="No takes recorded yet."
+                  line="No takes yet. Recording arrives with the capture engine."
                   action={
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={handleToggleRecord}
+                      disabled
+                      title="Recording is not available yet"
                       leftIcon={<Circle className="h-4 w-4 fill-current text-red" aria-hidden="true" />}
                     >
                       Record
