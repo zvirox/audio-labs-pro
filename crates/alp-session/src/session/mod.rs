@@ -706,7 +706,15 @@ impl EditSession {
                 // Importing into an empty project (the real start-up state):
                 // make sure a real track exists before adding clips to it.
                 if self.project.tracks.is_empty() {
-                    let _ = self.add_track("Take 1");
+                    // `add_track` does not move the selection, so point
+                    // `track_id` at the track it just created (the only
+                    // one); targeting the stale id fails with
+                    // "track … not found".
+                    if let Err(error) = self.add_track("Take 1") {
+                        self.status = format!("Import failed: {error}");
+                        return;
+                    }
+                    self.track_id = self.project.tracks.first().expect("track just added").id;
                 } else {
                     self.track_id = self.project.tracks.first().expect("checked non-empty").id;
                 }

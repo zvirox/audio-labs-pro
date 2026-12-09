@@ -195,6 +195,24 @@ fn background_import_adds_a_clip() {
 }
 
 #[test]
+fn import_into_empty_project_creates_track_and_clip() {
+    // Regression: the start-up state has zero tracks; importing must create
+    // the first track AND target it (add_track does not move selection).
+    let mut session = EditSession::empty(None);
+    assert_eq!(session.clip_count(), 0);
+    let buffer = PcmBuffer::new(48_000, 1, vec![0.1; 48_000]).expect("buffer");
+    session.import_buffer(buffer, "take.wav", "take.wav");
+    assert!(
+        !session.status().starts_with("Import failed"),
+        "import into empty project failed: {}",
+        session.status()
+    );
+    assert_eq!(session.clip_count(), 1);
+    assert!(!session.project().tracks.is_empty());
+    session.project().validate().expect("valid");
+}
+
+#[test]
 fn recorded_style_buffer_can_be_imported() {
     let mut session = EditSession::demo();
     let before = session.clip_count();

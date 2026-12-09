@@ -195,6 +195,7 @@ impl Recording {
             self.channels,
             frames,
         )?;
+        let _ = std::fs::remove_file(&self.spool);
         let _ = std::fs::remove_file(&self.manifest);
         Ok(CaptureReport {
             frames,
