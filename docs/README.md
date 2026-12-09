@@ -10,6 +10,7 @@ Welcome to the engineering, architectural, and user documentation for **Audio La
 - [**Adoption & Feature Plan**](ADOPTION_PLAN.md) — Phased implementation plan covering M0–M8, Phases 0–19, and remaining work
 - [**Status Report**](../ALP_STATUS_REPORT.md) — Current codebase and release baseline (`v0.1.0-beta.10`)
 - [**Release & Packaging Audit**](release-audit.md) — Unified `nfpm` packaging configuration (`.deb`, `.rpm`, `.pkg.tar.zst`)
+- [**First-Run Smoke Checklist**](FIRST_RUN_SMOKE.md) — Manual release gate: empty start → import/play/export → record → model download/remove → voice audition/manage
 
 ---
 
