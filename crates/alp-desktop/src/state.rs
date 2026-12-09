@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use alp_session::{
-    AiControlManager, EditSession, PersistedWorkspace, PreviewController, Size, TransportController,
+    AiControlManager, EditSession, PersistedWorkspace, PreviewController, RecordingController,
+    Size, TransportController,
 };
 
 use crate::display::DisplayReport;
@@ -24,6 +25,7 @@ pub struct AppState {
     pub display: Arc<Mutex<DisplayReport>>,
     pub transport: Arc<Mutex<TransportController>>,
     pub preview: Arc<Mutex<PreviewController>>,
+    pub recording: Arc<Mutex<RecordingController>>,
     /// In-flight model download: (model id, cooperative cancel flag).
     pub model_download: Arc<Mutex<Option<ModelDownloadSlot>>>,
     pub ai: Arc<Mutex<AiControlManager>>,
@@ -38,6 +40,19 @@ impl AppState {
     pub fn new() -> Self {
         let workspace = PersistedWorkspace::load_or_default(Size::new(1280.0, 800.0));
         let session = EditSession::open_or_demo(default_project_root());
+        // Crash recovery: finalize any capture a forced kill left spooling
+        // in the project captures dir (best effort — the take simply lists
+        // if recovery is impossible, and the spool stays for a later retry).
+        if let Ok(dir) = alp_session::resolve_captures_dir(session.project_root().as_deref()) {
+            let recovered = alp_session::recover_captures_in(&dir);
+            if !recovered.is_empty() {
+                eprintln!(
+                    "recovered {} interrupted capture(s) in {}",
+                    recovered.len(),
+                    dir.display()
+                );
+            }
+        }
         let duration = session.duration_secs();
         let sample_rate = session.project().sample_rate;
         Self {
@@ -46,6 +61,7 @@ impl AppState {
             display: Arc::new(Mutex::new(DisplayReport::pending())),
             transport: Arc::new(Mutex::new(TransportController::new(duration, sample_rate))),
             preview: Arc::new(Mutex::new(PreviewController::new())),
+            recording: Arc::new(Mutex::new(RecordingController::new())),
             model_download: Arc::new(Mutex::new(None)),
             ai: Arc::new(Mutex::new(AiControlManager::default())),
             plugin_windows: Arc::new(Mutex::new(PluginWindowRegistry::new())),

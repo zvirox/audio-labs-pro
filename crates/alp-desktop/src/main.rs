@@ -32,16 +32,17 @@ use crate::commands::{
 use crate::display::probe;
 use crate::state::AppState;
 use crate::studio_commands::{
-    analyze_audio_file_loudness, apply_pronunciation_lexicon, create_voice_profile,
-    desktop_transcribe_audio, desktop_tts_synthesize, dsp_pitch_shift_file,
+    analyze_audio_file_loudness, apply_pronunciation_lexicon, captures_delete, captures_list,
+    create_voice_profile, desktop_transcribe_audio, desktop_tts_synthesize, dsp_pitch_shift_file,
     dsp_spectral_repair_file, dsp_time_stretch_file, get_audio_devices, get_discovered_plugins,
     get_hardware_profile, get_model_catalogue, get_model_offline, get_system_stats,
     get_voice_profiles, model_accept_license, model_download, model_download_cancel,
     model_open_storage, model_remove, model_storage_info, preview_clear, preview_load,
     preview_pause, preview_play, preview_seek, preview_state, preview_stop, project_recent,
-    set_model_offline, takes_delete, takes_list, timeline_add_track, timeline_set_master_gain,
-    timeline_set_track_gain, timeline_set_track_pan, timeline_toggle_track_arm,
-    timeline_toggle_track_mute, timeline_toggle_track_solo, verify_model_integrity_cmd,
+    recording_start, recording_state, recording_stop, set_model_offline, takes_delete, takes_list,
+    timeline_add_track, timeline_set_master_gain, timeline_set_track_gain, timeline_set_track_pan,
+    timeline_toggle_track_arm, timeline_toggle_track_mute, timeline_toggle_track_solo,
+    verify_model_integrity_cmd,
 };
 
 fn main() {
@@ -138,6 +139,11 @@ fn main() {
             preview_seek,
             preview_clear,
             preview_state,
+            recording_start,
+            recording_stop,
+            recording_state,
+            captures_list,
+            captures_delete,
             takes_list,
             takes_delete,
             model_accept_license,

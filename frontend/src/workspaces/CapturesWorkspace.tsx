@@ -21,18 +21,28 @@ import { Meter } from '../kit/Meter';
 import { Slider } from '../kit/Slider';
 import {
   analyzeAudioFileLoudness,
+  deleteCapture,
   desktopTranscribeAudio,
-  getCaptures,
   dspPitchShiftFile,
   dspSpectralRepairFile,
   dspTimeStretchFile,
+  getAudioDevices,
+  listCaptures,
+  previewLoad,
+  previewPlay,
+  recordingState,
   runDspMacro,
+  startRecording,
+  stopRecording,
+  timelineImportAudio,
 } from '../ipc/client';
 import type {
-  CaptureTake,
+  AudioDevice,
+  CaptureFile,
   FileLoudnessReport,
   MacroJobReportDto,
   PitchShiftReport,
+  RecordingState,
   SpectralRepairReport,
   TimeStretchReport,
   TranscriptWord,
@@ -47,7 +57,12 @@ import {
   Gauge,
   FileText,
   FolderOpen,
+  ListPlus,
+  Play,
   Save,
+  Square,
+  Trash2,
+  Volume2,
 } from 'lucide-react';
 
 export interface CapturesWorkspaceProps {
@@ -66,6 +81,15 @@ const PAGE_META: Record<string, { title: string; desc: string }> = {
 /** Minimum size anywhere is 12px (DESIGN.md §4.1). */
 const CAPTION = 'text-[12px]';
 const BODY = 'text-[13px]';
+
+/** `mm:ss.d` for the recording timer. */
+function formatElapsed(secs: number): string {
+  const whole = Math.max(0, secs);
+  const minutes = Math.floor(whole / 60);
+  const seconds = Math.floor(whole % 60);
+  const tenths = Math.floor((whole % 1) * 10);
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+}
 
 interface FilePickerFieldProps {
   label: string;
@@ -141,21 +165,42 @@ function EmptyState({ line, action }: { line: string; action: ReactNode }) {
 }
 
 export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorkspaceProps) {
-  const [takes, setTakes] = useState<CaptureTake[]>([]);
+  const [takes, setTakes] = useState<CaptureFile[]>([]);
+  const [recording, setRecording] = useState<RecordingState | null>(null);
+  const [inputDevices, setInputDevices] = useState<AudioDevice[]>([]);
+  const [selectedDevice, setSelectedDevice] = useState('');
+  const [monitor, setMonitor] = useState(false);
+  const [playingPath, setPlayingPath] = useState<string | null>(null);
+  const [recBusy, setRecBusy] = useState(false);
+
+  const refreshTakes = async () => {
+    try {
+      setTakes(await listCaptures());
+    } catch {
+      setTakes([]);
+    }
+  };
 
   useEffect(() => {
-    let cancelled = false;
-    getCaptures()
-      .then((list) => {
-        if (!cancelled) setTakes(list);
-      })
-      .catch(() => {
-        if (!cancelled) setTakes([]);
-      });
-    return () => {
-      cancelled = true;
-    };
+    void refreshTakes();
+    getAudioDevices()
+      .then((devices) => setInputDevices(devices.filter((d) => d.direction === 'input')))
+      .catch(() => setInputDevices([]));
+    recordingState()
+      .then(setRecording)
+      .catch(() => {});
   }, []);
+
+  // Live meters/elapsed while the capture tab is showing.
+  useEffect(() => {
+    if (subtab !== 'captures') return;
+    const timer = setInterval(() => {
+      recordingState()
+        .then(setRecording)
+        .catch(() => {});
+    }, 200);
+    return () => clearInterval(timer);
+  }, [subtab]);
   const [transcript, setTranscript] = useState<TranscriptWord[]>([]);
   const [sttFile, setSttFile] = useState<File | null>(null);
   const [sttEngine, setSttEngine] = useState<string>('Moonshine Tiny');
@@ -196,6 +241,38 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
 
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const handleToggleRecording = async () => {
+    if (recBusy) return;
+    setRecBusy(true);
+    setNotice(null);
+    try {
+      if (recording?.recording) {
+        const report = await stopRecording();
+        setRecording(await recordingState().catch(() => null));
+        await refreshTakes();
+        const summary = `Recorded ${report.name} (${report.duration_secs.toFixed(1)}s${
+          report.recovered ? ', recovered after interruption' : ''
+        })`;
+        try {
+          await timelineImportAudio(report.path);
+          setNotice(`${summary} — added to the timeline.`);
+        } catch (error) {
+          setNotice(
+            `${summary}. Adding to the timeline failed: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
+      } else {
+        setRecording(await startRecording(selectedDevice || null, monitor));
+      }
+    } catch (err) {
+      setNotice(`Recording failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setRecBusy(false);
+    }
+  };
 
   const handleTranscribeFile = async () => {
     if (!sttFile) {
@@ -375,77 +452,209 @@ export function CapturesWorkspace({ subtab = 'captures', onSeek }: CapturesWorks
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-4">
                   <div className="space-y-1">
-                    <div className={`font-medium text-muted ${CAPTION}`}>Standby</div>
+                    <div
+                      className={`font-medium ${recording?.recording ? 'text-red' : 'text-muted'} ${CAPTION}`}
+                    >
+                      {recording?.recording ? 'Recording' : 'Standby'}
+                    </div>
                     <div className="font-mono text-[20px] font-medium tabular-nums text-fg">
-                      00:00.0
+                      {formatElapsed(recording?.elapsed_secs ?? 0)}
                     </div>
                   </div>
-                  <Button
-                    variant="primary"
-                    size="md"
-                    disabled
-                    title="Recording is not available yet"
-                    leftIcon={<Circle className="h-4 w-4 fill-current text-red" />}
+                  {recording?.recording ? (
+                    <Button
+                      variant="danger"
+                      size="md"
+                      onClick={handleToggleRecording}
+                      disabled={recBusy}
+                      leftIcon={<Square className="h-4 w-4 fill-current" />}
+                    >
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={handleToggleRecording}
+                      disabled={recBusy}
+                      title="Record from the selected input device"
+                      leftIcon={<Circle className="h-4 w-4 fill-current text-red" />}
+                    >
+                      Record
+                    </Button>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="capture-device"
+                    className={`block font-medium text-muted ${CAPTION}`}
                   >
-                    Record
-                  </Button>
+                    Input device
+                  </label>
+                  <select
+                    id="capture-device"
+                    value={selectedDevice}
+                    onChange={(e) => setSelectedDevice(e.target.value)}
+                    disabled={recording?.recording}
+                    className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-fg focus:border-primary focus:outline-none disabled:opacity-60"
+                  >
+                    <option value="">System default input</option>
+                    {inputDevices.map((device) => (
+                      <option key={device.name} value={device.name}>
+                        {device.name}
+                        {device.is_default ? ' (default)' : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className={`flex justify-between font-mono text-muted ${CAPTION}`}>
                     <span>Input level</span>
-                    <span className="tabular-nums">—</span>
+                    <span className="tabular-nums">
+                      {recording?.recording
+                        ? `${Math.round((recording.peak ?? 0) * 100)}%`
+                        : '—'}
+                    </span>
                   </div>
-                  <Meter leftLevel={0} rightLevel={0} showLabels={false} />
+                  <Meter
+                    leftLevel={recording?.recording ? (recording.peak ?? 0) : 0}
+                    rightLevel={recording?.recording ? (recording.rms ?? 0) : 0}
+                    showLabels={false}
+                  />
                 </div>
 
                 <div className="space-y-2 border-t border-border pt-3">
                   <div className="flex items-center justify-between">
                     <span className={`text-fg ${BODY}`}>Input monitoring</span>
-                    <Toggle checked={false} onChange={() => {}} label="" disabled />
+                    <Toggle
+                      checked={monitor}
+                      onChange={setMonitor}
+                      label=""
+                      disabled={recording?.recording}
+                    />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className={`text-fg ${BODY}`}>Punch-in overwrite</span>
-                    <Toggle checked={false} onChange={() => {}} label="" disabled />
-                  </div>
+                  <p className={`text-muted ${CAPTION}`}>
+                    Monitoring copies the selected input to the output while recording.
+                  </p>
                 </div>
               </div>
             </Card>
 
-            <Card title="Takes" subtitle={`${takes.length} this session`}>
+            <Card title="Takes" subtitle={`${takes.length} recorded in this project`}>
               {takes.length === 0 ? (
                 <EmptyState
-                  line="No takes yet. Recording arrives with the capture engine."
+                  line="No recorded takes yet."
                   action={
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled
-                      title="Recording is not available yet"
-                      leftIcon={<Circle className="h-4 w-4 fill-current text-red" aria-hidden="true" />}
-                    >
-                      Record
-                    </Button>
+                    recording?.recording ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={handleToggleRecording}
+                        disabled={recBusy}
+                        leftIcon={<Square className="h-4 w-4 fill-current" aria-hidden="true" />}
+                      >
+                        Stop
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleToggleRecording}
+                        disabled={recBusy}
+                        leftIcon={<Circle className="h-4 w-4 fill-current text-red" aria-hidden="true" />}
+                      >
+                        Record
+                      </Button>
+                    )
                   }
                 />
               ) : (
                 <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
                   {takes.map((take) => (
                     <div
-                      key={take.id}
+                      key={take.path}
                       className="space-y-1 rounded-lg border border-border bg-surface-2 p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className={`min-w-0 truncate font-medium text-fg ${BODY}`}>
                           {take.name}
                         </span>
-                        <span className={`shrink-0 font-mono text-primary-text ${CAPTION}`}>
-                          {take.duration_secs}s
-                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className={`font-mono text-primary-text ${CAPTION}`}>
+                            {take.duration_secs.toFixed(1)}s
+                          </span>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={async () => {
+                              setPlayingPath(take.path);
+                              try {
+                                await previewLoad(take.path);
+                                await previewPlay();
+                              } catch (error) {
+                                setNotice(
+                                  error instanceof Error ? error.message : 'Preview failed',
+                                );
+                                setPlayingPath(null);
+                              }
+                            }}
+                            title="Preview take"
+                            aria-label={`Preview ${take.name}`}
+                          >
+                            {playingPath === take.path ? (
+                              <Volume2 className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Play className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                await timelineImportAudio(take.path);
+                                setNotice(`Added ${take.name} to the timeline.`);
+                              } catch (error) {
+                                setNotice(
+                                  error instanceof Error
+                                    ? error.message
+                                    : 'Add to timeline failed',
+                                );
+                              }
+                            }}
+                            title="Add to timeline"
+                            aria-label={`Add ${take.name} to timeline`}
+                          >
+                            <ListPlus className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                await deleteCapture(take.path);
+                                if (playingPath === take.path) setPlayingPath(null);
+                                await refreshTakes();
+                              } catch (error) {
+                                setNotice(
+                                  error instanceof Error ? error.message : 'Delete failed',
+                                );
+                              }
+                            }}
+                            title="Delete take"
+                            aria-label={`Delete ${take.name}`}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </div>
                       </div>
                       <div className={`flex items-center gap-1.5 font-mono text-muted ${CAPTION}`}>
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        {take.timestamp}
+                        {take.modified_unix
+                          ? new Date(take.modified_unix * 1000).toLocaleString()
+                          : '—'}
                       </div>
                     </div>
                   ))}

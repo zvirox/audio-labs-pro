@@ -11,7 +11,6 @@ import type {
   ModelStorageInfo,
   VoiceProfile,
   ConsentRecord,
-  CaptureTake,
   TranscriptWord,
   StoryScript,
   AcxChapterFileDto,
@@ -83,11 +82,6 @@ export async function createVoiceProfile(
       consent,
     },
   });
-}
-
-
-export async function getCaptures(): Promise<CaptureTake[]> {
-  return [];
 }
 
 

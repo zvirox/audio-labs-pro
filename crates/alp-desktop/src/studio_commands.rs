@@ -3,12 +3,13 @@
 //! Keeps `commands.rs` concise and delegates all backend logic cleanly to `alp_session`.
 
 use alp_session::{
-    AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
-    DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
-    ModelCatalogueItemDto, ModelDownloadCompleteDto, ModelStorageInfoDto, PitchShiftReport,
-    PitchShiftRequestDto, PreviewStateDto, RecentProjectDto, SpectralRepairReport,
-    SpectralRepairRequestDto, SystemStatsDto, TakeFileDto, TimeStretchReport,
-    TimeStretchRequestDto, TimelineDto, TranscriptionReport, analyze_file_loudness,
+    AudioDeviceDto, CaptureFileDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto,
+    DesktopVoiceProfileDto, DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto,
+    LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto, ModelDownloadCompleteDto,
+    ModelStorageInfoDto, PitchShiftReport, PitchShiftRequestDto, PreviewStateDto, RecentProjectDto,
+    RecordingReportDto, RecordingStateDto, SpectralRepairReport, SpectralRepairRequestDto,
+    SystemStatsDto, TakeFileDto, TimeStretchReport, TimeStretchRequestDto, TimelineDto,
+    TranscriptionReport, analyze_file_loudness,
     create_voice_profile as bridge_create_voice_profile, desktop_pitch_shift_file,
     desktop_spectral_repair_file, desktop_time_stretch_file,
     desktop_transcribe_audio as bridge_transcribe_audio, discover_system_plugins,
@@ -245,6 +246,87 @@ pub fn preview_state(state: State<'_, AppState>) -> Result<PreviewStateDto, Stri
         .lock()
         .map_err(|e| format!("preview lock poisoned: {e}"))?;
     Ok(preview.state())
+}
+
+/// Captures directory for the currently open project (a fallback under the
+/// data dir when no project is open), created on demand.
+fn resolve_captures_dir(state: &State<'_, AppState>) -> Result<std::path::PathBuf, String> {
+    let root = {
+        let session = state
+            .session
+            .lock()
+            .map_err(|e| format!("session lock poisoned: {e}"))?;
+        session.project_root()
+    };
+    alp_session::resolve_captures_dir(root.as_deref())
+}
+
+/// Start recording a take into the project captures dir (stops preview
+/// playback first). `device` is an exact input-device name; `None` uses the
+/// system default input. `monitor` copies the input to the output.
+#[tauri::command]
+pub fn recording_start(
+    state: State<'_, AppState>,
+    device: Option<String>,
+    monitor: bool,
+) -> Result<RecordingStateDto, String> {
+    if let Ok(mut preview) = state.preview.lock() {
+        preview.clear();
+    }
+    let dir = resolve_captures_dir(&state)?;
+    let path = alp_session::next_capture_path(&dir);
+    let mut recording = state
+        .recording
+        .lock()
+        .map_err(|e| format!("recording lock poisoned: {e}"))?;
+    recording.start(&path, device.as_deref(), monitor)
+}
+
+/// Stop the running recording and finalize its WAV.
+#[tauri::command]
+pub fn recording_stop(state: State<'_, AppState>) -> Result<RecordingReportDto, String> {
+    let mut recording = state
+        .recording
+        .lock()
+        .map_err(|e| format!("recording lock poisoned: {e}"))?;
+    recording.stop()
+}
+
+/// Live recording snapshot (state, elapsed, input meters).
+#[tauri::command]
+pub fn recording_state(state: State<'_, AppState>) -> Result<RecordingStateDto, String> {
+    let recording = state
+        .recording
+        .lock()
+        .map_err(|e| format!("recording lock poisoned: {e}"))?;
+    Ok(recording.state())
+}
+
+/// List recorded takes in the current project's captures dir.
+#[tauri::command]
+pub fn captures_list(state: State<'_, AppState>) -> Result<Vec<CaptureFileDto>, String> {
+    let dir = resolve_captures_dir(&state)?;
+    Ok(alp_session::list_captures(&dir))
+}
+
+/// Delete one recorded take (confined to the captures dir; refuses the
+/// take currently being recorded).
+#[tauri::command]
+pub fn captures_delete(state: State<'_, AppState>, path: String) -> Result<(), String> {
+    let dir = resolve_captures_dir(&state)?;
+    {
+        let recording = state
+            .recording
+            .lock()
+            .map_err(|e| format!("recording lock poisoned: {e}"))?;
+        if recording
+            .active_path()
+            .is_some_and(|active| active == std::path::Path::new(&path))
+        {
+            return Err("stop the recording before deleting its take".to_string());
+        }
+    }
+    alp_session::delete_capture(&dir, &path)
 }
 
 /// List persisted takes from the takes library.

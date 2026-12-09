@@ -16,6 +16,7 @@ pub mod jobs;
 pub mod macro_bridge;
 pub mod panels;
 pub mod preview;
+pub mod recording;
 pub mod session;
 pub mod studio_bridges;
 pub mod timeline;
@@ -73,3 +74,7 @@ pub use transport::{
 pub use workspace::{LAYOUT_VERSION, PersistedWorkspace};
 
 pub use preview::{PreviewController, PreviewStateDto};
+pub use recording::{
+    CaptureFileDto, RecordingController, RecordingReportDto, RecordingStateDto, delete_capture,
+    list_captures, next_capture_path, recover_captures_in, resolve_captures_dir,
+};

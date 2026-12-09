@@ -9,7 +9,10 @@ import type {
   MeterFrame,
   WaveformPeaksDto,
   AudioDevice,
+  CaptureFile,
   PreviewState,
+  RecordingReport,
+  RecordingState,
 } from './types';
 import { isTauriEnvironment } from './session';
 import { mockAudioDevices, mockTransport } from './mock/state';
@@ -228,6 +231,55 @@ export async function previewSeek(positionSecs: number): Promise<PreviewState> {
     return await invoke<PreviewState>('preview_seek', { positionSecs });
   }
   throw new Error('Preview requires the desktop app.');
+}
+
+export async function startRecording(
+  device: string | null,
+  monitor: boolean,
+): Promise<RecordingState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<RecordingState>('recording_start', { device, monitor });
+  }
+  throw new Error('Recording requires the desktop app.');
+}
+
+export async function stopRecording(): Promise<RecordingReport> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<RecordingReport>('recording_stop');
+  }
+  throw new Error('Recording requires the desktop app.');
+}
+
+export async function recordingState(): Promise<RecordingState> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<RecordingState>('recording_state');
+  }
+  return {
+    recording: false,
+    path: null,
+    name: null,
+    elapsed_secs: 0,
+    peak: 0,
+    rms: 0,
+    sample_rate: 0,
+    channels: 0,
+    input_frames: 0,
+  };
+}
+
+export async function listCaptures(): Promise<CaptureFile[]> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<CaptureFile[]>('captures_list');
+  }
+  return [];
+}
+
+export async function deleteCapture(path: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('captures_delete', { path });
+    return;
+  }
+  throw new Error('Recording requires the desktop app.');
 }
 
 export async function previewClear(): Promise<PreviewState> {

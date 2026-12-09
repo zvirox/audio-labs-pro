@@ -43,6 +43,41 @@ export interface PreviewState {
   peak_r: number;
 }
 
+/** Live recording snapshot: transport state plus input meters. */
+export interface RecordingState {
+  recording: boolean;
+  path: string | null;
+  name: string | null;
+  elapsed_secs: number;
+  peak: number;
+  rms: number;
+  sample_rate: number;
+  channels: number;
+  input_frames: number;
+}
+
+/** Outcome of a finished (or crash-recovered) recording. */
+export interface RecordingReport {
+  path: string;
+  name: string;
+  frames: number;
+  sample_rate: number;
+  channels: number;
+  duration_secs: number;
+  dropped: number;
+  recovered: boolean;
+}
+
+/** One recorded take file in the project captures directory. */
+export interface CaptureFile {
+  name: string;
+  path: string;
+  duration_secs: number;
+  sample_rate: number;
+  channels: number;
+  modified_unix: number;
+}
+
 /** A persisted rendered take from the takes library. */
 export interface TakeFile {
   name: string;
@@ -384,16 +419,6 @@ export interface TranscriptionReport {
   duration_secs: number;
   segments: TranscriptionSegmentReport[];
   engine: string;
-}
-
-export interface CaptureTake {
-  id: string;
-  name: string;
-  duration_secs: number;
-  timestamp: string;
-  peak_db: number;
-  rms_db: number;
-  clipped: boolean;
 }
 
 export interface TranscriptWord {
