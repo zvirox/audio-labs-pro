@@ -99,7 +99,7 @@ Source analysis: `FUNCTION_FIX_PLAN.md` (repo root), reviewed against
 - [x] **P3 Real recording** over the engine capture path with real meters.
 - [x] **P4 Voice library management:** delete/rename/duplicate, `.alpvoice`
   import/export, built-in vs yours split, consent-stored cloning.
-- [ ] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
+- [x] **P5 Regression guards:** invoke-vs-handler check, dead-control check,
   first-run smoke checklist before each release tag.
 
 P0 landed on `fix/p0-trust-cleanup` (2026-12-09): real `create_voice_profile`
@@ -134,3 +134,8 @@ duplicate, rename, export-dialog flow. UI delete-click and dialog
 file-pick were not click-verifiable under XWayland synthetic input
 (24px icon buttons, dialog focus) — bridge paths are unit-tested.
 P5 next.
+
+P5 landed on `feat/p5-regression-guards` (2026-12-09): `check-ipc-handlers.sh`
+and `check-dead-controls.sh` added to CI (both negative-tested), plus
+`docs/FIRST_RUN_SMOKE.md` as the pre-tag manual gate. That completes the
+FUNCTION_FIX roadmap P0–P5.
