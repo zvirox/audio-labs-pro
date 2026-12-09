@@ -45,6 +45,7 @@ pub struct ModelCatalogueItemDto {
     pub description: String,
     pub is_builtin: bool,
     pub license_accepted: bool,
+    pub license_terms: String,
 }
 
 /// Host compute telemetry from `alp-voice::HardwareProfile::probe()`.
@@ -223,6 +224,7 @@ fn model_item_dto(
         description: manifest.description.clone(),
         is_builtin: manifest.is_builtin,
         license_accepted: manifest.license.accepted,
+        license_terms: manifest.license.terms.clone(),
     }
 }
 
@@ -329,6 +331,164 @@ pub fn list_recent_projects() -> Vec<RecentProjectDto> {
     }
     recent.sort_by_key(|r| std::cmp::Reverse(r.modified_unix));
     recent
+}
+
+/// Progress event payload for a running model download.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelDownloadProgressDto {
+    pub model_id: String,
+    pub file_index: usize,
+    pub file_count: usize,
+    pub file_name: String,
+    pub file_done: u64,
+    pub file_total: u64,
+    pub overall_done: u64,
+    pub overall_total: u64,
+}
+
+/// Completion payload for a model download (success or failure).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelDownloadCompleteDto {
+    pub model_id: String,
+    pub ok: bool,
+    pub error: Option<String>,
+    pub bytes_downloaded: u64,
+}
+
+/// Storage location info for downloaded models.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelStorageInfoDto {
+    pub path: String,
+    pub free_gb: Option<f64>,
+    pub total_gb: Option<f64>,
+}
+
+/// Accept a model's license terms (persisted via the manager's marker files).
+pub fn accept_model_license(model_id: &str) -> Result<(), String> {
+    let mut manager = ModelManager::new();
+    manager
+        .accept_license(&alp_voice::ModelId::new(model_id))
+        .map_err(|e| e.to_string())
+}
+
+/// Download a model with progress callbacks; `cancel` stops cooperatively,
+/// leaving any `.part` file resumable. Runs on the caller's thread — the
+/// desktop spawns it off the command thread.
+pub fn download_model(
+    model_id: &str,
+    cancel: &std::sync::atomic::AtomicBool,
+    mut on_progress: impl FnMut(ModelDownloadProgressDto),
+) -> Result<ModelDownloadCompleteDto, String> {
+    let manager = ModelManager::new();
+    let id = alp_voice::ModelId::new(model_id);
+    let downloader = alp_voice::ModelDownloader::new();
+    let model_id_owned = model_id.to_string();
+    let outcome = downloader.download_with_cancel(
+        &manager,
+        &id,
+        &mut |progress| {
+            on_progress(ModelDownloadProgressDto {
+                model_id: model_id_owned.clone(),
+                file_index: progress.file_index,
+                file_count: progress.file_count,
+                file_name: progress.file_name.clone(),
+                file_done: progress.file_done,
+                file_total: progress.file_total,
+                overall_done: progress.overall_done,
+                overall_total: progress.overall_total,
+            });
+        },
+        cancel,
+    );
+    match outcome {
+        Ok(report) => Ok(ModelDownloadCompleteDto {
+            model_id: model_id.to_string(),
+            ok: true,
+            error: None,
+            bytes_downloaded: report.bytes_downloaded,
+        }),
+        Err(error) => Ok(ModelDownloadCompleteDto {
+            model_id: model_id.to_string(),
+            ok: false,
+            error: Some(error.to_string()),
+            bytes_downloaded: 0,
+        }),
+    }
+}
+
+/// Remove an installed model. Refuses built-ins and models the inference
+/// daemon currently has loaded. Returns bytes freed.
+pub fn remove_model(model_id: &str) -> Result<u64, String> {
+    let manager = ModelManager::new();
+    let id = alp_voice::ModelId::new(model_id);
+    let manifest = manager
+        .get_manifest(&id)
+        .ok_or_else(|| format!("unknown model '{model_id}'"))?;
+    if manifest.is_builtin {
+        return Err(format!(
+            "model '{model_id}' is built in and cannot be removed"
+        ));
+    }
+    if let Ok(status) = alp_voice::InferClient::new().status() {
+        let active = [
+            status.active_model.as_deref(),
+            status.active_stt_model.as_deref(),
+            status.active_clone_model.as_deref(),
+            status.active_stem_model.as_deref(),
+        ];
+        if active.contains(&Some(model_id)) {
+            return Err(format!(
+                "model '{model_id}' is loaded by the inference daemon; stop using it before removing"
+            ));
+        }
+    }
+    let dir = manager.model_dir(&id);
+    let freed = dir_size(&dir);
+    manager.remove(&id).map_err(|e| e.to_string())?;
+    Ok(freed)
+}
+
+fn dir_size(dir: &Path) -> u64 {
+    let mut total = 0u64;
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                total += dir_size(&path);
+            } else if let Ok(meta) = entry.metadata() {
+                total += meta.len();
+            }
+        }
+    }
+    total
+}
+
+/// Storage directory + free/total space for downloaded models.
+#[must_use]
+pub fn model_storage_info() -> ModelStorageInfoDto {
+    let manager = ModelManager::new();
+    let dir = manager.storage_dir().to_path_buf();
+    let _ = std::fs::create_dir_all(&dir);
+    let gib = 1024.0 * 1024.0 * 1024.0;
+    ModelStorageInfoDto {
+        path: dir.display().to_string(),
+        free_gb: fs4::available_space(&dir)
+            .ok()
+            .map(|b| (b as f64 / gib * 10.0).round() / 10.0),
+        total_gb: fs4::total_space(&dir)
+            .ok()
+            .map(|b| (b as f64 / gib * 10.0).round() / 10.0),
+    }
+}
+
+/// Open the model storage folder in the system file manager (best effort).
+pub fn open_model_storage() -> Result<(), String> {
+    let dir = model_storage_info().path;
+    std::process::Command::new("xdg-open")
+        .arg(&dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("could not open {dir}: {e}"))
 }
 
 /// Read the persisted model-manager offline mode.

@@ -42,6 +42,9 @@ pub enum DownloadError {
     /// Offline mode forbids network access.
     #[error("offline mode is enabled; model downloads are disabled")]
     Offline,
+    /// The user cancelled the download; a `.part` resume point remains.
+    #[error("download cancelled")]
+    Cancelled,
     /// The model license has not been accepted in this storage root.
     #[error(
         "the license for {id} must be accepted before downloading; \
@@ -310,6 +313,23 @@ impl ModelDownloader {
         id: &ModelId,
         on_progress: &mut dyn FnMut(DownloadProgress),
     ) -> Result<DownloadReport, DownloadError> {
+        self.download_with_cancel(
+            manager,
+            id,
+            on_progress,
+            &std::sync::atomic::AtomicBool::new(false),
+        )
+    }
+
+    /// Like [`Self::download`], but polls `cancel` between chunks/files and
+    /// stops with [`DownloadError::Cancelled`], leaving any `.part` resumable.
+    pub fn download_with_cancel(
+        &self,
+        manager: &ModelManager,
+        id: &ModelId,
+        on_progress: &mut dyn FnMut(DownloadProgress),
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<DownloadReport, DownloadError> {
         let manifest = manager
             .get_manifest(id)
             .ok_or_else(|| DownloadError::UnknownModel(id.to_string()))?;
@@ -337,6 +357,9 @@ impl ModelDownloader {
         let mut bytes_done_before: u64 = 0;
 
         for (index, file) in manifest.files.iter().enumerate() {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(DownloadError::Cancelled);
+            }
             let outcome = self.download_file(
                 &model_dir,
                 file,
@@ -345,6 +368,7 @@ impl ModelDownloader {
                 bytes_done_before,
                 total_bytes,
                 on_progress,
+                cancel,
             )?;
             if outcome.fetched {
                 report.files_fetched.push(outcome.filename);
@@ -368,6 +392,7 @@ impl ModelDownloader {
         bytes_done_before: u64,
         total_bytes: u64,
         on_progress: &mut dyn FnMut(DownloadProgress),
+        cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<FileOutcome, DownloadError> {
         validate_filename(&file.filename)?;
         let target = model_dir.join(&file.filename);
@@ -487,6 +512,10 @@ impl ModelDownloader {
         let mut last_reported = bytes_done_before + base;
 
         loop {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                let _ = writer.flush();
+                return Err(DownloadError::Cancelled);
+            }
             let n = match reader.read(&mut buf) {
                 Ok(0) => break,
                 Ok(n) => n,
@@ -769,6 +798,21 @@ mod tests {
             });
         }
         (source, files)
+    }
+
+    #[test]
+    fn preset_cancel_stops_before_any_byte() {
+        let temp = tempdir().expect("tempdir");
+        let (source, files) = make_source(&[("model.onnx", b"cancel-me-please")]);
+        let manager = test_manager(temp.path(), files);
+        let downloader = ModelDownloader::with_source(Box::new(source));
+        let cancel = std::sync::atomic::AtomicBool::new(true);
+        let id = ModelId::new("test-model");
+        let result = downloader.download_with_cancel(&manager, &id, &mut |_| {}, &cancel);
+        assert!(
+            matches!(result, Err(DownloadError::Cancelled)),
+            "expected Cancelled, got {result:?}"
+        );
     }
 
     #[test]

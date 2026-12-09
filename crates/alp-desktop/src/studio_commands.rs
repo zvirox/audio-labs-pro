@@ -5,11 +5,12 @@
 use alp_session::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopTtsReportDto, DesktopVoiceProfileDto,
     DiscoveredPluginDto, FileLoudnessDto, HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto,
-    ModelCatalogueItemDto, PitchShiftReport, PitchShiftRequestDto, PreviewStateDto,
-    RecentProjectDto, SpectralRepairReport, SpectralRepairRequestDto, SystemStatsDto, TakeFileDto,
-    TimeStretchReport, TimeStretchRequestDto, TimelineDto, TranscriptionReport,
-    analyze_file_loudness, create_voice_profile as bridge_create_voice_profile,
-    desktop_pitch_shift_file, desktop_spectral_repair_file, desktop_time_stretch_file,
+    ModelCatalogueItemDto, ModelDownloadCompleteDto, ModelStorageInfoDto, PitchShiftReport,
+    PitchShiftRequestDto, PreviewStateDto, RecentProjectDto, SpectralRepairReport,
+    SpectralRepairRequestDto, SystemStatsDto, TakeFileDto, TimeStretchReport,
+    TimeStretchRequestDto, TimelineDto, TranscriptionReport, analyze_file_loudness,
+    create_voice_profile as bridge_create_voice_profile, desktop_pitch_shift_file,
+    desktop_spectral_repair_file, desktop_time_stretch_file,
     desktop_transcribe_audio as bridge_transcribe_audio, discover_system_plugins,
     get_system_stats as sample_system_stats, list_audio_devices, list_model_catalogue,
     list_voice_profiles, model_is_offline, model_set_offline, preview_lexicon_markup,
@@ -256,6 +257,98 @@ pub fn takes_list() -> Vec<TakeFileDto> {
 #[tauri::command]
 pub fn takes_delete(path: String) -> Result<(), String> {
     alp_session::delete_take(&path)
+}
+
+/// Accept a model's license terms (persisted; required before download).
+#[tauri::command]
+pub fn model_accept_license(id: String) -> Result<(), String> {
+    alp_session::accept_model_license(&id)
+}
+
+/// Start downloading a model on a background thread; progress and completion
+/// arrive as `model_download_progress` / `model_download_complete` events.
+/// Returns immediately. Refuses when a download is already running, while
+/// offline (backend gate), or for built-in models (backend gate).
+#[tauri::command]
+pub fn model_download(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), String> {
+    use tauri::Emitter;
+    let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    {
+        let mut slot = state
+            .model_download
+            .lock()
+            .map_err(|e| format!("model download lock poisoned: {e}"))?;
+        if slot.is_some() {
+            return Err("a model download is already in progress".to_string());
+        }
+        *slot = Some((id.clone(), std::sync::Arc::clone(&cancel)));
+    }
+    let thread_state = state.inner().clone();
+    std::thread::spawn(move || {
+        let app_progress = app.clone();
+        let result = alp_session::download_model(&id, &cancel, move |progress| {
+            let _ = app_progress.emit("model_download_progress", progress);
+        });
+        if let Ok(mut slot) = thread_state.model_download.lock() {
+            *slot = None;
+        }
+        match result {
+            Ok(done) => {
+                let _ = app.emit("model_download_complete", done);
+            }
+            Err(error) => {
+                let _ = app.emit(
+                    "model_download_complete",
+                    ModelDownloadCompleteDto {
+                        model_id: id,
+                        ok: false,
+                        error: Some(error),
+                        bytes_downloaded: 0,
+                    },
+                );
+            }
+        }
+    });
+    Ok(())
+}
+
+/// Cancel the running model download (the `.part` file remains resumable).
+#[tauri::command]
+pub fn model_download_cancel(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let slot = state
+        .model_download
+        .lock()
+        .map_err(|e| format!("model download lock poisoned: {e}"))?;
+    match slot.as_ref() {
+        Some((active_id, flag)) if *active_id == id => {
+            flag.store(true, std::sync::atomic::Ordering::Relaxed);
+            Ok(())
+        }
+        _ => Err(format!("no download in progress for '{id}'")),
+    }
+}
+
+/// Remove a downloaded model (refuses built-ins and in-use models).
+/// Returns the number of bytes freed.
+#[tauri::command]
+pub fn model_remove(id: String) -> Result<u64, String> {
+    alp_session::remove_model(&id)
+}
+
+/// Model storage directory and free/total space.
+#[tauri::command]
+pub fn model_storage_info() -> ModelStorageInfoDto {
+    alp_session::model_storage_info()
+}
+
+/// Open the model storage folder in the system file manager.
+#[tauri::command]
+pub fn model_open_storage() -> Result<(), String> {
+    alp_session::open_model_storage()
 }
 
 /// Read the persisted model offline mode.

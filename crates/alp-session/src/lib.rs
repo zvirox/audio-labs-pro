@@ -51,14 +51,16 @@ pub use session::{EditSession, ImportedAudio, NORMALIZE_TARGET};
 pub use studio_bridges::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopConsentDto, DesktopTtsReportDto,
     DesktopVoiceProfileDto, DiscoveredPluginDto, ExportTimelineReportDto, FileLoudnessDto,
-    HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto, RecentProjectDto,
-    SystemStatsDto, TakeFileDto, analyze_file_loudness, create_voice_profile,
+    HardwareProfileDto, LexiconPreviewDto, LexiconRuleDto, ModelCatalogueItemDto,
+    ModelDownloadCompleteDto, ModelDownloadProgressDto, ModelStorageInfoDto, RecentProjectDto,
+    SystemStatsDto, TakeFileDto, accept_model_license, analyze_file_loudness, create_voice_profile,
     create_voice_profile_in_store, delete_take, desktop_pitch_shift_file,
     desktop_spectral_repair_file, desktop_time_stretch_file, desktop_transcribe_audio,
-    discover_system_plugins, export_session_timeline, get_system_stats, import_audio_to_timeline,
-    list_audio_devices, list_model_catalogue, list_recent_projects, list_takes,
-    list_voice_profiles, model_is_offline, model_set_offline, preview_lexicon_markup,
-    probe_hardware_profile, synthesize_tts_preview, verify_model_integrity,
+    discover_system_plugins, download_model, export_session_timeline, get_system_stats,
+    import_audio_to_timeline, list_audio_devices, list_model_catalogue, list_recent_projects,
+    list_takes, list_voice_profiles, model_is_offline, model_set_offline, model_storage_info,
+    open_model_storage, preview_lexicon_markup, probe_hardware_profile, remove_model,
+    synthesize_tts_preview, verify_model_integrity,
 };
 pub use timeline::{
     SpectralSelectionDto, SpectrogramRequestDto, TimelineClipDto, TimelineDto,

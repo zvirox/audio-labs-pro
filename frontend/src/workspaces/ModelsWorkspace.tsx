@@ -10,21 +10,33 @@ import { Card } from '../kit/Card';
 import { Button } from '../kit/Button';
 import { Toggle } from '../kit/Toggle';
 import {
+  acceptModelLicense,
+  cancelModelDownload,
+  downloadModel,
   getModelCatalogue,
   getHardwareProfile,
   getModelOffline,
+  getModelStorageInfo,
+  listenModelDownloadComplete,
+  listenModelDownloadProgress,
+  openModelStorage,
+  removeModel,
   setModelOffline,
   verifyModelIntegrity,
 } from '../ipc/client';
+import type { ModelDownloadProgress, ModelStorageInfo } from '../ipc/types';
 import type { HardwareProfile, ModelItem } from '../ipc/types';
 import {
   Brain,
-  Download,
-  Shield,
   CheckCircle2,
-  HardDrive,
   Cpu,
+  Download,
+  FolderOpen,
+  HardDrive,
   RefreshCw,
+  Shield,
+  Trash2,
+  X,
 } from 'lucide-react';
 
 export function ModelsWorkspace() {
@@ -33,12 +45,91 @@ export function ModelsWorkspace() {
   const [offlineOnly, setOfflineOnly] = useState<boolean>(false);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [progressById, setProgressById] = useState<Record<string, ModelDownloadProgress>>({});
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [storageInfo, setStorageInfo] = useState<ModelStorageInfo | null>(null);
 
   useEffect(() => {
     getModelCatalogue().then(setModels).catch(() => setVerifyMessage('Could not load the model catalogue.'));
     getModelOffline().then(setOfflineOnly).catch(() => setVerifyMessage('Could not load the offline setting.'));
     getHardwareProfile().then(setHardware).catch(() => setVerifyMessage('Could not probe hardware.'));
+    getModelStorageInfo().then(setStorageInfo).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let unlistenProgress: (() => void) | undefined;
+    let unlistenComplete: (() => void) | undefined;
+    let cancelled = false;
+    listenModelDownloadProgress((progress) => {
+      setProgressById((prev) => ({ ...prev, [progress.model_id]: progress }));
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenProgress = fn;
+      })
+      .catch(() => {});
+    listenModelDownloadComplete((done) => {
+      setProgressById((prev) => {
+        const next = { ...prev };
+        delete next[done.model_id];
+        return next;
+      });
+      setVerifyMessage(
+        done.ok
+          ? `${done.model_id}: download complete.`
+          : `Download failed for ${done.model_id}: ${done.error ?? 'unknown error'}`,
+      );
+      getModelCatalogue().then(setModels).catch(() => {});
+      getModelStorageInfo().then(setStorageInfo).catch(() => {});
+    })
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlistenComplete = fn;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      unlistenProgress?.();
+      unlistenComplete?.();
+    };
+  }, []);
+
+  const handleAcceptLicense = async (id: string) => {
+    try {
+      await acceptModelLicense(id);
+      const fresh = await getModelCatalogue();
+      setModels(fresh);
+      setVerifyMessage('License accepted.');
+    } catch (error) {
+      setVerifyMessage(`Could not accept license: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleDownload = async (id: string) => {
+    setVerifyMessage(null);
+    try {
+      await downloadModel(id);
+    } catch (error) {
+      setVerifyMessage(`Download failed to start: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  const handleRemove = async (id: string) => {
+    setRemovingId(id);
+    try {
+      const freed = await removeModel(id);
+      setConfirmRemoveId(null);
+      setVerifyMessage(`Removed model (${(freed / 1048576).toFixed(1)} MB freed).`);
+      const fresh = await getModelCatalogue();
+      setModels(fresh);
+      getModelStorageInfo().then(setStorageInfo).catch(() => {});
+    } catch (error) {
+      setVerifyMessage(`Remove failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setRemovingId(null);
+    }
+  };
 
   const handleVerify = async (id: string) => {
     setVerifyingId(id);
@@ -107,28 +198,115 @@ export function ModelsWorkspace() {
 
                   <p className="text-[var(--color-fg-muted)] text-xs">{model.description}</p>
 
+                  {!model.is_builtin && !model.license_accepted && (
+                    <p className="text-[12px] text-[var(--color-fg-muted)]">
+                      License ({model.spdx}): {model.license_terms} Accept it before downloading.
+                    </p>
+                  )}
+
+                  {progressById[model.id] && (
+                    <div className="space-y-1" aria-label={`Downloading ${model.name}`}>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-track)]">
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width] duration-300"
+                          style={{
+                            width: `${progressById[model.id].overall_total > 0 ? Math.min(100, (progressById[model.id].overall_done / progressById[model.id].overall_total) * 100) : 0}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="font-mono text-[12px] text-[var(--color-fg-muted)]">
+                        {progressById[model.id].file_name} · {(progressById[model.id].overall_done / 1048576).toFixed(1)} / {(progressById[model.id].overall_total / 1048576).toFixed(1)} MB
+                      </p>
+                    </div>
+                  )}
+
                   <div className="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-[var(--color-fg-muted)]">
                     <div className="flex items-center gap-3">
                       <span>Size: {model.size_mb} MB</span>
                       <span>License: {model.spdx}</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onClick={() => handleVerify(model.id)}
-                        disabled={verifyingId === model.id}
-                        leftIcon={
-                          verifyingId === model.id ? (
-                            <RefreshCw className="w-4 h-4 animate-spin" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {model.is_builtin ? (
+                        <span className="text-[12px] text-[var(--color-fg-muted)]">Built in — nothing to download</span>
+                      ) : (
+                        <>
+                          {!model.license_accepted && (
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => handleAcceptLicense(model.id)}
+                            >
+                              Accept license
+                            </Button>
+                          )}
+                          {model.status === 'not_installed' || model.status === 'corrupt' ? (
+                            <Button
+                              variant="primary"
+                              size="xs"
+                              disabled={!model.license_accepted || offlineOnly || progressById[model.id] !== undefined}
+                              title={
+                                offlineOnly
+                                  ? 'Offline mode is on — downloads are disabled'
+                                  : !model.license_accepted
+                                    ? 'Accept the license first'
+                                    : 'Download this model'
+                              }
+                              onClick={() => handleDownload(model.id)}
+                              leftIcon={<Download className="w-4 h-4" />}
+                            >
+                              {model.status === 'corrupt' ? 'Re-download' : 'Download'}
+                            </Button>
+                          ) : progressById[model.id] !== undefined || model.status === 'downloading' ? (
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => cancelModelDownload(model.id).catch(() => {})}
+                              leftIcon={<X className="w-4 h-4" />}
+                            >
+                              Cancel
+                            </Button>
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-[var(--color-fg-muted)]" />
-                          )
-                        }
-                      >
-                        {verifyingId === model.id ? 'Checking SHA-256...' : 'Verify Hash'}
-                      </Button>
+                            <>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => handleVerify(model.id)}
+                                disabled={verifyingId === model.id}
+                                leftIcon={
+                                  verifyingId === model.id ? (
+                                    <RefreshCw className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 className="w-4 h-4 text-[var(--color-fg-muted)]" />
+                                  )
+                                }
+                              >
+                                {verifyingId === model.id ? 'Checking SHA-256...' : 'Verify Hash'}
+                              </Button>
+                              {confirmRemoveId === model.id ? (
+                                <Button
+                                  variant="danger"
+                                  size="xs"
+                                  disabled={removingId === model.id}
+                                  onClick={() => handleRemove(model.id)}
+                                  leftIcon={<Trash2 className="w-4 h-4" />}
+                                >
+                                  {removingId === model.id ? 'Removing…' : `Confirm remove (${model.size_mb} MB)`}
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() => setConfirmRemoveId(model.id)}
+                                  leftIcon={<Trash2 className="w-4 h-4" />}
+                                >
+                                  Remove
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -166,9 +344,36 @@ export function ModelsWorkspace() {
                   <span>Integrity Safeguards</span>
                 </div>
                 <p className="text-[var(--color-fg-muted)] text-[12px] leading-relaxed">
-                  Audio Labs Pro does not fetch neural weights silently. Models must be explicitly placed in the storage folder and audited with SHA-256 hashes via <code className="text-[var(--color-accent)]">alp-cli model verify</code>.
+                  Downloads start only from an explicit click after the size and license are shown, verify SHA-256 on completion, and resume from partial files. Offline mode blocks them in the backend.
                 </p>
               </div>
+            </div>
+          </Card>
+
+          {/* Storage */}
+          <Card title="Model Storage" subtitle="Where downloaded weights live">
+            <div className="space-y-3 text-[13px]">
+              <p className="break-all font-mono text-[12px] text-[var(--color-fg-muted)]">
+                {storageInfo?.path ?? '—'}
+              </p>
+              <p className="text-[var(--color-fg-muted)]">
+                {storageInfo?.free_gb != null
+                  ? `${storageInfo.free_gb} GB free${storageInfo.total_gb != null ? ` of ${storageInfo.total_gb} GB` : ''}`
+                  : 'Free space unavailable'}
+              </p>
+              <Button
+                variant="secondary"
+                size="xs"
+                disabled={!storageInfo?.path}
+                onClick={() =>
+                  openModelStorage().catch((error) =>
+                    setVerifyMessage(error instanceof Error ? error.message : String(error)),
+                  )
+                }
+                leftIcon={<FolderOpen className="w-4 h-4" />}
+              >
+                Open folder
+              </Button>
             </div>
           </Card>
 

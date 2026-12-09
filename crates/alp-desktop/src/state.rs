@@ -13,6 +13,9 @@ use alp_session::{
 use crate::display::DisplayReport;
 use crate::plugin_window::PluginWindowRegistry;
 
+/// In-flight model download: (model id, cooperative cancel flag).
+pub type ModelDownloadSlot = (String, Arc<std::sync::atomic::AtomicBool>);
+
 /// Shared application state passed to Tauri command handlers.
 #[derive(Clone)]
 pub struct AppState {
@@ -21,6 +24,8 @@ pub struct AppState {
     pub display: Arc<Mutex<DisplayReport>>,
     pub transport: Arc<Mutex<TransportController>>,
     pub preview: Arc<Mutex<PreviewController>>,
+    /// In-flight model download: (model id, cooperative cancel flag).
+    pub model_download: Arc<Mutex<Option<ModelDownloadSlot>>>,
     pub ai: Arc<Mutex<AiControlManager>>,
     pub plugin_windows: Arc<Mutex<PluginWindowRegistry>>,
 }
@@ -41,6 +46,7 @@ impl AppState {
             display: Arc::new(Mutex::new(DisplayReport::pending())),
             transport: Arc::new(Mutex::new(TransportController::new(duration, sample_rate))),
             preview: Arc::new(Mutex::new(PreviewController::new())),
+            model_download: Arc::new(Mutex::new(None)),
             ai: Arc::new(Mutex::new(AiControlManager::default())),
             plugin_windows: Arc::new(Mutex::new(PluginWindowRegistry::new())),
         }

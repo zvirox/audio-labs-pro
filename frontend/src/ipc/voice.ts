@@ -6,6 +6,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   ModelItem,
+  ModelDownloadComplete,
+  ModelDownloadProgress,
+  ModelStorageInfo,
   VoiceProfile,
   ConsentRecord,
   CaptureTake,
@@ -237,6 +240,75 @@ export async function getSystemStats(): Promise<SystemStats> {
   };
 }
 
+
+export async function acceptModelLicense(id: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('model_accept_license', { id });
+    return;
+  }
+  throw new Error('Model management requires the desktop app.');
+}
+
+export async function downloadModel(id: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('model_download', { id });
+    return;
+  }
+  throw new Error('Model downloads require the desktop app.');
+}
+
+export async function cancelModelDownload(id: string): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('model_download_cancel', { id });
+    return;
+  }
+}
+
+export async function removeModel(id: string): Promise<number> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<number>('model_remove', { id });
+  }
+  throw new Error('Model management requires the desktop app.');
+}
+
+export async function getModelStorageInfo(): Promise<ModelStorageInfo> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    return await invoke<ModelStorageInfo>('model_storage_info');
+  }
+  return { path: '', free_gb: null, total_gb: null };
+}
+
+export async function openModelStorage(): Promise<void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    await invoke('model_open_storage');
+    return;
+  }
+  throw new Error('Model management requires the desktop app.');
+}
+
+export async function listenModelDownloadProgress(
+  handler: (progress: ModelDownloadProgress) => void,
+): Promise<() => void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    const { listen } = await import('@tauri-apps/api/event');
+    return listen<ModelDownloadProgress>('model_download_progress', (event) =>
+      handler(event.payload),
+    );
+  }
+  return () => {};
+}
+
+export async function listenModelDownloadComplete(
+  handler: (complete: ModelDownloadComplete) => void,
+): Promise<() => void> {
+  if (!import.meta.env.DEV || isTauriEnvironment()) {
+    const { listen } = await import('@tauri-apps/api/event');
+    return listen<ModelDownloadComplete>('model_download_complete', (event) =>
+      handler(event.payload),
+    );
+  }
+  return () => {};
+}
 
 export async function getModelOffline(): Promise<boolean> {
   if (!import.meta.env.DEV || isTauriEnvironment()) {

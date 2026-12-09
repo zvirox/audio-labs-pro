@@ -193,6 +193,8 @@ export const mockModelCatalogue: ModelItem[] = [
       spdx: 'Apache-2.0',
       description: 'Ultra-fast lightweight speech synthesis with sub-50ms latency.',
       is_builtin: true,
+      license_accepted: true,
+      license_terms: 'MIT terms (dev preview)',
     },
     {
       id: 'styletts2-medium',
@@ -204,6 +206,8 @@ export const mockModelCatalogue: ModelItem[] = [
       spdx: 'MIT',
       description: 'High-fidelity expressive neural speech synthesis with multi-style diffusion.',
       is_builtin: false,
+      license_accepted: true,
+      license_terms: 'MIT terms (dev preview)',
     },
     {
       id: 'sherpa-onnx-stt',
@@ -215,6 +219,8 @@ export const mockModelCatalogue: ModelItem[] = [
       spdx: 'Apache-2.0',
       description: 'Real-time local speech-to-text with word-level timestamps and VAD.',
       is_builtin: true,
+      license_accepted: true,
+      license_terms: 'MIT terms (dev preview)',
     },
     {
       id: 'acoustic-voice-clone',
@@ -226,6 +232,8 @@ export const mockModelCatalogue: ModelItem[] = [
       spdx: 'LicenseRef-ALP-Consent',
       description: 'Zero-shot voice cloning engine strictly gated by human legal consent record.',
       is_builtin: true,
+      license_accepted: true,
+      license_terms: 'MIT terms (dev preview)',
     },
     {
       id: 'demucs-4stem',
@@ -237,6 +245,8 @@ export const mockModelCatalogue: ModelItem[] = [
       spdx: 'MIT',
       description: '4-stem ONNX music and speech separator (vocals, drums, bass, other).',
       is_builtin: false,
+      license_accepted: true,
+      license_terms: 'MIT terms (dev preview)',
     },
   ];
 

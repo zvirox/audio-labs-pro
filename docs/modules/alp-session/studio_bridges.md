@@ -10,6 +10,7 @@ Headless desktop IPC bridge exposing real `alp-engine`, `alp-voice`, `alp-dsp`, 
 - `list_model_catalogue() -> Vec<ModelCatalogueItemDto>`, `verify_model_integrity(model_id)`
 - `probe_hardware_profile() -> HardwareProfileDto`
 - `create_voice_profile(request) -> DesktopVoiceProfileDto`
+- `accept_model_license(id)` / `download_model(id, cancel, progress)` (cooperative cancel, `.part` resumable) / `remove_model(id)` (refuses built-ins and daemon-loaded models, returns bytes freed) / `model_storage_info()` / `open_model_storage()`
 - `model_is_offline() / model_set_offline(bool)` — persisted offline flag (`<storage>/offline.flag`, restored by `ModelManager`); the downloader refuses network fetches while on — persists a cloned profile with a validated consent record (server-side timestamp) in the real profile store; exposed to the UI as the `create_voice_profile` Tauri command
 - `get_system_stats() -> SystemStatsDto` — live host snapshot for System Health: CPU load (`/proc/stat` delta, loadavg on first sample), RAM used (`/proc/meminfo` probe), CPU package temperature (hwmon `Package id 0`, `None` when no sensor), disk free/total (`fs4` on the data dir), GPU presence, and inference-daemon reachability (`InferClient::is_alive`). Polled at 1 Hz by the frontend; cheap `/proc`+`/sys` reads only.
 - `discover_system_plugins() -> Result<Vec<DiscoveredPluginDto>, String>`

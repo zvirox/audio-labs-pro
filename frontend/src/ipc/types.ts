@@ -188,6 +188,35 @@ export interface ModelItem {
   spdx: string;
   description: string;
   is_builtin: boolean;
+  license_accepted: boolean;
+  license_terms: string;
+}
+
+/** Progress event for a running model download. */
+export interface ModelDownloadProgress {
+  model_id: string;
+  file_index: number;
+  file_count: number;
+  file_name: string;
+  file_done: number;
+  file_total: number;
+  overall_done: number;
+  overall_total: number;
+}
+
+/** Completion event for a model download. */
+export interface ModelDownloadComplete {
+  model_id: string;
+  ok: boolean;
+  error: string | null;
+  bytes_downloaded: number;
+}
+
+/** Model storage location and free space. */
+export interface ModelStorageInfo {
+  path: string;
+  free_gb: number | null;
+  total_gb: number | null;
 }
 
 export interface ConsentRecord {
