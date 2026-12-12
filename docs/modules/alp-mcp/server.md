@@ -20,8 +20,14 @@ and a new tool cannot bypass the guard by forgetting to restate it.
 
 1. `main.rs` reads a line, checks it against `Limits::max_payload_bytes`, then
    parses it as JSON-RPC.
-2. `handle_request` routes by method: `initialize`, `server/discover`,
-   `tools/list`, `tools/call`, `resources/*`, `prompts/*`.
+2. `handle_request` routes by method: `initialize`, `starship/hello`
+   (Starship Control handshake, `{appId, name, version, tools}`),
+   `server/discover`, `tools/list`, `tools/call`, `resources/*`, `prompts/*`.
+   Tool entries additionally carry Starship-compatible `parameters` and
+   `riskTier` fields (derived from the same annotations table) alongside
+   `inputSchema`/`annotations`. The desktop binary dispatches `--mcp` to
+   `headless::run_stdio` (Observe tier, dedicated MCP workspace) before GUI
+   boot so stdout stays pure JSON-RPC.
 3. `tools/list` filters `tool_defs::tools_for_tier` by tier and adds
    `ttlMs`/`cacheScope` hints. `server/discover` publishes the spec revision,
    the configured limits (including `remainingInWindow`) and the pagination

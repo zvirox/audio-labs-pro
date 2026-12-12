@@ -91,11 +91,24 @@ impl serde::Serialize for McpTool {
         use serde::ser::SerializeMap;
 
         let metadata = crate::tool_defs::metadata_for(&self.name);
-        let mut map = serializer.serialize_map(Some(5))?;
+        // Additive Starship `PluginTool` compatibility (17.36): Starship
+        // Control's typed client requires `parameters` + `riskTier`.
+        // riskTier derives from the same annotations table the hints use:
+        // read-only → 1 (safe), destructive → 3, otherwise → 2 (mutating).
+        let risk_tier = if metadata.annotations.read_only {
+            1
+        } else if metadata.annotations.destructive {
+            3
+        } else {
+            2
+        };
+        let mut map = serializer.serialize_map(Some(7))?;
         map.serialize_entry("name", &self.name)?;
         map.serialize_entry("title", &metadata.title)?;
         map.serialize_entry("description", &self.description)?;
         map.serialize_entry("inputSchema", &self.input_schema)?;
+        map.serialize_entry("parameters", &self.input_schema)?;
+        map.serialize_entry("riskTier", &risk_tier)?;
         map.serialize_entry("annotations", &metadata.annotations.to_json())?;
         map.end()
     }

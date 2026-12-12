@@ -23,6 +23,17 @@ pub mod timeline;
 pub mod transport;
 pub mod workspace;
 
+/// Runs the headless MCP stdio server for the desktop `--mcp` dispatch
+/// (Starship 17.36). Dependency law (`scripts/check-deps.sh`) allows
+/// `alp-desktop` to depend only on `alp-session`, and this crate already
+/// depends on `alp-mcp`, so the desktop reaches the `alp-mcp` headless loop
+/// through this facade instead of linking `alp-mcp` directly.
+pub fn run_headless_mcp_server(
+    workspace: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    alp_mcp::headless::run_stdio(workspace)
+}
+
 pub use ai::{AiActivityEntry, AiControlManager, AiControlStatus, AiEvent};
 pub use alp_api::AcxQaReport;
 pub use alp_api::PermissionTier;

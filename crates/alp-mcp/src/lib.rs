@@ -5,6 +5,7 @@
 
 mod coverage_ext_dispatch;
 mod dispatch;
+pub mod headless;
 pub mod limits;
 pub mod live;
 mod macro_dispatch;
