@@ -46,7 +46,31 @@ use crate::studio_commands::{
     voice_rename,
 };
 
+/// Dedicated workspace for headless `--mcp` sessions (never a user project).
+fn mcp_workspace_dir() -> std::path::PathBuf {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".local/share"))
+        })
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    base.join("audio-labs-pro/mcp-workspace")
+}
+
 fn main() {
+    // Headless Starship MCP mode (17.36): dispatched before tracing/GUI boot
+    // so stdout stays pure JSON-RPC. Serves an Observe-tier session over a
+    // dedicated MCP workspace under the XDG data dir.
+    if std::env::args().any(|arg| arg == "--mcp") {
+        let workspace = mcp_workspace_dir();
+        if let Err(err) = alp_session::run_headless_mcp_server(&workspace) {
+            eprintln!("[ALP-MCP] headless server failed: {err}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     tracing_subscriber::fmt::init();
     tracing::info!("Starting Audio Labs Pro desktop shell (Phase M7)...");
 

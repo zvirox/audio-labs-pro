@@ -60,6 +60,7 @@ impl McpServer {
 
         match req.method.as_str() {
             "initialize" => self.handle_initialize(id),
+            "starship/hello" => self.handle_starship_hello(id),
             "server/discover" => self.handle_discover(id),
             "tools/list" => self.handle_tools_list(id),
             "tools/call" => self.handle_tool_call(id, req.params),
@@ -123,6 +124,21 @@ impl McpServer {
                     "maxLimit": alp_api::MAX_PAGE_SIZE,
                     "tools": ["project_list", "track_list", "media_list", "history_list", "plugin_list"]
                 }
+            }),
+        )
+    }
+
+    /// Starship Control handshake (17.36): same HelloResult shape SSP/ATP
+    /// serve — `{appId, name, version, tools}` with PluginTool-compatible
+    /// tool entries (name/description/parameters/riskTier).
+    fn handle_starship_hello(&self, id: Value) -> JsonRpcResponse {
+        JsonRpcResponse::success(
+            id,
+            json!({
+                "appId": "alp",
+                "name": "Audio Labs Pro",
+                "version": env!("CARGO_PKG_VERSION"),
+                "tools": crate::tool_defs::tools_for_tier(self.tier),
             }),
         )
     }
