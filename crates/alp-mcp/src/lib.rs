@@ -19,5 +19,9 @@ mod transport_tools;
 
 pub use protocol::{JsonRpcRequest, JsonRpcResponse, ToolCallResult};
 pub use server::McpServer;
-pub use starship::build_alp_bridge;
+pub use starship::{
+    StandaloneStarshipRunner, StarshipBridgeHandle, StarshipSessionRunner, build_alp_bridge,
+    build_alp_bridge_with_runner, default_alp_project_root, serve_alp_starship_socket,
+    serve_alp_starship_stdio,
+};
 pub use tool_defs::tools_for_tier;

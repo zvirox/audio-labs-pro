@@ -3,6 +3,13 @@
 All notable changes to Audio Labs Pro. Format loosely follows Keep a Changelog;
 versions follow the release milestones in the build plan.
 
+## [0.1.0-beta.12] - 2026-12-13
+
+### Added
+
+- **Live Starship Control Plugin Bridge (`starship-plugin`):** Wired `alp-mcp::starship` and `alp-session::starship` into `audio-labs-pro` for both `--mcp` stdio mode and live desktop Unix domain socket serving (`$XDG_RUNTIME_DIR/starship/bridges/alp.sock`, owner `SO_PEERCRED` verified via `alp_api::control::peer_uid`), publishing `$XDG_DATA_HOME/starship/plugins/alp.json`.
+- **Real `ApiSession` Tool Handlers:** Replaced stub bridge handlers with live `EditSession`/`ApiSession` execution for `alp.audio.cleanup_preset`, `alp.voice.separate_tracks` (`alp-infer`), `analyze_loudness`, `track_list`, `project_info`, and `checkpoint.*` snapshots with optimistic revision commits back to the desktop UI.
+
 ## [0.1.0-beta.11] - 2026-12-09
 
 ### Added

@@ -103,6 +103,28 @@ fn main() {
                 tracing::warn!("Main webview window not found during setup");
             }
 
+            // Starship Control UDS bridge (alp.json + $XDG_RUNTIME_DIR/starship/bridges/alp.sock)
+            let starship_handle = app.handle().clone();
+            match alp_session::start_starship_bridge(
+                std::sync::Arc::clone(&state_for_setup.session),
+                move |rev, is_dirty| {
+                    let payload = SessionRevisionPayload {
+                        revision: rev,
+                        is_dirty,
+                        reason: "starship_mcp_edit".into(),
+                    };
+                    let _ = starship_handle.emit("session_revision_changed", &payload);
+                },
+            ) {
+                Ok(bridge_guard) => {
+                    app.manage(bridge_guard);
+                    tracing::info!("Starship Control bridge ready");
+                }
+                Err(error) => {
+                    tracing::warn!("Starship Control bridge unavailable: {error}");
+                }
+            }
+
             // AI control event loop: polls socket & MCP completions and emits UI events
             let handle = app.handle().clone();
             let state_for_tick = state_for_setup.clone();

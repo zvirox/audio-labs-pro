@@ -18,6 +18,7 @@ pub mod panels;
 pub mod preview;
 pub mod recording;
 pub mod session;
+pub mod starship;
 pub mod studio_bridges;
 pub mod timeline;
 pub mod transport;
@@ -59,6 +60,7 @@ pub use jobs::{Job, JobQueue, JobReporter, JobStatus};
 pub use macro_bridge::dsp_macro_execute;
 pub use panels::{DockSide, PanelKind, PanelManager, PanelRect, PanelState, Point, Size};
 pub use session::{EditSession, ImportedAudio, NORMALIZE_TARGET};
+pub use starship::{serve_starship_stdio, start_starship_bridge};
 
 pub use studio_bridges::{
     AudioDeviceDto, CreateVoiceProfileRequestDto, DesktopConsentDto, DesktopTtsReportDto,
